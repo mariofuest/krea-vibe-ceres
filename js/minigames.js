@@ -214,22 +214,60 @@ globalThis.SD = globalThis.SD || {};
     }
   }
 
+  // The fryer shoots snacks at you in 3 lanes. Catch toothbrushes as an excuse.
   class Fryer extends Base {
     constructor() {
       super('fryer');
-      this.hand = this.cfg.start; // 0 = safe, 1 = in the fries
+      this.lane = 1;
+      this.x = 1; // drawn position, glides to the lane
+      this.face = 1;
+      this.items = []; // { lane, kind: 'snack' | 'brush', type, from, at, hit, done }
+      this.free = 1; // this lane never has a snack in the current row
+      this.nextRow = 0.4;
+      this.sinceBrush = 0;
+      this.brushes = 0;
+      this.snacks = 0;
     }
-    press() {
-      if (this.result) return;
-      this.hand = Math.max(0, this.hand - this.cfg.tap);
-      this.lastTap = this.t;
-      this.sound = 'tick';
+    press(side) {
+      if (this.result || !side) return;
+      this.face = side === 'left' ? -1 : 1;
+      this.lane = clamp(this.lane + this.face, 0, 2);
+    }
+    addRow(k) {
+      // The free lane usually moves one step, and sometimes two later on
+      const options = [0, 1, 2].filter((l) => {
+        const d = Math.abs(l - this.free);
+        return d === 1 || (d === 2 && k > 0.5 && Math.random() < 0.4) || (d === 0 && Math.random() < 0.3);
+      });
+      this.free = pick(options);
+      const fall = this.cfg.fallFrom + (this.cfg.fallTo - this.cfg.fallFrom) * k;
+      const add = (lane, kind) => this.items.push({
+        lane, kind, type: Math.floor(Math.random() * 3), from: this.t, at: this.t + fall, hit: false, done: false,
+      });
+      const others = [0, 1, 2].filter((l) => l !== this.free);
+      if (Math.random() < 0.5 + 0.4 * k) others.forEach((l) => add(l, 'snack'));
+      else add(pick(others), 'snack');
+      this.sinceBrush++;
+      if (this.sinceBrush >= 3 || Math.random() < 0.35) { add(this.free, 'brush'); this.sinceBrush = 0; }
     }
     tick(dt) {
-      const k = this.t / this.cfg.duration;
-      this.hand += (this.cfg.creepFrom + (this.cfg.creepTo - this.cfg.creepFrom) * k) * dt;
-      if (this.hand >= 1) { this.hand = 1; this.lose(); }
-      else if (this.t >= this.cfg.duration) this.win();
+      const k = Math.min(1, this.t / this.cfg.ramp);
+      this.x += (this.lane - this.x) * Math.min(1, dt * 20);
+      if (this.t >= this.nextRow) {
+        this.addRow(k);
+        this.nextRow += this.cfg.gapFrom + (this.cfg.gapTo - this.cfg.gapFrom) * k;
+      }
+      for (const it of this.items) {
+        if (it.done || this.t < it.at) continue;
+        it.done = true;
+        if (it.lane !== this.lane) continue;
+        it.hit = true;
+        if (it.kind === 'brush') this.brushes++; else this.snacks++;
+        this.mark(it.kind === 'brush');
+      }
+      this.items = this.items.filter((it) => !it.hit && this.t < it.at + 0.2);
+      if (this.snacks >= this.cfg.snacks) this.lose();
+      else if (this.brushes >= this.cfg.brushes) this.win();
     }
   }
 

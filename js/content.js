@@ -36,22 +36,37 @@ SD.content = {
     },
     ai: {
       title: 'Bringt KI das Ende der Welt?',
-      invites: ['Wie hoch ist eigentlich dein p(doom)?', 'Kurze Frage zur Zukunft der Menschheit ...', 'Hast du mal über Timelines nachgedacht?'],
+      invites: [
+        'Wie hoch ist eigentlich dein p(doom)?',
+        'Hast du das mit Riemann mitbekommen?',
+        'Erst Riemann, und was kommt dann?',
+        'Hast du mal über Timelines nachgedacht?',
+      ],
       how: 'Halten: mehr Sorgen. Loslassen: weniger Sorgen. Bleib leicht besorgt, bis das Gespräch vorbei ist.',
       keys: 'Halten: Leertaste',
       win: '„Spannend. Da schlaf ich mal drüber.“',
-      lowLose: ['Zu entspannt. Jetzt wird das Whiteboard geholt.'],
-      highLose: ['Viel zu besorgt. An Schlaf ist nicht zu denken.'],
-      timeLose: ['Du hast eine Rückfrage gestellt.'],
+      lowLose: [
+        'Zu entspannt. Jetzt wird das Whiteboard geholt.',
+        'Zu entspannt. Ihr lest jetzt den Lean-Beweis. Zeile 1 von 17 Millionen.',
+      ],
+      highLose: ['Viel zu besorgt. An Schlaf ist nicht zu denken.', 'Erst Riemann, dann wir alle? Jetzt bist du hellwach.'],
+      timeLose: ['Du hast eine Rückfrage gestellt.', 'Du hast gefragt, was eine Nullstelle ist.'],
       quotes: [
         'Und wenn es schiefgeht?',
-        'Schau dir mal diese Kurve an ...',
-        'Wird schon gut gehen.',
         'Kennst du das mit den Büroklammern?',
         'Okay, aber was ist überhaupt Intelligenz?',
         'Meine Timelines sind gerade kürzer geworden.',
+        // Riemann proof made with AI help, announced on 20 November 2026,
+        // with a Lean file of about 17 million lines
+        'Riemann! Nach 167 Jahren!',
+        'Hast du die 17 Millionen Zeilen Lean gelesen?',
+        'Lean sagt, es stimmt. Aber wer versteht es?',
+        'Alle nichttrivialen Nullstellen! Alle!',
+        'Ist morgen P vs. NP dran?',
+        'Welches Erdős-Problem fällt heute?',
       ],
-      bubbles: ['AGI?', 'p(doom)', 'Skynet'], // floating speech bubbles
+      // Floating speech bubbles, shown in turn. Keep them short.
+      bubbles: ['AGI?', 'Riemann!', 'p(doom)', 'Lean?', 'Skynet', 'P = NP?', 'Q.E.D.'],
       zones: { low: 'Zu ruhig', good: 'Leicht besorgt', high: 'Panik' },
       board: 'p(doom)',
     },
@@ -93,15 +108,13 @@ SD.content = {
     fryer: {
       title: 'Mitternachts-Airfryer',
       invites: ['Der Airfryer läuft! Willst du was?', 'Noch zwei Minuten, dann ist alles knusprig!', 'Riechst du das?'],
-      how: 'Deine Hand will an die Pommes! Tippe ganz schnell, um sie wegzuziehen, bis es „Ding!“ macht.',
-      keys: 'Schnell drücken: Leertaste',
-      win: 'Ding! Du bist stark geblieben.',
+      how: 'Tippe links oder rechts: Fang 5 Zahnbürsten als Ausrede. Beim 3. Snack bleibst du hängen!',
+      keys: 'Tasten: ← und →',
+      win: '„Sorry, hab schon Zähne geputzt!“',
       lose: ['Aus einer Pommes werden vierzig.', 'Du bist jetzt für die nächste Ladung zuständig.'],
       early: 'Wir heizen schon mal vor!', // shown before midnight
-      timer: 'Ding in {n}',
-      no: 'Nein!',
-      prompt: { touch: 'Schnell tippen!', keys: 'Schnell Leertaste drücken!' },
-      zones: { safe: 'Sicher', danger: 'Pommes!' },
+      timeLose: ['Keine Ausrede gefunden. Dann wird eben gegessen.'],
+      counters: { brushes: 'Zahnbürsten', snacks: 'Snacks' },
     },
   },
 
@@ -154,8 +167,10 @@ SD.tuning = {
 
   cards: { hits: 3, cardTime: 0.95, timeLimit: 18, grace: 0.14 },
   dance: { start: 3, goal: 10, beat: 0.72, window: 0.2, notes: 18 },
-  ai: { low: 30, high: 70, hold: 6, timeLimit: 14, rise: 34, fall: 30 },
+  ai: { low: 37, high: 63, hold: 6, timeLimit: 14, rise: 34, fall: 30 },
   drink: { pourTime: 3.6, warn: 0.6, grace: 0.18, timeLimit: 18 },
   talk: { right: 3, wrong: 3, lineTime: 4, pause: 0.6 },
-  fryer: { duration: 7, start: 0.3, creepFrom: 0.16, creepTo: 0.32, tap: 0.085 },
+  // Goes from the "From" to the "To" speeds over the first "ramp" seconds.
+  // gap = seconds between rows, fall = seconds each row takes to reach you.
+  fryer: { brushes: 5, snacks: 3, timeLimit: 20, gapFrom: 0.85, gapTo: 0.52, fallFrom: 1.6, fallTo: 1.15, ramp: 9 },
 };

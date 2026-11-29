@@ -11,8 +11,14 @@ globalThis.SD = globalThis.SD || {};
   };
   const START_X = 120;
   const DOOR_X = 17300;
-  const ROOMS = [0, 3000, 5800, 8700, 11600, 13600, 16200];
   const END_X = 17600;
+  // Where each room starts in the standard order. All positions in this file
+  // use that order; setOrder() below moves whole rooms around.
+  const ROOM_STARTS = [0, 3000, 5800, 8700, 11600, 13600, 16200];
+  const EXIT = ROOM_STARTS.length - 1; // always last
+  const KITCHEN_ROOM = 5;
+  // The rooms from left to right. id = position in the standard order.
+  const ROOMS = ROOM_STARTS.map((x0, id) => ({ id, x0, x1: ROOM_STARTS[id + 1] ?? END_X }));
 
   const box = (kind, x, w, h, extra) => ({ kind, x, y: GROUND - h, w, h, ...extra });
 
@@ -124,6 +130,7 @@ globalThis.SD = globalThis.SD || {};
           out.push({
             kind: 'bubble', k, low, x: DOOM.x1 - 60 - d - DOOM.w / 2, y: GROUND - bottom - DOOM.h,
             w: DOOM.w, h: DOOM.h,
+            word: k + DOOM.n * Math.floor((t * DOOM.v) / DOOM.loop + k / DOOM.n), // new text on every pass
             fade: Math.min(1, d / 60, (DOOM.loop - d) / 60),
             harmless: d < 45 || d > DOOM.loop - 45,
           });
@@ -235,8 +242,51 @@ globalThis.SD = globalThis.SD || {};
     return null;
   }
 
+  // ---- Room order: roughly the same evening, but different every game ----
+  // Remember the standard position of everything that moves with its room.
+  const movable = [];
+  function track(obj, ...keys) {
+    const room = ROOM_STARTS.filter((x) => x <= obj[keys[0]]).length - 1;
+    for (const key of keys) movable.push({ obj, key, base: obj[key], room });
+  }
+  for (const o of [...solids, ...puddles, ...DANCERS, ...BEER.sitters, ...KITCHEN.gaps]) track(o, 'x');
+  for (const o of [CARD, DOOM, BEER, KITCHEN, ...events]) track(o, 'x0', 'x1');
+  track(TALK, 'x0', 'x1', 'from', 'to');
+
+  // Every room stays within 2 places of its standard spot, and the kitchen
+  // (midnight air fryer) is always one of the last two rooms before the exit.
+  const orders = [];
+  (function build(order) {
+    if (order.length === EXIT) { orders.push(order); return; }
+    for (let id = 0; id < EXIT; id++) {
+      const pos = order.length;
+      if (order.includes(id) || Math.abs(pos - id) > 2 || (id === KITCHEN_ROOM && pos < EXIT - 2)) continue;
+      build([...order, id]);
+    }
+  })([]);
+
+  function setOrder(order) {
+    const start = {};
+    let x = 0;
+    ROOMS.length = 0;
+    for (const id of [...order, EXIT]) {
+      const width = (ROOM_STARTS[id + 1] ?? END_X) - ROOM_STARTS[id];
+      start[id] = x;
+      ROOMS.push({ id, x0: x, x1: x + width });
+      x += width;
+    }
+    for (const m of movable) m.obj[m.key] = m.base - ROOM_STARTS[m.room] + start[m.room];
+  }
+
+  // Never the same order twice in a row
+  function shuffleRooms() {
+    const now = ROOMS.map((room) => room.id).slice(0, EXIT).join();
+    const choices = orders.filter((o) => o.join() !== now);
+    setOrder(choices[Math.floor(Math.random() * choices.length)]);
+  }
+
   SD.level = {
     GROUND, STEP, PHYS, START_X, DOOR_X, END_X, ROOMS, CARD, DANCERS, DOOM, BEER, TALK, KITCHEN, talker, beerPhase,
-    solids, puddles, events, newPlayer, stepPlayer, caughtBy, cardPhase, mod,
+    solids, puddles, events, orders, setOrder, shuffleRooms, newPlayer, stepPlayer, caughtBy, cardPhase, mod,
   };
 })();

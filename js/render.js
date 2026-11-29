@@ -150,8 +150,8 @@ globalThis.SD = globalThis.SD || {};
     { wall: '#5c4b63', low: '#483a50', floor: '#77604a', line: '#5f4c3a' },
   ];
 
-  function drawRoom(i, t, minutes) {
-    const x0 = L.ROOMS[i], x1 = L.ROOMS[i + 1] ?? L.END_X + 600, th = THEMES[i];
+  function drawRoom(room, t, minutes) {
+    const i = room.id, x0 = room.x0, x1 = room.x1 === L.END_X ? L.END_X + 600 : room.x1, th = THEMES[i];
     R(x0, 0, x1 - x0, G, th.wall);
     R(x0, G - 96, x1 - x0, 96, th.low);
     R(x0, G - 102, x1 - x0, 6, INK);
@@ -182,7 +182,7 @@ globalThis.SD = globalThis.SD || {};
     }
 
     // Doorway and room sign
-    if (i > 0) { R(x0 - 14, 110, 28, G - 110, INK); R(x0 - 8, 110, 16, G - 110, '#b07a4f'); }
+    if (x0 > 0) { R(x0 - 14, 110, 28, G - 110, INK); R(x0 - 8, 110, 16, G - 110, '#b07a4f'); }
     panel(x0 + 60, 122, 190, 34, CREAM, INK, 4);
     text(SD.content.rooms[i] || '', x0 + 155, 139, 22, INK, { maxW: 180, bold: true });
   }
@@ -246,17 +246,17 @@ globalThis.SD = globalThis.SD || {};
         c.globalAlpha = 0.34; R(h.x, h.y, h.w, h.h, '#ff6b6b'); c.globalAlpha = 1;
         R(h.x, h.y, 4, h.h, RED); R(h.x + h.w - 4, h.y, 4, h.h, RED);
       });
-      [[2036, 1, 0], [2224, -1, 1]].forEach(([x, face, k]) => {
+      [[e.x0 + 86, 1, 0], [e.x0 + 274, -1, 1]].forEach(([x, face, k]) => {
         person(x, G, { ...CAST[k], face, pose: ph === 'done' ? 'up' : 'reach', back: ph === 'play' });
         if (ph === 'warn') text('?', x, G - 84, 38, AMBER, { bold: true });
         if (ph === 'look') text('!', x, G - 84, 38, CREAM, { bold: true });
       });
-      if (ph === 'look') speech(say, 2130, G - 150, 260);
+      if (ph === 'look') speech(say, e.x0 + 180, G - 150, 260);
     }
 
     if (e.id === 'dance') {
       c.save(); c.globalAlpha = 0.16;
-      for (let k = 0; k < 4; k++) R(3900 + k * 300 + Math.sin(t * 1.3 + k) * 50, 100, 90, G - 100, [RED, AMBER, GREEN, BLUE][k]);
+      for (let k = 0; k < 4; k++) R(e.x0 + 40 + k * 300 + Math.sin(t * 1.3 + k) * 50, 100, 90, G - 100, [RED, AMBER, GREEN, BLUE][k]);
       c.restore();
       if (done) L.DANCERS.forEach((d, k) => person(d.x, G, { ...CAST[k], pose: wave }));
       hz.forEach((h, k) => {
@@ -276,7 +276,7 @@ globalThis.SD = globalThis.SD || {};
       hz.forEach((h) => {
         c.globalAlpha = Math.max(0, h.harmless ? h.fade * 0.5 : 1);
         panel(h.x + 4, h.y + 4, h.w - 8, h.h - 8, h.low ? '#ffd6d6' : CREAM, INK, 4);
-        text(words[h.k % words.length], h.x + h.w / 2, h.y + h.h / 2, 20, INK, { maxW: h.w - 14, bold: true });
+        text(words[h.word % words.length], h.x + h.w / 2, h.y + h.h / 2, 20, INK, { maxW: h.w - 14, bold: true });
         c.globalAlpha = 1;
       });
     }
@@ -306,7 +306,7 @@ globalThis.SD = globalThis.SD || {};
 
     if (e.id === 'fryer') {
       // The fryer sits on the last counter
-      const fx = 15560, fy = G - 70;
+      const fx = e.x0 + 1060, fy = G - 70;
       panel(fx - 30, fy - 60, 60, 56, '#3b3358', INK, 4);
       R(fx - 18, fy - 34, 36, 22, done ? '#57507a' : AMBER); R(fx - 5, fy - 24, 10, 6, INK); R(fx + 8, fy - 52, 12, 8, done ? GREEN : RED);
       if (!done && Math.floor(t * 0.5) % 2 === 0) speech(minutes < 24 * 60 ? SD.content.events.fryer.early : say, fx, fy - 100, 220);
@@ -347,7 +347,7 @@ globalThis.SD = globalThis.SD || {};
     const seen = (x0, x1, pad = 250) => x1 > cam - pad && x0 < cam + W + pad;
     c.save();
     c.translate(-Math.round(cam), 0);
-    L.ROOMS.forEach((x, i) => { if (seen(x, L.ROOMS[i + 1] ?? L.END_X)) drawRoom(i, g.t, g.minutes); });
+    L.ROOMS.forEach((room) => { if (seen(room.x0, room.x1)) drawRoom(room, g.t, g.minutes); });
     L.puddles.forEach((p) => { if (seen(p.x, p.x + p.w)) { R(p.x + 8, G + 2, p.w - 16, 14, '#8bd450'); R(p.x, G + 5, p.w, 8, '#8bd450'); R(p.x + 20, G + 5, 30, 3, CREAM); } });
     if (seen(0, 300)) { person(50, G, { ...CAST[3], pose: 'up' }); }
     if (seen(L.DOOR_X - 100, L.END_X)) frontDoor(g.state === 'exit' || g.state === 'end');
@@ -489,39 +489,56 @@ globalThis.SD = globalThis.SD || {};
       });
     },
     fryer(g, W) {
-      R(0, 0, W, H, '#738a7c'); R(0, 400, W, 140, '#f1ead8'); R(0, 400, W, 6, INK);
-      const fx = W - 230;
-      panel(fx, 180, 180, 220, '#3b3358', INK, 6);
-      R(fx + 18, 270, 144, 110, INK);
-      for (let k = 0; k < 9; k++) R(fx + 26 + k * 14, 286 + ((k * 7) % 20), 10, 78, k % 2 ? AMBER : '#f0a830');
-      text(g.text.timer.replace('{n}', Math.max(0, Math.ceil(g.cfg.duration - g.t))), fx + 90, 225, 30, RED, { bold: true, maxW: 165 });
-      for (let k = 0; k < 3; k++) { c.globalAlpha = 0.5; cloud(fx + 20 + k * 50, 110 + Math.sin(g.t * 3 + k) * 10, 44, 34, '#ffd98a', g.t + k); c.globalAlpha = 1; }
-      // Arm: shaking slightly as it gets closer
-      const hx = 90 + (fx - 60) * g.hand, y = 316 + Math.sin(g.t * 40) * 3 * g.hand;
-      R(-10, y - 26, hx + 4, 52, INK); R(-10, y - 21, hx, 42, '#8fb3ff');
-      for (let x = hx - 30; x > 0; x -= 30) R(x, y - 21, 8, 42, '#5b7fe0');
-      R(hx - 12, y - 27, 56, 54, INK); R(hx - 7, y - 22, 46, 44, '#e8b48c');
-      [0, 1, 2].forEach((k) => { R(hx + 38, y - 24 + k * 17, 30, 15, INK); R(hx + 36, y - 21 + k * 17, 28, 9, '#e8b48c'); });
-      const tapped = g.lastTap !== undefined && g.t - g.lastTap < 0.12;
-      if (tapped) text(g.text.no, hx, y - 52, 34, CREAM, { bold: true });
-
-      // Pulsing prompt, with arrows showing which way each tap pulls the hand
-      const px = (fx - 20) / 2, beat = Math.floor(g.t * 8) % 2;
-      panel(px - 150, 116 + beat * 3, 300, 50, tapped ? GREEN : AMBER, INK, 5);
-      text(view.touch ? g.text.prompt.touch : g.text.prompt.keys, px, 141 + beat * 3, 30, INK, { bold: true, maxW: 284 });
-      for (let a = 0; a < 3; a++) {
-        const ax = px + (a - 1) * 60 - ((g.t * 60) % 20);
-        for (let k = 0; k < 4; k++) R(ax + k * 6, 206 - k * 6, 6, 12 + k * 12, INK);
-      }
-
-      // Track below the arm: the marker follows your fingertips
-      const x0 = 150, w = fx - 60, third = w / 3, names = [g.text.zones.safe, '', g.text.zones.danger];
-      panel(x0, 430, w, 34, INK, INK, 5);
-      [GREEN, AMBER, RED].forEach((col, k) => {
-        R(x0 + third * k, 430, third + 1, 34, col);
-        text(names[k], x0 + third * (k + 0.5), 447, 22, INK, { bold: true, maxW: third - 10 });
+      const m = W / 2, top = 204, hitY = 408;
+      R(0, 0, W, H, '#738a7c'); R(0, top, W, H - top, '#a7b0a2'); R(0, top, W, 5, INK);
+      // Lanes spread out towards you. q = 0 at the fryer, 1 when it reaches you
+      const laneX = (lane, q) => m + (lane - 1) * (34 + 136 * q);
+      [0, 1, 2].forEach((lane) => {
+        c.fillStyle = lane === g.lane ? '#e9efdf' : '#bcc5b4';
+        c.beginPath();
+        c.moveTo(laneX(lane, 0) - 14, top + 5); c.lineTo(laneX(lane, 0) + 14, top + 5);
+        c.lineTo(laneX(lane, 1.35) + 78, 490); c.lineTo(laneX(lane, 1.35) - 78, 490);
+        c.fill();
       });
-      R(x0 + w * g.hand - 7, 414, 14, 64, INK); R(x0 + w * g.hand - 3, 418, 6, 56, CREAM);
+      const shake = g.items.some((it) => g.t - it.from < 0.12) ? 3 : 0;
+      panel(m - 78, 82 + shake, 156, 122, '#3b3358', INK, 6);
+      R(m - 58, 126 + shake, 116, 64, INK); R(m - 50, 134 + shake, 100, 48, Math.floor(g.t * 5) % 2 ? AMBER : '#f0a830');
+      R(m - 56, 96 + shake, 34, 12, '#57507a'); R(m + 40, 94 + shake, 16, 16, RED);
+
+      // Furthest items first
+      const items = [...g.items].sort((a, b) => b.at - a.at);
+      const draw = (it) => {
+        const q = (g.t - it.from) / (it.at - it.from), e = q * q * 0.6 + q * 0.4;
+        c.save();
+        c.translate(laneX(it.lane, e), top - 20 + (hitY - top + 20) * e);
+        c.scale(0.4 + e * 0.85, 0.4 + e * 0.85);
+        if (q > 1) c.globalAlpha = Math.max(0, 1 - (q - 1) * 6);
+        if (it.kind === 'brush') {
+          panel(-34, -34, 68, 68, '#d9fbe0', GREEN, 5);
+          c.rotate(-0.7);
+          R(-32, -2, 66, 12, INK); R(-29, 1, 60, 6, '#4d8fd1');
+          R(8, -16, 26, 16, INK); R(11, -13, 20, 13, '#ffffff'); R(11, -19, 20, 7, '#7cc6fe');
+        } else if (it.type === 0) { // fries
+          for (let k = 0; k < 5; k++) { R(-23 + k * 9, -32 + (k % 2) * 7, 10, 40, INK); R(-21 + k * 9, -30 + (k % 2) * 7, 6, 38, AMBER); }
+          R(-28, -6, 56, 36, INK); R(-24, -2, 48, 28, RED);
+        } else if (it.type === 1) { // nugget
+          R(-26, -14, 52, 32, INK); R(-18, -22, 38, 46, INK); R(-22, -10, 44, 24, '#c9822f'); R(-14, -18, 30, 38, '#c9822f'); R(-10, -10, 8, 6, AMBER); R(4, 4, 8, 6, AMBER);
+        } else { // onion ring
+          R(-30, -18, 60, 36, INK); R(-20, -28, 40, 56, INK); R(-26, -14, 52, 28, '#e0a044'); R(-16, -24, 32, 48, '#e0a044');
+          R(-14, -10, 28, 20, INK); R(-11, -7, 22, 14, '#a7b0a2');
+        }
+        c.restore();
+      };
+      items.filter((it) => g.t < it.at).forEach(draw);
+      const bump = g.flash && !g.flash.good && g.t - g.flash.t < 0.25 ? Math.sin(g.t * 60) * 5 : 0;
+      person(laneX(g.x, 1) + bump, 484, { ...PLAYER, scale: 1.7, face: g.face, walk: Math.abs(g.x - g.lane) > 0.05, t: g.t });
+      items.filter((it) => g.t >= it.at).forEach(draw);
+
+      text(g.text.counters.brushes, 24, 84, 22, INK, { align: 'left', bold: true });
+      pips(g.brushes, g.cfg.brushes, 26, 102, GREEN);
+      text(g.text.counters.snacks, W - 24, 84, 22, INK, { align: 'right', bold: true });
+      pips(g.snacks, g.cfg.snacks, W - 26 - g.cfg.snacks * 32 + 14, 102, RED);
+      arrow(46, 440, 'left', CREAM); arrow(W - 46, 440, 'right', CREAM);
     },
   };
 

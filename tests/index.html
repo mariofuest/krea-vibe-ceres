@@ -69,6 +69,26 @@ for (const e of L.events) {
   check(caught >= tries * 0.3, `${e.id}: running straight through gets caught ${caught}/${tries} times`);
 }
 
+// Room order: every possible order keeps its rules, and everything stays in its own room
+{
+  let bad = 0;
+  for (const order of L.orders) {
+    L.setOrder(order);
+    const inRoom = (x0, x1, margin) => L.ROOMS.some((r) => x0 >= r.x0 + margin && x1 <= r.x1 - margin);
+    const ok = order.indexOf(5) >= 4 && order.every((id, pos) => Math.abs(id - pos) <= 2) && new Set(order).size === 6
+      && L.ROOMS[6].id === 6 && L.ROOMS[6].x1 === L.END_X && L.ROOMS[6].x0 === 16200
+      && L.solids.every((s) => inRoom(s.x, s.x + s.w, 200)) && L.puddles.every((p) => inRoom(p.x, p.x + p.w, 100))
+      && L.events.every((e) => inRoom(e.x0, e.x1, 200));
+    if (!ok) bad++;
+  }
+  check(bad === 0 && L.orders.length > 20, `room order: all ${L.orders.length} orders are valid`);
+  let same = 0, last = '';
+  for (let i = 0; i < 300; i++) { L.shuffleRooms(); const now = L.ROOMS.map((r) => r.id).join(); if (now === last) same++; last = now; }
+  check(same === 0, 'room order: never the same twice in a row');
+  L.shuffleRooms();
+  out.push('  next test uses room order ' + L.ROOMS.map((r) => r.id).join(', '));
+}
+
 // The whole level is passable once everything is cleared
 {
   const all = new Set(L.events.map((e) => e.id));
@@ -93,7 +113,16 @@ const bots = {
   ai: (g) => { if (g.value < 44) g.held = true; if (g.value > 56) g.held = false; },
   drink: (g) => { g.held = g.phase === 'away'; },
   talk: (g) => { if (!g.answer && g.lineT > 1.5) g.press(null, SD.FEELINGS.indexOf(g.line.feel)); },
-  fryer: (g) => { if (g.t - (g.lastTap ?? -1) >= 1 / 5) g.press(null); },
+  // Looks at the next row only, and needs at least 0.15 s between taps
+  fryer: (g) => {
+    const next = g.items.filter((it) => !it.done);
+    if (!next.length || g.t - (g.botTap ?? -1) < 0.15) return;
+    const at = Math.min(...next.map((it) => it.at)), row = next.filter((it) => it.at - at < 0.01);
+    const brush = row.find((it) => it.kind === 'brush');
+    const free = [0, 1, 2].filter((l) => !row.some((it) => it.lane === l && it.kind === 'snack'));
+    const goal = brush ? brush.lane : free.sort((a, b) => Math.abs(a - g.lane) - Math.abs(b - g.lane))[0];
+    if (goal !== g.lane) { g.press(goal < g.lane ? 'left' : 'right'); g.botTap = g.t; }
+  },
 };
 for (const id of Object.keys(bots)) {
   const run = (bot) => {

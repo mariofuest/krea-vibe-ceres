@@ -1,4 +1,5 @@
-@font-face { font-family: "Jersey 20"; src: url("assets/fonts/jersey-20.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "Jersey 20"; src: url("assets/fonts/jersey-20-ext.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0100-024F; }
+@font-face { font-family: "Jersey 20"; src: url("assets/fonts/jersey-20.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2122; }
 
 :root { --ink: #1a1430; --night: #141a45; --cream: #fff3d6; --amber: #ffc857; --muted: #c5bfe0; }
 * { box-sizing: border-box; }

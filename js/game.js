@@ -188,6 +188,7 @@ globalThis.SD = globalThis.SD || {};
   }
 
   function start() {
+    L.shuffleRooms();
     Object.assign(g, {
       t: 0, minutes: T.startMinutes, paused: false, player: L.newPlayer(),
       cleared: new Set(), lost: new Set(), mini: null, lapse: null, event: null,
@@ -346,7 +347,6 @@ globalThis.SD = globalThis.SD || {};
     draw();
   }
   function draw() {
-    view.touch = document.body.classList.contains('touch');
     ctx.setTransform(canvas.width / view.W, 0, 0, canvas.height / view.H, 0, 0);
     SD.render.frame(ctx, g);
   }
@@ -378,7 +378,7 @@ globalThis.SD = globalThis.SD || {};
   title();
   resize();
   if (document.fonts) {
-    document.fonts.load('20px "Jersey 20"').then(draw, () => {});
+    document.fonts.load('20px "Jersey 20"', 'A\u0151').then(draw, () => {});
   }
   requestAnimationFrame((now) => { last = now; loop(now); });
 })();

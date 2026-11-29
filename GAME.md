@@ -8,9 +8,11 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 
 ## Concept
 - Jump and run set in the hostel. It's 22:00 and your bed is in another building: get to the front door (far right) as early as you can. Your exit time is your score.
-- Six events try to keep you up, in this order: cards, dance, AI doom talk, beer (people sitting in the Sitzecke; there is no bar), deep talk, air fryer (around midnight). Each is hard but possible to dodge.
+- The room order changes every game (see `setOrder` in `js/level.js`). Each room stays within 2 places of its standard spot, the kitchen is always 5th or 6th, and the exit is always last. Standard positions in `js/level.js` don't change; never hardcode world positions in `js/render.js`.
+- Six events try to keep you up. Standard order: cards, dance, AI doom talk, beer (people sitting in the Sitzecke; there is no bar), deep talk, air fryer (around midnight). Each is hard but possible to dodge.
 - Getting caught starts an easy minigame. Win: carry on, and that event is over for the night. Lose: an animation plays while the clock jumps ahead one hour, then you carry on from the same spot and that event is over too. You never go back to the start, and there is no game over.
 - The clock runs while you move and during minigames. It stops while you read instructions.
+- Air fryer minigame: dodge snacks in 3 lanes and catch 5 toothbrushes as an excuse ("hab schon Zähne geputzt"). The 3rd snack loses.
 - Green puddles slow you down. The ending depends on your exit time.
 - All text in the game is German ("du", gender-neutral). It's an inside joke for the academy; more jokes will be added.
 
