@@ -326,11 +326,14 @@ globalThis.SD = globalThis.SD || {};
 
   function drawWorld(g) {
     c = D.c;
-    const W = view.W, H = D.H, p = g.player;
+    // On a phone held upright the scene is small, so zoom in a bit
+    const Z = view.portrait ? 1.3 : 1;
+    const W = view.W / Z, H = D.H / Z, p = g.player;
     const camX = W >= Wd.W + 60 ? (Wd.W - W) / 2 : clamp(p.x - W / 2, -150, Wd.W - W + 30);
     const camY = clamp(p.y - H / 2 + 20, -110, Wd.H - H + 30);
-    R(0, 0, W, H, '#0d0a1c');
+    R(0, 0, view.W, D.H, '#0d0a1c');
     c.save();
+    c.scale(Z, Z);
     c.translate(-Math.round(camX), -Math.round(camY));
     const seen = (x, y, w, h) => x + w > camX - 80 && x < camX + W + 80 && y + h > camY - 120 && y < camY + H + 120;
 

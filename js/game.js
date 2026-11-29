@@ -24,7 +24,10 @@ globalThis.SD = globalThis.SD || {};
   const keys = new Set(); // held keys while walking
   const miniHeld = new Set();
   let pad = null; // joystick: { id, x0, y0, x, y }
-  const PAD_R = 56; // how far (in CSS pixels) you drag for full speed
+  const PAD_R = 64; // how far (in CSS pixels) you drag for full speed
+  // Joystick zones, as a share of PAD_R: a small dead zone, then sneak, walk, run
+  const ZONE = { dead: 0.15, sneak: 0.45, run: 0.9 };
+  const padMode = (k) => k < ZONE.dead ? 'still' : k < ZONE.sneak ? 'sneak' : k < ZONE.run ? 'walk' : 'run';
 
   function releaseAll() {
     keys.clear();
@@ -43,8 +46,8 @@ globalThis.SD = globalThis.SD || {};
   function input() {
     if (pad) {
       const dx = (pad.x - pad.x0) / PAD_R, dy = (pad.y - pad.y0) / PAD_R, len = Math.hypot(dx, dy);
-      const k = len > 1 ? 1 / len : 1;
-      return { x: dx * k, y: dy * k, mode: len < 0.5 ? 'sneak' : len < 0.92 ? 'walk' : 'run' };
+      if (len < ZONE.dead) return { x: 0, y: 0, mode: 'walk' };
+      return { x: dx / len, y: dy / len, mode: padMode(len) };
     }
     let x = 0, y = 0;
     for (const code of keys) if (DIRS[code]) { x += DIRS[code][0]; y += DIRS[code][1]; }
@@ -93,6 +96,7 @@ globalThis.SD = globalThis.SD || {};
       stick.style.left = e.clientX - box.left + 'px';
       stick.style.top = e.clientY - box.top + 'px';
       knob.style.transform = 'translate(-50%, -50%)';
+      stick.dataset.mode = 'still';
       stick.hidden = false;
       return;
     }
@@ -107,11 +111,19 @@ globalThis.SD = globalThis.SD || {};
     if (!pad || e.pointerId !== pad.id) return;
     pad.x = e.clientX; pad.y = e.clientY;
     let dx = pad.x - pad.x0, dy = pad.y - pad.y0;
-    const len = Math.hypot(dx, dy);
+    let len = Math.hypot(dx, dy);
+    // Dragged far past the ring: the ring follows your finger, so you never run out of room
+    if (len > PAD_R * 1.2) {
+      const pull = len - PAD_R * 1.2;
+      pad.x0 += (dx / len) * pull; pad.y0 += (dy / len) * pull;
+      const box = app.getBoundingClientRect();
+      stick.style.left = pad.x0 - box.left + 'px';
+      stick.style.top = pad.y0 - box.top + 'px';
+      dx = pad.x - pad.x0; dy = pad.y - pad.y0; len = Math.hypot(dx, dy);
+    }
     if (len > PAD_R) { dx *= PAD_R / len; dy *= PAD_R / len; }
     knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-    const mode = len < PAD_R * 0.5 ? 'sneak' : len < PAD_R * 0.92 ? 'walk' : 'run';
-    stick.dataset.mode = mode;
+    stick.dataset.mode = padMode(len / PAD_R);
   });
   for (const type of ['pointerup', 'pointercancel']) {
     addEventListener(type, (e) => {

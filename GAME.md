@@ -28,7 +28,7 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 
 ## Controls
 - Keyboard: arrows or WASD to move. Shift = run, Space (or C) = sneak. Pause: P or Esc. Sound: M.
-- Phone: put a finger down anywhere and drag (joystick). A little = sneak (green), medium = walk, far = run (red). In portrait there's room for your thumb below the scene. In minigames, tap anywhere (left/right half, or left/middle/right third).
+- Phone: put a finger down anywhere and drag (joystick). Inner ring = sneak (green), middle = walk, outer ring = run (red). A tiny drag does nothing. If you drag past the ring, it follows your finger. Upright phones show the world zoomed in (1.3×). In portrait there's room for your thumb below the scene. In minigames, tap anywhere (left/right half, or left/middle/right third).
 - Dev mode: "Dev-Modus" on the title screen, or open the game with `?dev` at the end of the address. Start any minigame directly, or walk around without people.
 
 ## Files
