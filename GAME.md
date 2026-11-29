@@ -7,36 +7,50 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - MelvinWolf
 
 ## Concept
-- Jump and run set in the hostel. It's 22:00 and your bed is in another building: get to the front door (far right) as early as you can. Your exit time is your score.
-- The room order changes every game (see `setOrder` in `js/level.js`). Each room stays within 2 places of its standard spot, the kitchen is always 5th or 6th, and the exit is always last. Standard positions in `js/level.js` don't change; never hardcode world positions in `js/render.js`.
-- Six events try to keep you up. Standard order: cards, dance, AI doom talk, beer (people sitting in the Sitzecke; there is no bar), deep talk, air fryer (around midnight). Each is hard but possible to dodge.
-- Getting caught starts an easy minigame. Win: carry on, and that event is over for the night. Lose: an animation plays while the clock jumps ahead one hour, then you carry on from the same spot and that event is over too. You never go back to the start, and there is no game over.
+- Top-down hostel at night (seen at an angle from above). It's 22:00, start bottom right in the Aufenthaltsraum, your bed is top left in the Schlafsaal. Your arrival time is your score.
+- 6 rooms in a 2×3 grid, 7 doors, so there are several routes. Rooms (top row left to right, then bottom row): Schlafsaal, Balkon, Lounge / Küche, Tanzfläche, Aufenthaltsraum.
+- 21 people walk around. Each kind starts its own minigame: cards and Blood on the Clocktower (Aufenthaltsraum), dance and beer (Tanzfläche), air fryer and beer (Küche), AI doom talk and deep talk (Lounge), beer and stargazing (Balkon), cuddling and deep talk (Schlafsaal).
+- People see you in their cone of sight (drawn on the floor) and hear you in a ring around you. Sneak = slow and quiet (and harder to see), walk = normal, run = fast and loud, costs stamina. When they notice you ("!"), they chase you for a few seconds, but never leave their room. Walking straight to bed gets you caught about 4–5 times, so dodging everyone is almost impossible.
+- Caught: minigame. Each kind of person has 2 versions, picked at random. Win: carry on. Lose: the clock jumps ahead one hour. Either way that person is done for the night, and you have 2 s where nobody can catch you. No game over.
 - The clock runs while you move and during minigames. It stops while you read instructions.
-- Air fryer minigame: dodge snacks in 3 lanes and catch 5 toothbrushes as an excuse ("hab schon Zähne geputzt"). The 3rd snack loses.
-- Green puddles slow you down. The ending depends on your exit time.
 - All text in the game is German ("du", gender-neutral). It's an inside joke for the academy; more jokes will be added.
 
+## Minigames (id: name)
+- cards: Mondkarte / cards2: Mau-Mau
+- dance: Moonwalk arrows / dance2: Stopptanz (freeze dance)
+- ai: p(doom) slider / ai2: pick the sentence that ends the talk
+- drink: beer in the plant / drink2: shell game, find the water
+- talk: pick the reaction / talk2: nod in the pauses, don't interrupt
+- fryer: catch toothbrushes / fryer2: pass the plates
+- stars: tap shooting stars, not planes / stars2: repeat the star order (memory)
+- clock: night phase, spot who opens their eyes / clock2: tap when the clock hand points at you
+- cuddle: wriggle away from arms / cuddle2: fake sleeping, breathe with the circle
+
 ## Controls
-- Move: ← → or A D. Jump: Space, ↑ or W (hold for higher).
-- Pause: P or Esc. Sound: M.
-- Phone: on-screen buttons, portrait and landscape. In minigames, tap anywhere.
+- Keyboard: arrows or WASD to move. Shift = run, Space (or C) = sneak. Pause: P or Esc. Sound: M.
+- Phone: put a finger down anywhere and drag (joystick). A little = sneak (green), medium = walk, far = run (red). In portrait there's room for your thumb below the scene. In minigames, tap anywhere (left/right half, or left/middle/right third).
+- Dev mode: "Dev-Modus" on the title screen, or open the game with `?dev` at the end of the address. Start any minigame directly, or walk around without people.
 
 ## Files
 - `index.html`: page and script loading order
-- `style.css`: page layout, touch buttons, dialogs
-- `js/content.js`: **all text and jokes**, plus difficulty settings (`SD.tuning`)
-- `js/level.js`: level layout, hazards and player physics (no drawing)
-- `js/minigames.js`: minigame rules (no drawing)
-- `js/render.js`: all drawing, including the lost-hour animations (`LAPSE`)
+- `style.css`: page layout, joystick, dialogs
+- `js/content.js`: **all text and jokes**, plus difficulty settings (`SD.tuning`: player speeds, what each kind of person sees and hears, minigame settings)
+- `js/world.js`: map, walls, doors, furniture, the people and how they move, player movement (no drawing)
+- `js/minigames.js`: the first 6 minigames (rules only)
+- `js/minigames2.js`: the second versions and the new minigames (rules only), and `SD.families` (which minigames each kind of person can start)
+- `js/render.js`: drawing helpers, the first 6 minigames, lost-hour animations, end screen
+- `js/drawworld.js`: drawing of the top-down world and the HUD (clock, mode, stamina, map)
+- `js/drawmini.js`: drawing of the minigames from `minigames2.js` and their lost-hour animations
 - `js/audio.js`: generated sound effects
-- `js/game.js`: game flow, input, screen layout, main loop
+- `js/game.js`: game flow, input (keyboard, joystick), dev mode, screen layout, main loop
 - `assets/fonts/`: Jersey 20 (SIL Open Font License, see `OFL.txt`)
-- `tests/index.html`: open in a browser after changing the level or difficulty (takes a few minutes). Checks that every event can be dodged, the level can be finished, and the minigames can be won and lost.
+- `tests/index.html`: open in a browser after changing the map, the people or a minigame. Checks the bed can be reached (also with any door closed), how often you get caught walking straight, and that a bot wins every minigame and doing nothing loses.
 - `game.json`: title and description for the workshop gallery
 
 ## Currently working on
 - Solo team, so this is not tracked
 
 ## Ideas / next steps
+- Play it on real phones and adjust the difficulty (`SD.tuning.player` and `SD.tuning.npc` in `js/content.js`)
 - Add the academy's inside jokes to `js/content.js`
-- Play it on real phones, check the sound, and adjust the difficulty
+- Maybe: a bigger scene in portrait mode, more rooms, people who switch rooms
