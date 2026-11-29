@@ -89,28 +89,34 @@ globalThis.SD = globalThis.SD || {};
     { fam: 'cards', how: 'sit', x: 1526, y: 600, dir: LEFT },
     { fam: 'clock', how: 'circle', cx: 1530, cy: 800, r: 85, speed: 0.9 },
     { fam: 'clock', how: 'sit', x: 1500, y: 800, dir: RIGHT },
+    { fam: 'cards', how: 'wander', area: [1540, 540, 1760, 720] },
     // 4 Tanzfläche
     { fam: 'dance', how: 'dance', area: [820, 640, 1120, 860] },
     { fam: 'dance', how: 'dance', area: [820, 640, 1120, 860] },
     { fam: 'dance', how: 'dance', area: [820, 640, 1120, 860] },
     { fam: 'drink', how: 'sit', x: 700, y: 572, dir: DOWN },
+    { fam: 'drink', how: 'wander', area: [850, 540, 1180, 630] },
     // 3 Küche
     { fam: 'fryer', how: 'patrol', path: [[190, 668], [430, 668], [430, 800], [190, 800]] },
     { fam: 'fryer', how: 'sit', x: 330, y: 862, dir: UP },
     { fam: 'drink', how: 'wander', area: [380, 550, 600, 650] },
+    { fam: 'fryer', how: 'wander', area: [100, 540, 600, 860] },
     // 2 Lounge
     { fam: 'ai', how: 'patrol', path: [[1340, 330], [1860, 330]] },
     { fam: 'ai', how: 'patrol', path: [[1560, 110], [1560, 440]] },
     { fam: 'talk', how: 'wander', area: [1320, 120, 1880, 440] },
+    { fam: 'ai', how: 'wander', area: [1300, 100, 1520, 300] },
     // 1 Balkon
     { fam: 'drink', how: 'sit', x: 884, y: 262, dir: RIGHT },
     { fam: 'drink', how: 'sit', x: 1056, y: 262, dir: LEFT },
     { fam: 'stars', how: 'wander', area: [680, 70, 900, 130], look: UP },
     { fam: 'stars', how: 'wander', area: [1040, 70, 1250, 130], look: UP },
+    { fam: 'drink', how: 'wander', area: [680, 320, 1240, 450] },
     // 0 Schlafsaal
     { fam: 'cuddle', how: 'sit', x: 300, y: 262, dir: RIGHT },
     { fam: 'cuddle', how: 'sit', x: 390, y: 270, dir: LEFT },
     { fam: 'talk', how: 'wander', area: [60, 170, 600, 300] },
+    { fam: 'cuddle', how: 'wander', area: [430, 300, 610, 450] },
   ];
 
   const START = { x: 1820, y: 890 };
