@@ -293,26 +293,26 @@ SD.content = {
 // Difficulty settings
 SD.tuning = {
   startMinutes: 22 * 60,
-  graceSeconds: 1.5,     // after a minigame nobody can catch you for this long
+  graceSeconds: 2,     // after a minigame nobody can catch you for this long
   // Speeds in units per second (a room is 640 wide). hear = how far away people hear you.
   // Running is faster than everyone, but only for a moment (runTime seconds), then you need a break.
   player: {
-    sneak: 72, walk: 160, run: 235, accel: 12, assist: 16, runTime: 1.6, restTime: 6, tiredUntil: 0.5,
-    hear: { still: 0, sneak: 45, walk: 125, run: 270 }, sneakSight: 0.8, touchX: 24, touchY: 18,
+    sneak: 80, walk: 165, run: 245, accel: 12, assist: 16, runTime: 2.2, restTime: 5, tiredUntil: 0.45,
+    hear: { still: 0, sneak: 38, walk: 112, run: 245 }, sneakSight: 0.65, touchX: 22, touchY: 16,
   },
   // People. walk/chase = speeds, sight = how far they see in front of them,
   // cone = half the angle they see (radians), ears = multiplies hearing,
   // react = pause before chasing, chaseTime = how long they chase, cool = break afterwards
   npc: {
-    cards: { walk: 70, chase: 195, chaseTime: 4, sight: 230, cone: 0.9, ears: 1.1, react: 0.3, cool: 1.2 },
-    clock: { walk: 85, chase: 200, chaseTime: 4.5, sight: 220, cone: 0.95, ears: 1.2, react: 0.25, cool: 1.2 },
-    dance: { walk: 140, chase: 210, chaseTime: 3, sight: 180, cone: 1.3, ears: 1, react: 0.25, cool: 1 },
-    drink: { walk: 75, chase: 185, chaseTime: 3.5, sight: 240, cone: 1, ears: 1.3, react: 0.3, cool: 1.2 },
-    fryer: { walk: 100, chase: 215, chaseTime: 3, sight: 210, cone: 0.95, ears: 1.1, react: 0.25, cool: 1 },
-    ai: { walk: 85, chase: 190, chaseTime: 6, sight: 250, cone: 0.8, ears: 1.2, react: 0.3, cool: 1.5 },
-    talk: { walk: 70, chase: 195, chaseTime: 6, sight: 250, cone: 1, ears: 1.3, react: 0.3, cool: 1.5 },
-    stars: { walk: 55, chase: 175, chaseTime: 3.5, sight: 180, cone: 0.85, ears: 1.5, react: 0.35, cool: 1.2 },
-    cuddle: { walk: 60, chase: 175, chaseTime: 4, sight: 200, cone: 1.1, ears: 1.7, react: 0.3, cool: 1.2 },
+    cards: { walk: 62, chase: 172, chaseTime: 3.4, sight: 200, cone: 0.8, ears: 1, react: 0.4, cool: 1.8 },
+    clock: { walk: 78, chase: 180, chaseTime: 3.8, sight: 190, cone: 0.85, ears: 1.1, react: 0.35, cool: 1.8 },
+    dance: { walk: 130, chase: 190, chaseTime: 2.4, sight: 160, cone: 1.2, ears: 0.9, react: 0.3, cool: 1.5 },
+    drink: { walk: 68, chase: 165, chaseTime: 3, sight: 210, cone: 0.95, ears: 1.2, react: 0.4, cool: 1.8 },
+    fryer: { walk: 92, chase: 195, chaseTime: 2.4, sight: 190, cone: 0.85, ears: 1, react: 0.35, cool: 1.5 },
+    ai: { walk: 78, chase: 170, chaseTime: 5, sight: 220, cone: 0.7, ears: 1.1, react: 0.4, cool: 2.2 },
+    talk: { walk: 62, chase: 175, chaseTime: 5, sight: 230, cone: 0.95, ears: 1.2, react: 0.4, cool: 2.2 },
+    stars: { walk: 48, chase: 150, chaseTime: 2.8, sight: 150, cone: 0.75, ears: 1.4, react: 0.45, cool: 1.6 },
+    cuddle: { walk: 52, chase: 150, chaseTime: 3.4, sight: 180, cone: 1, ears: 1.6, react: 0.4, cool: 1.8 },
   },
 
   minutesPerSecond: 1.9, // how fast the in-game clock runs
