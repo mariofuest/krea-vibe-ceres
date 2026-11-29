@@ -190,7 +190,9 @@ globalThis.SD = globalThis.SD || {};
       const n = { ...d, i, state: 'idle', t: 0, cool: 0, wait: rnd(0, 1.5), phase: rnd(0, 6), vx: 0, vy: 0, said: 0 };
       if (d.how === 'circle') { n.a = rnd(0, 6.28); n.x = d.cx + d.r * Math.cos(n.a); n.y = d.cy + d.r * Math.sin(n.a); }
       if (d.how === 'patrol') { n.pi = 1; [n.x, n.y] = d.path[0]; }
-      if (d.how === 'wander' || d.how === 'dance') { n.x = rnd(d.area[0], d.area[2]); n.y = rnd(d.area[1], d.area[3]); }
+      if (d.how === 'wander' || d.how === 'dance') {
+        do { n.x = rnd(d.area[0], d.area[2]); n.y = rnd(d.area[1], d.area[3]); } while (blocked(n.x, n.y));
+      }
       n.home = { x: n.x, y: n.y };
       n.base = d.dir ?? d.look ?? 0;
       n.dir = n.base;
