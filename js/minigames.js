@@ -10,8 +10,9 @@ globalThis.SD = globalThis.SD || {};
   class Base {
     constructor(id) {
       this.id = id;
-      this.cfg = SD.tuning[id];
+      this.family = id.replace(/\d+$/, ''); // cards2 belongs to cards
       this.text = SD.content.events[id];
+      this.cfg = SD.tuning[id];
       this.t = 0;
       this.held = false;
       this.result = null;
@@ -281,4 +282,5 @@ globalThis.SD = globalThis.SD || {};
   };
   SD.FEELINGS = FEELINGS;
   SD.pick = pick;
+  SD.MiniBase = Base;
 })();

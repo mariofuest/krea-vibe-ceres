@@ -31,20 +31,20 @@ canvas { display: block; width: 100%; height: 100%; }
   padding: 8px 14px; border: 3px solid var(--ink); background: #7bd88f; color: var(--ink); font-weight: 700; text-align: center; pointer-events: none;
 }
 
-/* Touch controls */
-#controls { display: none; pointer-events: none; }
-.touch [data-state="run"] #controls {
-  position: absolute; display: flex; justify-content: space-between; align-items: flex-end;
-  left: max(18px, env(safe-area-inset-left)); right: max(18px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom));
+/* Joystick: appears where the finger goes down */
+#stick {
+  position: absolute; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; pointer-events: none;
+  border: 3px solid rgb(255 243 214 / .7); background: rgb(26 20 48 / .35);
 }
-.touch .portrait[data-state="run"] #controls { bottom: max(40px, calc(env(safe-area-inset-bottom) + 20px)); }
-#controls .pad { display: flex; gap: 12px; }
-#controls button {
-  width: 76px; height: 76px; padding: 0; pointer-events: auto; touch-action: none;
-  border: 3px solid var(--cream); background: rgb(26 20 48 / .6); font-size: 32px; font-weight: 700;
+#stick::before { content: ""; position: absolute; inset: 28px; border-radius: 50%; border: 2px dashed rgb(255 243 214 / .35); }
+#knob {
+  position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; border-radius: 50%;
+  border: 3px solid var(--ink); background: var(--cream); transform: translate(-50%, -50%);
 }
-#controls .jump { width: 104px; font-size: 24px; border-color: var(--amber); color: var(--amber); }
-#controls button.down { background: var(--amber); color: var(--ink); }
+#stick[data-mode="sneak"] #knob { background: #7bd88f; }
+#stick[data-mode="run"] #knob { background: #ff6b6b; }
+#stickhint { display: none; margin: auto; color: var(--muted); font-size: 24px; text-align: center; }
+.touch .portrait[data-state="run"] #stickhint { display: block; }
 
 #padhint { display: none; margin: auto; padding: 0 20px; color: var(--muted); text-align: center; text-wrap: balance; }
 #how { color: var(--cream); font-size: 25px; line-height: 1.2; }
@@ -68,6 +68,8 @@ canvas { display: block; width: 100%; height: 100%; }
 #card .small { font-size: 19px; color: var(--muted); }
 #card .best { color: #7bd88f; }
 .touch #card .keys { display: none; }
+#card .touchonly { display: none; }
+.touch #card .touchonly { display: block; }
 .buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 14px; }
 .buttons button { min-height: 48px; padding: 8px 20px; border: 3px solid var(--amber); background: transparent; font-weight: 700; font-size: 23px; }
 .buttons .primary { background: var(--amber); color: var(--ink); }
@@ -83,5 +85,9 @@ canvas { display: block; width: 100%; height: 100%; }
   .buttons { margin-top: 8px; }
   .buttons button { min-height: 44px; padding: 4px 12px; font-size: 21px; }
 }
-#card .gallery { display: inline-block; margin-top: 12px; padding: 4px 8px; color: var(--muted); font-size: 19px; }
-@media (max-height: 420px) { #card .gallery { margin-top: 4px; } }
+#card .links { display: flex; justify-content: center; gap: 14px; margin-top: 12px; }
+#card .gallery { display: inline-block; padding: 4px 8px; border: 0; background: none; color: var(--muted); font-size: 19px; text-decoration: underline; font-weight: 400; }
+#overlay.dev #card { width: min(640px, 100%); }
+.devlist .buttons { margin-top: 6px; }
+.devlist .buttons button { min-height: 40px; padding: 4px 12px; font-size: 19px; }
+@media (max-height: 420px) { #card .links { margin-top: 4px; } }

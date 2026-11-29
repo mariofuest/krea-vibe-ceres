@@ -1,0 +1,312 @@
+// Drawing for the minigames in minigames2.js, and their lost-hour animations.
+// The scene is 540 high, W wide (640 to 1200). Keep y 490–540 free for the instructions.
+globalThis.SD = globalThis.SD || {};
+
+(() => {
+  const D = SD.draw;
+  const { R, text, wrapped, panel, bar, person, PLAYER, CAST, pips, INK, CREAM, AMBER, GREEN, RED, BLUE } = D;
+  const H = 540;
+  let c;
+  const ease = (k) => k * k * (3 - 2 * k);
+  const CARD_COLORS = [RED, GREEN, BLUE, AMBER];
+
+  function scoreRow(g, W, y = 98) {
+    pips(g.right, g.cfg.right, 30, y, GREEN);
+    pips(g.wrong, g.cfg.wrong, W - 30 - g.cfg.wrong * 32 + 14, y, RED);
+  }
+
+  function nightSky(W, t, h = 420) {
+    R(0, 0, W, h, '#141a45');
+    R(0, h * 0.55, W, h * 0.45, '#1b2357');
+    for (let k = 0; k < 70; k++) {
+      const x = (k * k * 37 + k * 211) % W, y = (k * k * 53 + k * 97) % (h - 40);
+      R(x, y, k % 7 === 0 ? 4 : 2, k % 7 === 0 ? 4 : 2, Math.sin(t * 2 + k) > -0.7 ? CREAM : '#4a528f');
+    }
+  }
+
+  // Simple big head for the clocktower players. look: null | 'eyes' | 'twitch'
+  function head(x, y, o, look, demon) {
+    const dx = look === 'twitch' ? Math.sin(Date.now() / 30) * 4 : 0;
+    x += dx;
+    R(x - 52, y + 40, 104, 70, INK); R(x - 48, y + 44, 96, 66, o.shirt);
+    panel(x - 38, y - 38, 76, 78, o.skin, INK, 5);
+    R(x - 38, y - 38, 76, 20, o.hair); R(x - 38, y - 18, 10, 20, o.hair); R(x + 28, y - 18, 10, 20, o.hair);
+    if (look === 'eyes') { R(x - 22, y - 6, 14, 12, CREAM); R(x + 8, y - 6, 14, 12, CREAM); R(x - 18, y - 3, 7, 7, RED); R(x + 12, y - 3, 7, 7, RED); }
+    else { R(x - 22, y, 14, 4, INK); R(x + 8, y, 14, 4, INK); }
+    R(x - 10, y + 20, 20, 4, INK);
+    if (demon) { R(x - 36, y - 56, 12, 20, RED); R(x + 24, y - 56, 12, 20, RED); R(x - 32, y - 64, 6, 10, RED); R(x + 26, y - 64, 6, 10, RED); }
+  }
+
+  function unoCard(x, y, w, h, card, edge = INK, lift = 0) {
+    panel(x, y - lift, w, h, CARD_COLORS[card.color], edge, 6);
+    panel(x + 12, y + 14 - lift, w - 24, h - 28, CREAM, INK, 4);
+    text(String(card.num), x + w / 2, y + h / 2 - lift, h * 0.5, CARD_COLORS[card.color], { bold: true });
+  }
+
+  Object.assign(D.DRAW, {
+    cards2(g, W) {
+      R(0, 0, W, H, '#256b4b');
+      for (let x = 0; x < W; x += 60) for (let y = 0; y < H; y += 60) R(x + 28, y + 28, 4, 4, '#2f8059');
+      scoreRow(g, W);
+      text(g.text.pile, W / 2, 96, 22, CREAM, { bold: true });
+      unoCard(W / 2 - 60, 114, 120, 160, g.pile);
+      if (!g.answer) bar(W / 2 - 60, 288, 120, 8, 1 - g.cardT / g.cfg.cardTime, AMBER);
+      ['left', 'right'].forEach((side, i) => {
+        const x = W / 2 + (i ? 60 : -210), a = g.answer;
+        const edge = a && (a.side === side || (!a.ok && g.goodSide === side)) ? (g.goodSide === side ? GREEN : RED) : INK;
+        unoCard(x, 312, 150, 166, g.hand[i], edge, a && a.side === side && a.ok ? 20 : 0);
+        D.arrow(i ? x + 182 : x - 32, 395, side, CREAM);
+      });
+    },
+    dance2(g, W) {
+      R(0, 0, W, H, g.music ? '#33245f' : '#1f1740');
+      if (g.music) for (let k = 0; k < 5; k++) { c.globalAlpha = 0.18; R((W / 5) * k + Math.sin(g.t * 3 + k) * 40, 0, W / 9, 440, [RED, AMBER, GREEN, BLUE, '#c774e8'][k]); }
+      c.globalAlpha = 1;
+      R(0, 440, W, 50, '#281b4d'); R(0, 440, W, 4, INK);
+      text(g.music ? g.text.music : g.text.stop, W / 2, 150, 64, g.music ? AMBER : RED, { bold: true });
+      pips(g.rounds, g.cfg.rounds, 30, 98, GREEN);
+      pips(g.wrong, g.cfg.wrong, W - 30 - g.cfg.wrong * 32 + 14, 98, RED);
+      const dance = (k) => g.music ? (Math.floor(g.t * 4 + k) % 2 ? 'up' : 'reach') : undefined;
+      [-2, -1, 1, 2].forEach((p, i) => person(W / 2 + p * Math.min(150, W / 5), 440 - (g.music ? Math.abs(Math.sin(g.t * 6 + i)) * 16 : 0), { ...CAST[i], scale: 1.7, pose: dance(i), walk: g.music, t: g.t, face: p < 0 ? 1 : -1 }));
+      const moving = g.held;
+      person(W / 2, 440 - (moving ? Math.abs(Math.sin(g.t * 6)) * 24 : 0), { ...PLAYER, scale: 2.1, pose: moving ? (Math.floor(g.t * 4) % 2 ? 'up' : 'reach') : undefined, walk: moving, t: g.t });
+      if (!g.music && g.held) text('!', W / 2 + 60, 260, 50, RED, { bold: true });
+    },
+    ai2(g, W) {
+      R(0, 0, W, H, '#2f4c54'); R(0, 280, W, 260, '#263d44');
+      scoreRow(g, W);
+      person(W * 0.12, 270, { ...CAST[3], scale: 2, pose: 'reach' });
+      panel(W * 0.24, 130, W * 0.72, 90, CREAM, INK, 5);
+      wrapped(g.quote, W * 0.24 + W * 0.36, 175, 26, INK, W * 0.7 - 24, true);
+      if (!g.answer) bar(W * 0.24, 236, W * 0.72, 8, 1 - g.roundT / g.cfg.roundTime, AMBER);
+      g.options.forEach((opt, i) => {
+        const w = W / 3 - 20, x = (W / 3) * i + 10, a = g.answer;
+        const col = a ? (opt === g.exit ? GREEN : a.choice === i ? RED : '#6f9aa3') : '#8cc0c8';
+        panel(x, 290, w, 170, col, INK, 5);
+        wrapped(opt, x + w / 2, 375, 25, INK, w - 20, true);
+      });
+    },
+    drink2(g, W) {
+      R(0, 0, W, H, '#8a5f3f'); R(0, 300, W, 190, '#6b4733');
+      R(W / 2 - 300, 400, 600, 20, INK); R(W / 2 - 296, 402, 592, 14, '#c98d52');
+      scoreRow(g, W);
+      person(W / 2, 290, { ...CAST[0], scale: 1.8, pose: g.phase === 'shuffle' ? 'reach' : undefined });
+      const slotX = (s) => W / 2 + (s - 1) * 170;
+      for (let cup = 0; cup < 3; cup++) {
+        let x = slotX(g.slots[cup]), y = 400, lift = 0;
+        if (g.swap && (g.swap.a === cup || g.swap.b === cup)) {
+          const from = g.slots[cup], to = g.swap.a === cup ? g.slots[g.swap.b] : g.slots[g.swap.a], k = ease(Math.min(1, g.swap.t));
+          x = slotX(from) + (slotX(to) - slotX(from)) * k;
+          y += Math.sin(k * Math.PI) * 40 * (g.swap.a === cup === g.swap.up ? -1 : 1);
+        }
+        const show = g.phase === 'show' && cup === g.water;
+        const reveal = g.phase === 'reveal' && (cup === g.water || g.cupAt(g.answer.choice) === cup);
+        if (show || reveal) lift = 90;
+        // What's under the cup
+        if (lift) {
+          if (cup === g.water) { R(x - 24, y - 50, 48, 50, INK); R(x - 20, y - 46, 40, 44, '#cfeaff'); R(x - 20, y - 30, 40, 28, '#4d8fd1'); }
+          else D.beer(x, y, 1.3);
+        }
+        R(x - 44, y - 104 - lift, 88, 104, INK); R(x - 38, y - 98 - lift, 76, 92, RED); R(x - 38, y - 98 - lift, 76, 12, CREAM); R(x - 26, y - 78 - lift, 10, 60, '#ff9a9a');
+        if (g.phase === 'choose') text(String(g.slots[cup] + 1), x, y - 50, 40, CREAM, { bold: true });
+      }
+      if (g.phase === 'show') text(g.text.water, slotX(g.slots[g.water]), 210, 26, CREAM, { bold: true });
+      if (g.phase === 'choose') bar(W / 2 - 120, 452, 240, 8, 1 - g.phaseT / g.cfg.chooseTime, AMBER);
+    },
+    talk2(g, W) {
+      R(0, 0, W, H, '#374167'); R(0, 300, W, 190, '#2b3354'); R(0, 300, W, 4, INK);
+      scoreRow(g, W);
+      person(W * 0.16, 440, { ...CAST[1], scale: 2.6, pose: g.pause ? undefined : 'reach' });
+      const nod = g.nodded && g.t - g.nodT < 0.4 ? 8 : 0;
+      person(W * 0.84, 440 + nod, { ...PLAYER, scale: 2.6, face: -1 });
+      const bx = W * 0.08, bw = W * 0.84;
+      panel(bx, 140, bw, 120, g.interrupt && g.t - g.interrupt < 0.4 ? '#ffd0d0' : CREAM, INK, 5);
+      const words = g.words.slice(0, g.shown).join(' ');
+      wrapped(words + (g.pause ? '' : ' …'), bx + bw / 2, 200, 30, INK, bw - 30, true);
+      if (g.pause && g.nodded === null) {
+        c.globalAlpha = 0.5 + 0.5 * Math.sin(g.t * 12);
+        text('?', W * 0.84, 250, 50, AMBER, { bold: true });
+        c.globalAlpha = 1;
+      }
+      if (g.nodded) panel(W * 0.84 - 50, 270, 100, 40, GREEN, INK, 4), text(g.text.nod, W * 0.84, 290, 26, INK, { bold: true });
+    },
+    fryer2(g, W) {
+      R(0, 0, W, H, '#738a7c'); R(0, 340, W, 150, '#a7b0a2');
+      R(60, 330, W - 120, 24, INK); R(64, 332, W - 128, 18, '#c98d52');
+      scoreRow(g, W);
+      const sides = { left: W * 0.17, right: W * 0.83 };
+      ['left', 'right'].forEach((side, i) => {
+        const calling = !g.answer && g.want === side;
+        person(sides[side], 330, { ...CAST[i + 1], scale: 2.1, face: i ? -1 : 1, pose: calling ? 'up' : undefined });
+        if (calling) D.speech(g.text.call, sides[side], 150, 100);
+      });
+      person(W / 2, 330, { ...PLAYER, scale: 2.1 });
+      // The plate: in front of you, or flying to a side
+      let px = W / 2, py = 300;
+      if (g.answer && g.answer.side) { const k = Math.min(1, g.plateT / 0.3); px += (sides[g.answer.side] - W / 2) * k; py -= Math.sin(k * Math.PI) * 50; }
+      R(px - 50, py, 100, 16, INK); R(px - 46, py + 2, 92, 10, CREAM);
+      if (g.kind === 0) for (let k = 0; k < 5; k++) R(px - 30 + k * 12, py - 24 + (k % 2) * 6, 8, 26, AMBER);
+      else if (g.kind === 1) { R(px - 24, py - 18, 48, 20, '#c9822f'); R(px - 16, py - 26, 32, 10, '#c9822f'); }
+      else { R(px - 28, py - 20, 56, 22, '#e0a044'); R(px - 12, py - 14, 24, 10, INK); }
+      if (!g.answer) bar(W / 2 - 100, 380, 200, 10, 1 - g.plateT / g.limit, AMBER);
+      D.arrow(46, 440, 'left', CREAM); D.arrow(W - 46, 440, 'right', CREAM);
+    },
+    stars(g, W) {
+      nightSky(W, g.t);
+      R(0, 420, W, 70, '#2a2148'); for (let x = 10; x < W; x += 26) R(x, 404, 5, 30, '#8a5a34'); R(0, 400, W, 6, '#8a5a34');
+      scoreRow(g, W);
+      for (const s of g.things) {
+        const q = g.t - s.from;
+        if (q > s.dur) continue;
+        const x = (s.x + s.dx * q) * W, y = (s.y + s.dy * q) * 420;
+        if (s.kind === 'star') {
+          c.globalAlpha = s.got ? 0.4 : Math.min(1, (s.dur - q) * 4);
+          for (let k = 0; k < 8; k++) R(x - s.dx * W * k * 0.03 - 3, y - s.dy * 420 * k * 0.03 - 3, 8 - k * 0.7, 8 - k * 0.7, k < 2 ? CREAM : AMBER);
+          c.globalAlpha = 1;
+          if (s.got) { R(x - 10, y - 30, 8, 8, RED); R(x + 2, y - 30, 8, 8, RED); R(x - 10, y - 24, 20, 8, RED); R(x - 6, y - 16, 12, 6, RED); }
+        } else if (s.kind === 'plane') {
+          R(x - 3, y - 3, 6, 6, '#bbbbbb');
+          if (Math.floor(g.t * 3) % 2) { R(x - 12, y - 2, 4, 4, RED); R(x + 8, y - 2, 4, 4, GREEN); }
+        } else R(x - 2, y - 2, 5, 5, CREAM);
+      }
+      person(W * 0.3, 470, { ...CAST[2], rot: -Math.PI / 2, scale: 1.6 });
+      person(W * 0.66, 470, { ...PLAYER, rot: -Math.PI / 2, scale: 1.6 });
+    },
+    stars2(g, W) {
+      nightSky(W, g.t, 490);
+      scoreRow(g, W);
+      const pts = [[W * 0.2, 300], [W * 0.5, 200], [W * 0.8, 320]];
+      c.strokeStyle = '#4a528f'; c.lineWidth = 3;
+      c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke();
+      pts.forEach(([x, y], i) => {
+        const on = g.lit && g.lit.star === i && (g.phase === 'show' || g.t - g.lit.t < 0.25);
+        const s = on ? 34 : 16;
+        if (on) { c.globalAlpha = 0.3; R(x - 70, y - 70, 140, 140, AMBER); c.globalAlpha = 1; }
+        R(x - s / 2, y - s / 2, s, s, on ? AMBER : CREAM);
+        R(x - 4, y - s, 8, s * 2, on ? AMBER : CREAM); R(x - s, y - 4, s * 2, 8, on ? AMBER : CREAM);
+      });
+      text(g.text.names[g.right % g.text.names.length], W / 2, 400, 28, '#8e9ad6', { bold: true });
+      for (let i = 0; i < g.seq.length; i++) panel(W / 2 - g.seq.length * 18 + i * 36 + 4, 440, 20, 20, g.phase === 'input' && i < g.at ? GREEN : '#3a2f5c', INK, 3);
+      if (g.phase === 'input') bar(W / 2 - 100, 470, 200, 6, 1 - g.phaseT / g.cfg.inputTime, AMBER);
+    },
+    clock(g, W) {
+      const night = g.phase === 'night';
+      R(0, 0, W, H, night ? '#1a1430' : '#5c4b63');
+      c.fillStyle = night ? '#f7ecc0' : '#ffd98a'; c.beginPath(); c.arc(W - 110, 100, 30, 0, Math.PI * 2); c.fill();
+      if (night) { c.fillStyle = '#1a1430'; c.beginPath(); c.arc(W - 96, 92, 28, 0, Math.PI * 2); c.fill(); }
+      scoreRow(g, W);
+      text(night ? g.text.night : g.text.day, W / 2, 140, 34, night ? '#8e9ad6' : AMBER, { bold: true, maxW: W - 60 });
+      const xs = [W * 0.2, W * 0.5, W * 0.8];
+      xs.forEach((x, i) => {
+        const look = g.look(i), shown = g.phase === 'reveal' && i === g.demon;
+        head(x, 280, CAST[i], look, shown);
+        const a = g.answer, col = a && (a.choice === i || shown) ? (i === g.demon ? GREEN : RED) : CREAM;
+        panel(x - 70, 410, 140, 34, col, INK, 4);
+        text(g.text.roles[i], x, 427, 22, INK, { bold: true, maxW: 130 });
+      });
+      if (g.phase === 'day') bar(W / 2 - 120, 462, 240, 8, 1 - g.phaseT / g.cfg.chooseTime, AMBER);
+    },
+    clock2(g, W) {
+      R(0, 0, W, H, '#5c2340');
+      scoreRow(g, W);
+      const cx = W / 2, cy = 268, r = 128;
+      c.fillStyle = INK; c.beginPath(); c.arc(cx, cy, r + 14, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#f6ead0'; c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
+      // Your window at the bottom
+      const win = g.cfg.window * g.speed;
+      c.fillStyle = 'rgba(123,216,143,.55)'; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, r, Math.PI / 2 - win, Math.PI / 2 + win); c.closePath(); c.fill();
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2 + Math.PI / 2, x = cx + Math.cos(a) * (r + 46), y = cy + Math.sin(a) * (r + 40);
+        if (k === 0) { panel(x - 30, y - 20, 60, 40, AMBER, INK, 4); text(g.text.you, x, y, 24, INK, { bold: true }); }
+        else { R(x - 14, y - 14, 28, 28, INK); R(x - 11, y - 11, 22, 22, CAST[k % 4].skin); R(x - 11, y - 11, 22, 7, CAST[k % 4].hair); }
+      }
+      c.save(); c.translate(cx, cy); c.rotate(g.a - Math.PI / 2);
+      R(-5, -10, 10, r - 10, INK); R(-12, r - 30, 24, 20, RED);
+      c.restore();
+      R(cx - 12, cy - 12, 24, 24, INK);
+    },
+    cuddle(g, W) {
+      R(0, 0, W, H, '#3a3f63');
+      const edge = 450, top = 110;
+      panel(40, top, W - 80, edge - top, '#f7a1c4', INK, 6);
+      R(40, edge - 16, W - 80, 16, '#e77aa8');
+      for (let k = 0; k < 5; k++) R(70 + k * (W - 180) / 4, top + 14, 60, 26, CREAM);
+      pips(g.pos, g.cfg.goal, 30, 70, GREEN);
+      pips(g.hugs, g.cfg.hugs, W - 30 - g.cfg.hugs * 32 + 14, 70, RED);
+      const py = top + 90 + ((edge - top - 150) * g.pos) / g.cfg.goal;
+      // Cuddlers on both sides
+      person(W * 0.16, top + 230, { ...CAST[0], rot: -Math.PI / 2, scale: 2, sleepy: true });
+      person(W * 0.84, top + 230, { ...CAST[2], rot: Math.PI / 2, scale: 2, face: -1, sleepy: true });
+      person(W / 2, py + 60, { ...PLAYER, scale: 1.6 });
+      const a = g.arm;
+      if (a && (!a.done || g.t - a.doneT < 0.3)) {
+        const k = a.done === 'dodged' ? Math.max(0, 1 - (g.t - a.doneT) * 4) : Math.min(1, (g.t - a.from) / a.reach);
+        const from = a.side === 'left' ? W * 0.2 : W * 0.8, to = W / 2 + (a.side === 'left' ? -30 : 30);
+        const x = from + (to - from) * k, y0 = py + 20;
+        const x0 = Math.min(from, x), w = Math.abs(x - from);
+        R(x0, y0 - 9, w, 18, INK); R(x0, y0 - 6, w, 12, CAST[a.side === 'left' ? 0 : 2].shirt);
+        R(x - 12, y0 - 12, 24, 24, INK); R(x - 9, y0 - 9, 18, 18, CAST[a.side === 'left' ? 0 : 2].skin);
+        if (!a.done) D.arrow(a.side === 'left' ? 50 : W - 50, 300, a.side, AMBER);
+      }
+    },
+    cuddle2(g, W) {
+      R(0, 0, W, H, '#1f2244');
+      R(0, 360, W, 130, '#2a2e57');
+      panel(W / 2 - 260, 360, 520, 70, '#f7a1c4', INK, 5);
+      person(W / 2 - 80, 420, { ...CAST[3], rot: -Math.PI / 2, scale: 1.6, sleepy: true });
+      person(W / 2 + 60, 420, { ...PLAYER, rot: -Math.PI / 2, scale: 1.6 });
+      const r0 = 40, r1 = 120, k = ease(g.k), r = g.inhale ? r0 + (r1 - r0) * k : r1 - (r1 - r0) * k;
+      c.fillStyle = g.held === g.inhale ? 'rgba(123,216,143,.35)' : 'rgba(255,107,107,.35)';
+      c.beginPath(); c.arc(W / 2, 210, r, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = CREAM; c.lineWidth = 4; c.beginPath(); c.arc(W / 2, 210, r, 0, Math.PI * 2); c.stroke();
+      text(g.inhale ? g.text.inhale : g.text.exhale, W / 2, 210, 32, CREAM, { bold: true });
+      text(g.text.sleep, 90, 84, 20, CREAM, { bold: true }); bar(30, 100, 120, 12, g.sleep, GREEN);
+      text(g.text.doubt, W - 90, 84, 20, CREAM, { bold: true }); bar(W - 150, 100, 120, 12, g.doubt, RED);
+      if (g.sleep > 0.3) [0, 1, 2].forEach((i) => text('z', W / 2 - 60 + i * 16, 340 - i * 14 + Math.sin(g.t * 2 + i) * 3, 18 + i * 5, CREAM, { bold: true }));
+    },
+  });
+
+  // ── Lost-hour animations. F = floor height ───────────────────
+  const F = 430;
+  Object.assign(D.LAPSE, {
+    stars(t, k, W) {
+      R(0, 0, W, F, D.mix('#141a45', '#3a4a8a', k));
+      for (let i = 0; i < 50; i++) R((i * i * 37 + i * 211) % W, (i * i * 53 + i * 97) % 300, 3, 3, CREAM);
+      const q = (t * 0.7) % 1; c.globalAlpha = 1 - q; R(W * 0.2 + q * W * 0.4, 60 + q * 80, 10, 5, AMBER); c.globalAlpha = 1;
+      R(0, F - 20, W, 20, '#8a5a34');
+      R(W / 2 - 140, F - 40, 280, 20, INK); R(W / 2 - 136, F - 38, 272, 14, '#f1ead8');
+      person(W / 2 - 40, F - 30, { ...CAST[2], rot: -Math.PI / 2, scale: 1.8, pose: Math.floor(t) % 2 ? 'up' : undefined });
+      person(W / 2 + 90, F - 30, { ...PLAYER, rot: -Math.PI / 2, scale: 1.8 });
+      [0, 1, 2].forEach((i) => text('z', W / 2 + 140 + i * 18, F - 90 - i * 20 + Math.sin(t * 2 + i) * 4, 22 + i * 6, CREAM, { bold: true }));
+    },
+    clock(t, k, W) {
+      const m = W / 2;
+      c.fillStyle = '#5c2340'; c.beginPath(); c.ellipse(m, F - 10, 260, 40, 0, 0, Math.PI * 2); c.fill();
+      [-2, -1, 1, 2].forEach((p, i) => person(m + p * 110, F, { ...CAST[i], scale: 1.8, face: p < 0 ? 1 : -1, pose: Math.floor(t * 2 + i) % 3 === 0 ? 'up' : 'reach' }));
+      person(m, F, { ...PLAYER, scale: 1.8, pose: Math.floor(t * 3) % 2 ? 'up' : undefined });
+      text(`Tag ${1 + Math.floor(k * 6)}`, m, 190, 40, AMBER, { bold: true });
+      D.speech(['Ich bin die Wäscherin!', 'Lüge!', 'Wer hat genickt?', 'Hinrichten!'][Math.floor(t * 1.5) % 4], m + (Math.floor(t * 1.5) % 2 ? -150 : 150), 260, 220);
+    },
+    cuddle(t, k, W) {
+      const m = W / 2;
+      R(m - 260, F - 50, 520, 50, INK); R(m - 256, F - 46, 512, 42, '#f7a1c4');
+      for (let i = 0; i < 4; i++) person(m - 210 + i * 130, F - 30, { ...CAST[i], rot: -Math.PI / 2, scale: 1.6, sleepy: true });
+      person(m - 10, F - 40, { ...PLAYER, rot: -Math.PI / 2, scale: 1.6 });
+      R(m - 250, F - 34, 500, 18, '#c774e8');
+      for (let i = 0; i < 6; i++) text('z', m - 200 + i * 80, F - 90 - ((t * 20 + i * 13) % 50), 22, CREAM, { bold: true });
+      for (let i = 0; i < 3; i++) { const hy = 200 + Math.sin(t * 2 + i) * 10; R(m - 120 + i * 120, hy, 10, 10, RED); R(m - 106 + i * 120, hy, 10, 10, RED); R(m - 120 + i * 120, hy + 6, 24, 10, RED); }
+    },
+  });
+
+  // Keep the context in sync with render.js
+  const draw = D.DRAW;
+  for (const id of Object.keys(draw)) {
+    const f = draw[id];
+    draw[id] = (g, W) => { c = D.c; f(g, W); };
+  }
+  const lapse = D.LAPSE;
+  for (const id of Object.keys(lapse)) {
+    const f = lapse[id];
+    lapse[id] = (t, k, W) => { c = D.c; f(t, k, W); };
+  }
+})();

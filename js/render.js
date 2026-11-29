@@ -3,8 +3,6 @@
 globalThis.SD = globalThis.SD || {};
 
 (() => {
-  const L = SD.level;
-  const G = L.GROUND;
   const H = 540;
   const view = { W: 960, H, portrait: false, right: 190 }; // right = space kept free for the buttons
   const FONT = '"Jersey 20", "Courier New", monospace';
@@ -148,85 +146,9 @@ globalThis.SD = globalThis.SD || {};
     { wall: '#46527c', low: '#374167', floor: '#6a5870', line: '#564759' },
     { wall: '#738a7c', low: '#dfe5d2', floor: '#a7b0a2', line: '#8a9488' },
     { wall: '#5c4b63', low: '#483a50', floor: '#77604a', line: '#5f4c3a' },
+    { wall: '#1d2550', low: '#151b3d', floor: '#5a4a3a', line: '#46392d' }, // balcony
+    { wall: '#4a4f7a', low: '#3a3f63', floor: '#6b5a7a', line: '#574866' }, // dorm
   ];
-
-  function drawRoom(room, t, minutes) {
-    const i = room.id, x0 = room.x0, x1 = room.x1 === L.END_X ? L.END_X + 600 : room.x1, th = THEMES[i];
-    R(x0, 0, x1 - x0, G, th.wall);
-    R(x0, G - 96, x1 - x0, 96, th.low);
-    R(x0, G - 102, x1 - x0, 6, INK);
-    R(x0, G, x1 - x0, H - G, th.floor);
-    R(x0, G, x1 - x0, 6, INK);
-    for (let x = x0; x < x1; x += 80) { R(x, G + 6, 4, 44, th.line); R(x + 40, G + 50, 4, 60, th.line); }
-    R(x0, G + 48, x1 - x0, 4, th.line);
-
-    // String lights
-    for (let x = x0 + 30, k = 0; x < x1 - 20; x += 60, k++) {
-      const y = 84 + (k % 2) * 10;
-      R(x - 30, 80, 60, 3, INK);
-      const on = i !== 1 || Math.floor(t * 4 + k) % 3 === 0;
-      R(x - 5, y, 10, 12, on ? [AMBER, RED, BLUE, GREEN][i === 1 ? k % 4 : 0] : '#5d4796');
-    }
-    for (let x = x0 + 330, k = 0; x < x1 - 200; x += 520, k++) {
-      if (k % 2 === 0) windowAt(x, 140, 120, 130, minutes);
-      else if (i === 5) { // kitchen cupboards
-        panel(x, 140, 150, 80, '#c98d52', INK, 5); R(x + 72, 140, 6, 80, INK); R(x + 58, 175, 8, 12, INK); R(x + 84, 175, 8, 12, INK);
-      } else if (i === 3) { // floor lamp and a framed picture
-        panel(x, 165, 110, 76, CREAM, INK, 5); R(x + 10, 205, 90, 30, GREEN); R(x + 66, 178, 18, 18, AMBER);
-        c.globalAlpha = 0.18; R(x + 130, 250, 110, G - 250, AMBER); c.globalAlpha = 1;
-        R(x + 183, 270, 5, G - 270, INK); R(x + 168, G - 6, 35, 6, INK); R(x + 158, 232, 55, 40, INK); R(x + 162, 236, 47, 32, AMBER);
-      } else { // poster
-        panel(x, 150, 90, 110, [CREAM, AMBER, GREEN, BLUE][(i + k) % 4], INK, 4);
-        R(x + 20, 172, 50, 40, th.low); R(x + 16, 226, 58, 6, INK); R(x + 26, 240, 38, 6, INK);
-      }
-    }
-
-    // Doorway and room sign
-    if (x0 > 0) { R(x0 - 14, 110, 28, G - 110, INK); R(x0 - 8, 110, 16, G - 110, '#b07a4f'); }
-    panel(x0 + 60, 122, 190, 34, CREAM, INK, 4);
-    text(SD.content.rooms[i] || '', x0 + 155, 139, 22, INK, { maxW: 180, bold: true });
-  }
-
-  function drawSolid(s) {
-    const { x, y, w, h } = s;
-    switch (s.kind) {
-      case 'backpack':
-        panel(x + 4, y + 4, w - 8, h - 4, '#e4572e', INK, 4); R(x + 12, y + 20, w - 24, 14, '#b53f1d'); R(x + w / 2 - 8, y - 4, 16, 5, INK); break;
-      case 'sofa':
-        R(x, y, w, h, INK); R(x + 4, y + 4, w - 8, 30, '#4f9d8a'); R(x + 4, y + 34, w - 8, 18, '#6cc2ad'); R(x + w / 2 - 2, y + 4, 4, 48, INK); R(x + 10, y + h - 10, 14, 10, '#8a5a44'); R(x + w - 24, y + h - 10, 14, 10, '#8a5a44'); break;
-      case 'cardtable':
-        R(x, y, w, 12, INK); R(x + 4, y + 2, w - 8, 7, '#3f9b63'); R(x + 14, y + 12, 10, h - 12, '#8a5a44'); R(x + w - 24, y + 12, 10, h - 12, '#8a5a44');
-        R(x + 30, y - 4, 14, 6, CREAM); R(x + 52, y - 6, 18, 8, RED); R(x + 78, y - 4, 14, 6, CREAM); break;
-      case 'speaker':
-        R(x, y, w, h, INK); R(x + 4, y + 4, w - 8, h - 8, '#3b3358');
-        for (let yy = y + 12; yy + 24 < y + h; yy += 32) { R(x + w / 2 - 12, yy, 24, 24, INK); R(x + w / 2 - 6, yy + 6, 12, 12, '#8e7cc9'); } break;
-      case 'beanbag':
-        R(x + 10, y, w - 20, 12, INK); R(x, y + 10, w, h - 10, INK); R(x + 14, y + 4, w - 28, 10, '#f7a1c4'); R(x + 4, y + 14, w - 8, h - 18, '#e77aa8'); break;
-      case 'bookshelf':
-        R(x, y, w, h, INK); R(x + 4, y + 4, w - 8, h - 8, '#8a5a44');
-        for (let row = 0; row < 2; row++) {
-          R(x + 8, y + 10 + row * 42, w - 16, 34, '#3f2a22');
-          for (let b = 0; b < (w - 24) / 11; b++) R(x + 11 + b * 11, y + 14 + row * 42 + (b % 3) * 3, 8, 30 - (b % 3) * 3, [RED, AMBER, GREEN, BLUE][(b + row) % 4]);
-        } break;
-      case 'crate':
-        R(x, y, w, h, INK); R(x + 4, y + 4, w - 8, h - 8, '#c98d52');
-        for (let yy = y + 20; yy < y + h - 6; yy += 20) R(x + 4, yy, w - 8, 4, '#8a5a34'); break;
-      case 'counter':
-        R(x, y, w, h, INK); R(x, y + 2, w, 10, '#f1ead8'); R(x + 4, y + 16, w - 8, h - 20, '#b8664b'); R(x + w / 2 - 2, y + 16, 4, h - 20, INK);
-        R(x + w / 2 - 16, y + 28, 8, 14, AMBER); R(x + w / 2 + 8, y + 28, 8, 14, AMBER); break;
-      case 'shoerack':
-        R(x, y, w, h, INK); R(x + 4, y + 4, w - 8, h - 8, '#8a5a44');
-        for (let k = 0; k < 4; k++) { R(x + 10 + k * 27, y + 22, 20, 12, [RED, BLUE, AMBER, GREEN][k]); R(x + 10 + k * 27, y + 14, 9, 10, [RED, BLUE, AMBER, GREEN][k]); } break;
-      case 'suitcase':
-        R(x + w / 2 - 12, y, 24, 14, INK); R(x, y + 10, w, h - 10, INK); R(x + 4, y + 14, w - 8, h - 20, '#4d8fd1'); R(x + 14, y + 14, 5, h - 20, '#2f6aa5'); R(x + w - 19, y + 14, 5, h - 20, '#2f6aa5'); break;
-    }
-  }
-
-  // Floor mat marking where an event starts and ends
-  function mat(x0, x1, col) {
-    R(x0, G + 6, x1 - x0, 14, col);
-    for (let x = x0; x < x1; x += 24) R(x, G + 6, 12, 14, 'rgba(26,20,48,.28)');
-  }
 
   function cloud(x, y, w, h, col, t) {
     const k = Math.sin(t * 5) * 2;
@@ -234,149 +156,14 @@ globalThis.SD = globalThis.SD || {};
     R(x + 14, y + 8, w * 0.3, 6, 'rgba(255,255,255,.45)');
   }
 
-  function drawEvent(e, t, done, minutes) {
-    const hz = done ? [] : e.hazards(t);
-    const say = SD.content.events[e.id].invites[0];
-    if (!done) mat(e.x0, e.x1, { cards: '#f3a712', dance: '#c774e8', ai: '#7cc6fe', drink: '#ff8c69', talk: '#8fb3ff', fryer: '#e2b84d' }[e.id]);
-    const wave = done ? 'up' : undefined;
-
-    if (e.id === 'cards') {
-      const ph = done ? 'done' : L.cardPhase(t);
-      hz.forEach((h) => {
-        c.globalAlpha = 0.34; R(h.x, h.y, h.w, h.h, '#ff6b6b'); c.globalAlpha = 1;
-        R(h.x, h.y, 4, h.h, RED); R(h.x + h.w - 4, h.y, 4, h.h, RED);
-      });
-      [[e.x0 + 86, 1, 0], [e.x0 + 274, -1, 1]].forEach(([x, face, k]) => {
-        person(x, G, { ...CAST[k], face, pose: ph === 'done' ? 'up' : 'reach', back: ph === 'play' });
-        if (ph === 'warn') text('?', x, G - 84, 38, AMBER, { bold: true });
-        if (ph === 'look') text('!', x, G - 84, 38, CREAM, { bold: true });
-      });
-      if (ph === 'look') speech(say, e.x0 + 180, G - 150, 260);
-    }
-
-    if (e.id === 'dance') {
-      c.save(); c.globalAlpha = 0.16;
-      for (let k = 0; k < 4; k++) R(e.x0 + 40 + k * 300 + Math.sin(t * 1.3 + k) * 50, 100, 90, G - 100, [RED, AMBER, GREEN, BLUE][k]);
-      c.restore();
-      if (done) L.DANCERS.forEach((d, k) => person(d.x, G, { ...CAST[k], pose: wave }));
-      hz.forEach((h, k) => {
-        const cx = h.x + h.w / 2;
-        if (h.kind === 'breaker') person(cx, G + 2, { ...CAST[k], rot: Math.PI / 2, pose: 'up', walk: true, t: t * 1.5, face: Math.floor(t * 4) % 2 ? 1 : -1 });
-        else {
-          c.globalAlpha = 0.35; R(cx - 24, G - 2, 48, 5, INK); c.globalAlpha = 1;
-          person(cx, h.y + h.h, { ...CAST[k], scale: 1.5, pose: 'up', walk: true, t });
-        }
-      });
-    }
-
-    if (e.id === 'ai') {
-      person(L.DOOM.x0 - 30, G, { ...CAST[2], pose: wave || 'reach' });
-      person(L.DOOM.x1, G, { ...CAST[3], face: -1, pose: wave || 'reach' });
-      const words = SD.content.events.ai.bubbles;
-      hz.forEach((h) => {
-        c.globalAlpha = Math.max(0, h.harmless ? h.fade * 0.5 : 1);
-        panel(h.x + 4, h.y + 4, h.w - 8, h.h - 8, h.low ? '#ffd6d6' : CREAM, INK, 4);
-        text(words[h.word % words.length], h.x + h.w / 2, h.y + h.h / 2, 20, INK, { maxW: h.w - 14, bold: true });
-        c.globalAlpha = 1;
-      });
-    }
-
-    if (e.id === 'drink') {
-      const call = SD.content.events.drink.call;
-      const cushions = ['#e77aa8', '#4f9d8a', '#4d8fd1', '#c774e8', '#f3a712'];
-      L.BEER.sitters.forEach((s, k) => {
-        const ph = done ? 'done' : L.beerPhase(s, t), who = { ...CAST[k % CAST.length], face: -1 };
-        // Set back a little, so it's clear you can run past
-        const back = G - 10, sx = s.x + 30;
-        if (ph === 'offer' && !s.low) {
-          R(sx - 26, back - 18, 46, 18, INK); R(sx - 23, back - 15, 40, 12, cushions[k]);
-          person(s.x + 8, G, { ...who, scale: 1.6, pose: 'reach' });
-          beer(s.x - 36, G - 44, 1.1);
-        } else {
-          seated(sx, back, { ...who, pose: ph === 'done' ? 'up' : ph === 'rest' ? undefined : 'reach' }, 1, cushions[k]);
-          if (ph === 'offer') { R(s.x - 2, G - 34, 22, 8, who.shirt); beer(s.x - 4, G, 1.4); }
-          else if (ph !== 'done') beer(sx + 34, back, 0.8);
-        }
-        if (ph === 'warn') speech(call, s.x + 10, G - (s.low ? 96 : 120), 120);
-      });
-    }
-    if (e.id === 'talk') {
-      if (done) person((L.TALK.from + L.TALK.to) / 2 - 130, G, { ...CAST[1], pose: wave });
-    }
-
-    if (e.id === 'fryer') {
-      // The fryer sits on the last counter
-      const fx = e.x0 + 1060, fy = G - 70;
-      panel(fx - 30, fy - 60, 60, 56, '#3b3358', INK, 4);
-      R(fx - 18, fy - 34, 36, 22, done ? '#57507a' : AMBER); R(fx - 5, fy - 24, 10, 6, INK); R(fx + 8, fy - 52, 12, 8, done ? GREEN : RED);
-      if (!done && Math.floor(t * 0.5) % 2 === 0) speech(minutes < 24 * 60 ? SD.content.events.fryer.early : say, fx, fy - 100, 220);
-      hz.forEach((h) => {
-        if (h.kind === 'aroma') cloud(h.x, h.y, h.w, h.h, '#e2b84d', t);
-        else cloud(h.x, h.y, h.w, h.h, '#ffd98a', t + h.x);
-      });
-    }
-  }
-
-  // Drawn after the furniture, so the person walks in front of the shelf
-  function drawTalker(e, t) {
-    for (const h of e.hazards(t)) {
-      if (h.kind === 'sight') {
-        const near = h.face > 0 ? h.x : h.x + h.w;
-        c.globalAlpha = 0.45; R(h.x, h.y, h.w, h.h, AMBER); c.globalAlpha = 1;
-        R(near + h.face * h.w - 2, h.y, 4, h.h, AMBER);
-      } else {
-        person(h.x + h.w / 2, G, { ...CAST[1], face: h.face, pose: 'reach', walk: true, t: t * 0.7 });
-        if (Math.floor(t / 2) % 2 === 0) speech(SD.content.events.talk.invites[0], h.x + h.w / 2, G - 92, 250);
-      }
-    }
-  }
-
-  function frontDoor(open) {
-    const x = L.DOOR_X + 20;
-    panel(x - 70, 168, 240, 44, '#2f8f5b', INK, 4);
-    text(SD.content.exitSign, x + 50, 190, 24, CREAM, { maxW: 226, bold: true });
-    R(x - 10, G - 180, 120, 180, INK);
-    R(x, G - 170, 100, 170, open ? '#141a45' : '#c2703d');
-    if (open) { R(x, G - 170, 16, 170, '#8a4b25'); R(x + 60, G - 140, 18, 18, '#f7ecc0'); }
-    else { R(x + 14, G - 156, 72, 60, '#141a45'); R(x + 80, G - 84, 10, 10, AMBER); }
-  }
-
-  function world(g) {
-    const { W } = view;
-    const cam = Math.max(0, Math.min(L.END_X - W, g.player.x - W * (view.portrait ? 0.2 : 0.34)));
-    const seen = (x0, x1, pad = 250) => x1 > cam - pad && x0 < cam + W + pad;
-    c.save();
-    c.translate(-Math.round(cam), 0);
-    L.ROOMS.forEach((room) => { if (seen(room.x0, room.x1)) drawRoom(room, g.t, g.minutes); });
-    L.puddles.forEach((p) => { if (seen(p.x, p.x + p.w)) { R(p.x + 8, G + 2, p.w - 16, 14, '#8bd450'); R(p.x, G + 5, p.w, 8, '#8bd450'); R(p.x + 20, G + 5, 30, 3, CREAM); } });
-    if (seen(0, 300)) { person(50, G, { ...CAST[3], pose: 'up' }); }
-    if (seen(L.DOOR_X - 100, L.END_X)) frontDoor(g.state === 'exit' || g.state === 'end');
-    L.events.forEach((e) => { if (seen(e.x0, e.x1)) drawEvent(e, g.t, g.cleared.has(e.id), g.minutes); });
-    L.solids.forEach((s) => { if (seen(s.x, s.x + s.w)) drawSolid(s); });
-    const talk = L.events.find((e) => e.id === 'talk');
-    if (!g.cleared.has('talk') && seen(talk.x0, talk.x1)) drawTalker(talk, g.t);
-
-    const p = g.player;
-    if (g.state === 'exit') c.globalAlpha = Math.max(0, 1 - g.stateT / 0.9);
-    person(p.x + p.w / 2, p.y, { ...PLAYER, face: p.face, walk: Math.abs(p.vx) > 20 || !p.ground, t: p.ground ? g.t : 0.1 });
-    c.globalAlpha = 1;
-    c.restore();
-  }
-
   const clockText = (minutes) => {
-    const m = Math.floor(L.mod(minutes, 1440));
+    const m = Math.floor(((minutes % 1440) + 1440) % 1440);
     return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
   };
 
-  function hud(g, withProgress) {
+  function hud(g) {
     panel(20, 16, 100, 40, INK, AMBER, 3);
     text(clockText(g.minutes), 70, 37, 34, AMBER, { bold: true });
-    if (!withProgress) return;
-    const x = 150, w = view.W - x - view.right - 20, at = (v) => x + (w * v) / L.DOOR_X;
-    bar(x, 32, w, 8, g.player.x / L.DOOR_X, AMBER);
-    L.events.forEach((e) => R(at((e.x0 + e.x1) / 2) - 5, 31, 10, 10, g.lost.has(e.id) ? '#a39bc4' : g.cleared.has(e.id) ? GREEN : RED));
-    R(x + w, 22, 18, 28, '#c2703d'); R(x + w + 11, 36, 4, 4, AMBER);
-    R(at(g.player.x) - 5, 26, 10, 20, CREAM);
   }
 
   // ── Minigames ────────────────────────────────────────────────
@@ -544,7 +331,7 @@ globalThis.SD = globalThis.SD || {};
 
   function minigame(game) {
     const { W } = view, g = game.mini;
-    DRAW[g.id](g, W);
+    (DRAW[g.id] || DRAW[g.family])(g, W);
     const limit = g.cfg.timeLimit || g.cfg.duration;
     if (limit) bar(150, 32, W - 170 - view.right, 8, 1 - g.t / limit, AMBER);
     if (g.flash && g.t - g.flash.t < 0.2) { c.globalAlpha = 0.25; R(0, 0, W, H, g.flash.good ? GREEN : RED); c.globalAlpha = 1; }
@@ -648,7 +435,7 @@ globalThis.SD = globalThis.SD || {};
       person(m + 245, F, { ...CAST[2], scale: 1.9, face: -1, pose: 'up' });
     },
   };
-  const LAPSE_ROOM = { cards: 0, dance: 1, ai: 2, drink: 3, talk: 4, fryer: 5 };
+  const LAPSE_ROOM = { cards: 0, dance: 1, ai: 2, drink: 3, talk: 4, fryer: 5, stars: 7, clock: 0, cuddle: 8 };
 
   function wallClock(x, y, r, minutes) {
     panel(x - r, y - r, r * 2, r * 2, CREAM, INK, 5);
@@ -659,11 +446,11 @@ globalThis.SD = globalThis.SD || {};
   }
 
   function lapse(g) {
-    const { W } = view, l = g.lapse, th = THEMES[LAPSE_ROOM[l.id]], t = g.stateT;
+    const { W } = view, l = g.lapse, fam = l.id.replace(/\d+$/, ''), th = THEMES[LAPSE_ROOM[fam]] || THEMES[0], t = g.stateT;
     R(0, 0, W, H, th.wall);
     R(0, F - 96, W, 96, th.low); R(0, F, W, H - F, th.floor); R(0, F, W, 5, INK);
     if (W > 800) { windowAt(40, 170, 110, 120, g.minutes); windowAt(W - 150, 170, 110, 120, g.minutes); }
-    LAPSE[l.id](t, Math.min(1, t / SD.tuning.lapseSeconds), W);
+    LAPSE[fam](t, Math.min(1, t / SD.tuning.lapseSeconds), W);
 
     wallClock(W / 2 - 150, 66, 38, g.minutes);
     panel(W / 2 - 92, 28, 184, 76, INK, AMBER, 4);
@@ -697,12 +484,16 @@ globalThis.SD = globalThis.SD || {};
     c = ctx;
     c.globalAlpha = 1;
     if (g.state === 'lapse') { lapse(g); return; }
-    if (g.mini && g.state === 'mini') { minigame(g); hud(g, false); return; }
+    if (g.mini && g.state === 'mini') { minigame(g); hud(g); return; }
     if (g.state === 'end') { courtyard(g); return; }
-    world(g);
-    if (g.state !== 'title') hud(g, true);
+    SD.drawWorld(g);
     if (g.state === 'exit') { c.globalAlpha = Math.min(1, g.stateT / 1.2); R(0, 0, view.W, H, '#141a45'); c.globalAlpha = 1; }
   }
 
   SD.render = { view, frame, clockText };
+  // Shared drawing helpers for drawworld.js and drawmini.js
+  SD.draw = {
+    get c() { return c; }, R, text, wrapped, panel, bar, person, PLAYER, CAST, beer, seated, speech, mix, dawn, cloud,
+    arrow, feeling, pips, wallClock, windowAt, THEMES, DRAW, LAPSE, H, FONT, INK, CREAM, AMBER, GREEN, RED, BLUE, view,
+  };
 })();

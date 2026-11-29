@@ -8,12 +8,13 @@ globalThis.SD = globalThis.SD || {};
 
 SD.content = {
   title: 'Sleepdefense',
-  tagline: 'Es ist 22:00 Uhr. Dein Bett steht im anderen Gebäude. Schaff es zur Haustür!',
-  intro: 'Weich allen aus, die dich wach halten wollen. Wirst du erwischt, kommt ein Minispiel. Gewinnst du, kommst du schnell davon. Verlierst du, bleibst du eine Stunde hängen.',
+  tagline: 'Es ist 22:00 Uhr. Dein Bett steht im Schlafsaal, ganz oben links. Schaff es dorthin!',
+  intro: 'Alle wollen dich wach halten. Wer dich berührt, startet ein Minispiel. Gewinnst du, kommst du schnell davon. Verlierst du, bleibst du eine Stunde hängen. Schleichen ist leise, Rennen ist laut.',
 
-  // Room signs, left to right
-  rooms: ['Aufenthaltsraum', 'Tanzfläche', 'Lounge', 'Sitzecke', 'Ruhige Ecke', 'Küche', 'Ausgang'],
-  exitSign: 'Zu deinem Bett',
+  // Room signs. Rooms 0 to 2 are the top row (left to right), 3 to 5 the bottom row.
+  rooms: ['Schlafsaal', 'Balkon', 'Lounge', 'Küche', 'Tanzfläche', 'Aufenthaltsraum'],
+  bedSign: 'Dein Bett',
+  modes: { still: 'Stehen', sneak: 'Schleichen', walk: 'Gehen', run: 'Rennen', tired: 'Puste!' },
 
   events: {
     cards: {
@@ -116,6 +117,131 @@ SD.content = {
       timeLose: ['Keine Ausrede gefunden. Dann wird eben gegessen.'],
       counters: { brushes: 'Zahnbürsten', snacks: 'Snacks' },
     },
+
+    // ── Second versions. They share the invites of their first version. ──
+    cards2: {
+      title: 'Mau-Mau',
+      how: 'Leg die Karte, die passt: gleiche Farbe oder gleiche Zahl. Tippe links oder rechts. 4 richtige!',
+      keys: 'Tasten: ← und →',
+      win: '„Mau-Mau!“ Und tschüss.',
+      lose: ['Du musst zwei ziehen. Und noch eine Runde spielen.', 'Falsche Karte. Jetzt wird nach Hausregeln gespielt.'],
+      timeLose: ['Zu lange überlegt. Alle warten auf dich.'],
+      pile: 'Stapel',
+    },
+    dance2: {
+      title: 'Stopptanz',
+      how: 'Halten, solange die Musik läuft. Loslassen, wenn sie stoppt. Überstehe 4 Pausen!',
+      keys: 'Halten: Leertaste',
+      win: 'Du erstarrst so gut, dass dich niemand mehr sieht.',
+      lose: ['Erwischt! Du bist raus. Also musst du jetzt die Musik machen.'],
+      loseLazy: ['Du hast nicht getanzt. Jetzt bekommst du Privatunterricht.'],
+      loseMoved: ['Du hast dich bewegt! Strafe: noch ein Lied.'],
+      music: 'Tanzen!',
+      stop: 'Stopp!',
+    },
+    ai2: {
+      title: 'Der perfekte Ausstieg',
+      how: 'Wähle den Satz, der das Gespräch beendet. Bloß keine Rückfrage! 3 richtige.',
+      keys: 'Tasten: ←, ↑ und → oder 1, 2 und 3',
+      win: 'Gesprächsende. Du bist frei.',
+      lose: ['Du hast eine Rückfrage gestellt. Jetzt wird es grundsätzlich.', 'Ihr seid jetzt bei der Frage, was Bewusstsein ist.'],
+      // Sentences that end the talk
+      exits: ['Spannend! Da schlaf ich mal drüber.', 'Stimmt. Gute Nacht!', 'Lass uns das morgen klären.', 'Ich muss leider dringend ins Bett.', 'Puh. Zu groß für heute Nacht.'],
+      // Sentences that make it longer
+      traps: ['Was meinst du genau mit AGI?', 'Und was ist mit Riemann?', 'Erklär mal von vorne.', 'Aber was ist Intelligenz überhaupt?', 'Wie hoch ist denn dein p(doom)?', 'Hast du dazu ein Paper?', 'Und was ist mit P vs. NP?'],
+    },
+    drink2: {
+      title: 'Wasser statt Bier',
+      how: 'Unter einem Becher ist Wasser. Merk ihn dir, beobachte das Mischen und tippe auf den richtigen. 3-mal!',
+      keys: 'Tasten: ←, ↑ und → oder 1, 2 und 3',
+      win: 'Du trinkst Wasser. Niemand merkt es. Prost!',
+      lose: ['Das war Bier. Und das nächste steht schon da.', 'Falscher Becher! Jetzt heißt es exen.'],
+      water: 'Wasser',
+    },
+    talk2: {
+      title: 'Zuhören und nicken',
+      how: 'Tippe, wenn jemand einen Satz beendet hat. Nicht reinreden! 5-mal richtig nicken.',
+      keys: 'Tippen: Leertaste',
+      win: '„Danke, dass du so gut zuhörst.“ Gute Nacht!',
+      lose: ['Du hast reingeredet. Jetzt fängt die Geschichte von vorne an.', 'Du hast nicht genickt. Es wird nachgefragt, ob du zuhörst.'],
+      // Words appear one by one. Keep them short.
+      sentences: [
+        'Also, ich habe da echt viel drüber nachgedacht.',
+        'Und dann hat sie einfach nicht zurückgeschrieben.',
+        'Weißt du, was ich meine?',
+        'Ich glaube, ich bin eigentlich eher introvertiert.',
+        'Mein Horoskop hatte übrigens recht.',
+        'Das ist alles irgendwie so viel gerade.',
+        'Manchmal frage ich mich, was das alles soll.',
+        'Ich mache jetzt jeden Morgen Yoga.',
+      ],
+      nod: 'Mhm.',
+    },
+    fryer2: {
+      title: 'Teller weiterreichen',
+      how: 'Reich jeden Teller schnell weiter, zu der Person, die ruft. Tippe links oder rechts. 7 Teller!',
+      keys: 'Tasten: ← und →',
+      win: 'Alle sind satt. Nur du bist noch hungrig auf dein Bett.',
+      lose: ['Zu langsam. Jetzt isst du die Teller eben selbst leer.', 'Falsche Seite! Strafe: Abwasch.'],
+      call: 'Hier!',
+    },
+    stars: {
+      title: 'Sterne gucken',
+      invites: ['Komm, leg dich kurz dazu. Siehst du den Wagen?', 'Heute soll es Sternschnuppen geben!', 'Psst! Gleich kommt die Raumstation vorbei.'],
+      how: 'Tippe nur bei Sternschnuppen und wünsch dir Schlaf. Flugzeuge und Satelliten zählen nicht! 3 Wünsche.',
+      keys: 'Tippen: Leertaste',
+      win: 'Dein Wunsch: Bett. Er geht gleich in Erfüllung.',
+      lose: ['Das war ein Flugzeug. Jetzt gibt es einen Vortrag über Sternbilder.', 'Du schläfst draußen auf der Liege ein. Unbequem.'],
+      timeLose: ['Keine Sternschnuppe erwischt. Ihr wartet weiter.'],
+    },
+    stars2: {
+      title: 'Sternbild merken',
+      how: 'Die Sterne leuchten nacheinander auf. Tippe sie in derselben Reihenfolge nach: links, Mitte, rechts.',
+      keys: 'Tasten: ←, ↑ und → oder 1, 2 und 3',
+      win: '„Wow, du kennst dich ja aus!“ Du gähnst und gehst.',
+      lose: ['Falsch. Jetzt wird jedes Sternbild einzeln erklärt.'],
+      names: ['Großer Wagen', 'Kassiopeia', 'Orion', 'Schwan', 'Leier'],
+    },
+    clock: {
+      title: 'Blood on the Clocktower',
+      invites: ['Wir brauchen noch einen Spieler! Du wirst die Wäscherin.', 'Nur ein Skript, versprochen!', 'Du darfst auch Erzähler sein!'],
+      how: 'Nachtphase: Alle schließen die Augen. Wer heimlich blinzelt, ist der Dämon. Tippe am Tag auf ihn. Zucken zählt nicht!',
+      keys: 'Tasten: ←, ↑ und → oder 1, 2 und 3',
+      win: 'Der Dämon ist tot. Das Gute siegt, und du gehst schlafen.',
+      lose: ['Falsch geraten. Du wirst hingerichtet und bist jetzt ein Geist. Geister bleiben bis zum Ende.', 'Der Dämon gewinnt. Revanche!'],
+      night: 'Nacht',
+      day: 'Tag: Wer ist der Dämon?',
+      roles: ['Wäscherin', 'Empath', 'Mönch'],
+    },
+    clock2: {
+      title: 'Die Abstimmung',
+      invites: ['Wir brauchen noch einen Spieler! Du wirst die Wäscherin.', 'Nur ein Skript, versprochen!'],
+      how: 'Der Zeiger geht reihum. Tippe genau, wenn er auf dich zeigt, und heb die Hand. 3-mal!',
+      keys: 'Tippen: Leertaste',
+      win: 'Hingerichtet! Leider dich selbst. Dafür darfst du jetzt ins Bett.',
+      lose: ['Falsch abgestimmt. Jetzt diskutiert ihr bis zum Morgengrauen.'],
+      you: 'Du',
+    },
+    cuddle: {
+      title: 'Kuschelhaufen',
+      invites: ['Kuschelpause! Komm her!', 'Nur fünf Minuten kuscheln!', 'Hier ist noch Platz!'],
+      how: 'Arme greifen nach dir. Tippe auf die Seite, von der ein Arm kommt, und rutsch so zum Bettrand. 6-mal!',
+      keys: 'Tasten: ← und →',
+      win: 'Du rollst vom Kuschelhaufen und bist frei.',
+      lose: ['Zu gemütlich. Du schläfst hier ein, zwischen drei fremden Füßen.', 'Festgekuschelt. Für eine Stunde.'],
+    },
+    cuddle2: {
+      title: 'Einschlafen vortäuschen',
+      invites: ['Kuschelpause! Komm her!', 'Bleib doch noch kurz!'],
+      how: 'Tu so, als ob du schläfst: Halten zum Einatmen, wenn der Kreis wächst. Loslassen zum Ausatmen.',
+      keys: 'Halten: Leertaste',
+      win: 'Alle schlafen. Du schleichst dich raus.',
+      lose: ['Du atmest komisch. „Alles okay? Komm, wir reden.“'],
+      inhale: 'Einatmen',
+      exhale: 'Ausatmen',
+      sleep: 'Schlafen?',
+      doubt: 'Verdacht',
+    },
   },
 
   // The first entry whose "before" time is later than your exit time is used.
@@ -127,19 +253,28 @@ SD.content = {
     { before: null, title: 'Direkt zum Frühstück', text: 'Die Sonne ist schon da. Immerhin bekommst du noch die guten Brötchen.' },
   ],
 
-  share: 'Ich bin bei Sleepdefense um {time} Uhr im Zimmer angekommen. Ergebnis: {ending}.',
+  share: 'Ich bin bei Sleepdefense um {time} Uhr im Bett angekommen. Ergebnis: {ending}.',
 
   // Buttons and other interface text
   ui: {
-    controls: 'Laufen mit ← und →, springen mit der Leertaste. Länger halten = höher springen.',
+    controls: 'Laufen: Pfeiltasten oder WASD. Shift = rennen, Leertaste = schleichen.',
+    touchControls: 'Zieh den Finger irgendwo über den Bildschirm. Wenig ziehen = schleichen, weit ziehen = rennen.',
+    stickHint: 'Hier ziehen zum Laufen',
     start: "Los geht's",
     best: 'Deine Bestzeit: {time} Uhr',
     newBest: 'Neue Bestzeit!',
     startMini: 'Nichts wie weg',
     lapse: '+1 Stunde',
     keepGoing: 'Schon {time} Uhr. Jetzt aber weiter!',
-    exitAt: 'Im Zimmer angekommen um',
-    stats: 'Ausgewichen: {dodged}, gewonnen: {won}, verloren: {lost}',
+    exitAt: 'Im Bett um',
+    stats: 'Entkommen: {dodged}, gewonnen: {won}, verloren: {lost}',
+    dev: 'Dev-Modus',
+    devTitle: 'Dev-Modus',
+    devText: 'Starte ein Minispiel direkt. Gewinnen oder verlieren bringt dich hierher zurück.',
+    devWalk: 'Ohne Leute laufen',
+    devBack: 'Zurück',
+    devWon: 'Gewonnen: {name}',
+    devLost: 'Verloren: {name}',
     again: 'Nochmal spielen',
     share: 'Ergebnis teilen',
     copied: 'Kopiert',
@@ -150,9 +285,6 @@ SD.content = {
     restart: 'Neu starten',
     soundOn: 'Ton an',
     soundOff: 'Ton aus',
-    jump: 'Sprung',
-    left: 'Nach links laufen',
-    right: 'Nach rechts laufen',
     tapHere: 'Du kannst auch hier tippen',
     allGames: 'Alle Spiele',
   },
@@ -161,6 +293,27 @@ SD.content = {
 // Difficulty settings
 SD.tuning = {
   startMinutes: 22 * 60,
+  graceSeconds: 2.2,     // after a minigame nobody can catch you for this long
+  // Speeds in units per second (a room is 640 wide). hear = how far away people hear you.
+  player: {
+    sneak: 85, walk: 165, run: 260, accel: 12, assist: 16, runTime: 2.6, restTime: 4.5, tiredUntil: 0.4,
+    hear: { still: 0, sneak: 36, walk: 105, run: 230 }, sneakSight: 0.6, touchX: 22, touchY: 16,
+  },
+  // People. walk/chase = speeds, sight = how far they see in front of them,
+  // cone = half the angle they see (radians), ears = multiplies hearing,
+  // react = pause before chasing, chaseTime = how long they chase, cool = break afterwards
+  npc: {
+    cards: { walk: 55, chase: 150, chaseTime: 3, sight: 180, cone: 0.75, ears: 1, react: 0.45, cool: 2.5 },
+    clock: { walk: 70, chase: 160, chaseTime: 3.5, sight: 170, cone: 0.8, ears: 1.1, react: 0.4, cool: 2.5 },
+    dance: { walk: 120, chase: 175, chaseTime: 2, sight: 140, cone: 1.2, ears: 0.8, react: 0.35, cool: 2 },
+    drink: { walk: 60, chase: 140, chaseTime: 2.6, sight: 190, cone: 0.9, ears: 1.2, react: 0.5, cool: 2.5 },
+    fryer: { walk: 85, chase: 185, chaseTime: 1.8, sight: 170, cone: 0.8, ears: 0.9, react: 0.4, cool: 2 },
+    ai: { walk: 70, chase: 150, chaseTime: 4.5, sight: 200, cone: 0.6, ears: 1, react: 0.45, cool: 3 },
+    talk: { walk: 55, chase: 158, chaseTime: 5, sight: 210, cone: 0.9, ears: 1.2, react: 0.5, cool: 3 },
+    stars: { walk: 40, chase: 130, chaseTime: 2.2, sight: 130, cone: 0.7, ears: 1.3, react: 0.55, cool: 2 },
+    cuddle: { walk: 45, chase: 125, chaseTime: 3, sight: 160, cone: 1, ears: 1.5, react: 0.5, cool: 2.5 },
+  },
+
   minutesPerSecond: 1.9, // how fast the in-game clock runs
   lapseMinutes: 60,      // time lost with a failed minigame (also change ui.lapse and intro above)
   lapseSeconds: 4.5,     // how long that animation takes
@@ -173,4 +326,17 @@ SD.tuning = {
   // Goes from the "From" to the "To" speeds over the first "ramp" seconds.
   // gap = seconds between rows, fall = seconds each row takes to reach you.
   fryer: { brushes: 5, snacks: 3, timeLimit: 20, gapFrom: 0.85, gapTo: 0.52, fallFrom: 1.6, fallTo: 1.15, ramp: 9 },
+
+  cards2: { right: 4, wrong: 2, cardTime: 2.6, timeLimit: 20 },
+  dance2: { rounds: 4, wrong: 2, react: 0.45, freezeReact: 0.35 },
+  ai2: { right: 3, wrong: 2, roundTime: 5 },
+  drink2: { right: 3, wrong: 2, swaps: 4, swapTime: 0.5, chooseTime: 4 },
+  talk2: { right: 5, wrong: 3, wordTime: 0.26, window: 0.9 },
+  fryer2: { right: 7, wrong: 3, passFrom: 1.5, passTo: 0.95 },
+  stars: { right: 3, wrong: 2, starTime: 0.85, timeLimit: 22 },
+  stars2: { right: 3, wrong: 2, start: 3, showTime: 0.6, inputTime: 3 },
+  clock: { right: 2, wrong: 2, peek: 0.45, chooseTime: 4 },
+  clock2: { right: 3, wrong: 2, speed: 2.4, window: 0.16 },
+  cuddle: { goal: 6, hugs: 3, reachFrom: 1.25, reachTo: 0.8 },
+  cuddle2: { breath: 1.7, need: 6, doubt: 1.6, react: 0.35 },
 };
