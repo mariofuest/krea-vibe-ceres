@@ -74,8 +74,17 @@ globalThis.SD = globalThis.SD || {};
   ];
 
   const DOOM = { x0: 6700, x1: 7700, loop: 960, n: 3, v: 110, w: 90, h: 48 };
-  const BAR = { x0: 9700, x1: 10700, v: 300, reach: 1000, period: 4.2, w: 60, h: 30,
-    throws: [[0, 'low'], [0.8, 'high'], [1.6, 'low'], [2.4, 'low'], [3.4, 'high']] };
+  // People sitting around offer you a beer. low: they hold it out near the
+  // floor (jump over it). Otherwise they stand up in your way (wait, or make a big jump).
+  const BEER = { x0: 9700, x1: 10700, rest: 1.2, warn: 0.5, offer: 1.3, sitters: [
+    { x: 9840, low: true, phase: 0 }, { x: 10040, low: false, phase: 1.1 },
+    { x: 10240, low: true, phase: 2.3 }, { x: 10430, low: false, phase: 0.5 },
+    { x: 10620, low: true, phase: 1.8 },
+  ] };
+  function beerPhase(s, t) {
+    const p = mod(t + s.phase, BEER.rest + BEER.warn + BEER.offer);
+    return p < BEER.rest ? 'rest' : p < BEER.rest + BEER.warn ? 'warn' : 'offer';
+  }
   // Someone paces the room. The top of the bookshelf is out of their sight.
   const TALK = { x0: 12080, x1: 13140, from: 12260, to: 12960, speed: 180, sight: 150, sightH: 84, w: 36, h: 64 };
   function talker(t) {
@@ -123,14 +132,11 @@ globalThis.SD = globalThis.SD || {};
       },
     },
     {
-      id: 'drink', x0: BAR.x0, x1: BAR.x1,
-      hazards: (t) => BAR.throws.map(([at, lane]) => {
-        const d = BAR.v * mod(t - at, BAR.period);
-        return d > BAR.reach - 40 ? null : {
-          kind: 'tray', low: lane === 'low', x: BAR.x1 - 40 - d, w: BAR.w, h: BAR.h,
-          y: GROUND - (lane === 'low' ? 0 : 92) - BAR.h,
-        };
-      }).filter(Boolean),
+      id: 'drink', x0: BEER.x0, x1: BEER.x1,
+      hazards: (t) => BEER.sitters.filter((s) => beerPhase(s, t) === 'offer').map((s) => {
+        const w = s.low ? 50 : 56, h = s.low ? 48 : 96;
+        return { kind: 'beer', low: s.low, x: s.x - w / 2, y: GROUND - h, w, h };
+      }),
     },
     {
       id: 'talk', x0: TALK.x0, x1: TALK.x1,
@@ -230,7 +236,7 @@ globalThis.SD = globalThis.SD || {};
   }
 
   SD.level = {
-    GROUND, STEP, PHYS, START_X, DOOR_X, END_X, ROOMS, CARD, DANCERS, DOOM, BAR, TALK, KITCHEN, talker,
+    GROUND, STEP, PHYS, START_X, DOOR_X, END_X, ROOMS, CARD, DANCERS, DOOM, BEER, TALK, KITCHEN, talker, beerPhase,
     solids, puddles, events, newPlayer, stepPlayer, caughtBy, cardPhase, mod,
   };
 })();

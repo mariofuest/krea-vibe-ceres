@@ -8,7 +8,7 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 
 ## Concept
 - Jump and run set in the hostel. It's 22:00 and your bed is in another building: get to the front door (far right) as early as you can. Your exit time is your score.
-- Six events try to keep you up, in this order: cards, dance, AI doom talk, drink, deep talk, air fryer (around midnight). Each is hard but possible to dodge.
+- Six events try to keep you up, in this order: cards, dance, AI doom talk, beer (people sitting in the Sitzecke; there is no bar), deep talk, air fryer (around midnight). Each is hard but possible to dodge.
 - Getting caught starts an easy minigame. Win: carry on, and that event is over for the night. Lose: an animation plays while the clock jumps ahead one hour, then you carry on from the same spot and that event is over too. You never go back to the start, and there is no game over.
 - The clock runs while you move and during minigames. It stops while you read instructions.
 - Green puddles slow you down. The ending depends on your exit time.

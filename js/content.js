@@ -12,7 +12,7 @@ SD.content = {
   intro: 'Weich allen aus, die dich wach halten wollen. Wirst du erwischt, kommt ein Minispiel. Gewinnst du, kommst du schnell davon. Verlierst du, bleibst du eine Stunde hängen.',
 
   // Room signs, left to right
-  rooms: ['Aufenthaltsraum', 'Tanzfläche', 'Lounge', 'Bar', 'Ruhige Ecke', 'Küche', 'Ausgang'],
+  rooms: ['Aufenthaltsraum', 'Tanzfläche', 'Lounge', 'Sitzecke', 'Ruhige Ecke', 'Küche', 'Ausgang'],
   exitSign: 'Zu deinem Bett',
 
   events: {
@@ -56,14 +56,15 @@ SD.content = {
       board: 'p(doom)',
     },
     drink: {
-      title: 'Was zu trinken?',
-      invites: ['Ich hab dir schon eingeschenkt!', 'Nur ein kleines Glas?', 'Du siehst durstig aus!'],
-      how: 'Halte, um dein Getränk in die Pflanze zu kippen. Lass los, bevor jemand guckt.',
+      title: 'Ein Bier?',
+      invites: ['Setz dich doch kurz zu uns! Bier?', 'Ich hab dir schon eins aufgemacht!', 'Nur ein kleines Feierabendbier?'],
+      call: 'Bier?', // speech bubble just before someone offers you one
+      how: 'Halte, um dein Bier in die Pflanze zu kippen. Lass los, bevor jemand guckt.',
       keys: 'Halten: Leertaste',
-      win: 'Glas leer. Der Pflanze geht es blendend.',
-      lose: ['Erwischt! Dafür gibt es gleich ein größeres Glas.', 'Die Pflanze hat dich verpetzt.'],
-      timeLose: ['Zu langsam. Dein Glas ist wieder voll.'],
-      glass: 'Dein Getränk',
+      win: 'Flasche leer. Der Pflanze geht es blendend.',
+      lose: ['Erwischt! Dafür bekommst du gleich noch eins.', 'Die Pflanze hat dich verpetzt.'],
+      timeLose: ['Zu langsam. Da steht schon das nächste Bier.'],
+      glass: 'Dein Bier',
     },
     talk: {
       title: 'Deeptalk',

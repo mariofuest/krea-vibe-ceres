@@ -61,8 +61,11 @@ globalThis.SD = globalThis.SD || {};
     const skin = o.skin || '#e8b48c', hair = o.hair || '#4a2c1a', shirt = o.shirt || '#d95d5d', pants = o.pants || '#39406b';
     const step = o.walk ? Math.round(Math.sin(t * 16) * 1.4) : 0;
 
-    r(-3 + step, -4, 2, 3, pants); r(-3 + step, -1, 3, 1, o.shoes || '#221a38');
-    r(1 - step, -4, 2, 3, pants); r(1 - step, -1, 3, 1, o.shoes || '#221a38');
+    if (o.sit) { r(-3, -5, 8, 2, pants); r(4, -4, 2, 3, pants); r(4, -1, 3, 1, o.shoes || '#221a38'); }
+    else {
+      r(-3 + step, -4, 2, 3, pants); r(-3 + step, -1, 3, 1, o.shoes || '#221a38');
+      r(1 - step, -4, 2, 3, pants); r(1 - step, -1, 3, 1, o.shoes || '#221a38');
+    }
     r(-3, -9, 6, 5, shirt);
     if (o.stripes) { r(-3, -8, 6, 0.5, o.stripes); r(-3, -6.5, 6, 0.5, o.stripes); r(-3, -5, 6, 0.5, o.stripes); }
 
@@ -91,6 +94,23 @@ globalThis.SD = globalThis.SD || {};
     { shirt: '#5fad8c', hair: '#171320', skin: '#8d5a3b', pants: '#3a3157' },
     { shirt: '#c774e8', hair: '#d9a441', skin: '#f2c9a5', pants: '#243b53' },
   ];
+
+  // Beer bottle standing on y, 34 units high. level = how full it is (0 to 1)
+  function beer(x, y, s = 1, level = 1) {
+    c.save(); c.translate(x, y); c.scale(s, s);
+    R(-8, -24, 16, 24, INK); R(-5, -34, 10, 12, INK);
+    R(-6, -22, 12, 20, '#4b6b45'); R(-3, -31, 6, 11, '#4b6b45');
+    R(-6, -2 - 20 * level, 12, 20 * level, '#d98a2b');
+    R(-6, -15, 12, 7, CREAM); R(-4, -36, 8, 4, AMBER);
+    c.restore();
+  }
+
+  // Person on a floor cushion, facing o.face
+  function seated(x, feet, o, scale = 1, cushion = '#e77aa8') {
+    const w = 46 * scale, h = 18 * scale;
+    R(x - w / 2 - 3 * scale, feet - h, w, h, INK); R(x - w / 2, feet - h + 3 * scale, w - 6 * scale, h - 6 * scale, cushion);
+    person(x, feet, { ...o, sit: true, scale });
+  }
 
   function speech(str, x, y, maxW = 200) {
     c.font = `400 17px ${FONT}`;
@@ -124,7 +144,7 @@ globalThis.SD = globalThis.SD || {};
     { wall: '#6b4a63', low: '#54384f', floor: '#8a5a44', line: '#6f4636' },
     { wall: '#33245f', low: '#281b4d', floor: '#473477', line: '#5d4796' },
     { wall: '#3d6068', low: '#2f4c54', floor: '#77604a', line: '#5f4c3a' },
-    { wall: '#7a4141', low: '#5f3035', floor: '#6b4636', line: '#54362a' },
+    { wall: '#8a5f3f', low: '#6b4733', floor: '#7a4f45', line: '#613d36' },
     { wall: '#46527c', low: '#374167', floor: '#6a5870', line: '#564759' },
     { wall: '#738a7c', low: '#dfe5d2', floor: '#a7b0a2', line: '#8a9488' },
     { wall: '#5c4b63', low: '#483a50', floor: '#77604a', line: '#5f4c3a' },
@@ -151,9 +171,10 @@ globalThis.SD = globalThis.SD || {};
       if (k % 2 === 0) windowAt(x, 140, 120, 130, minutes);
       else if (i === 5) { // kitchen cupboards
         panel(x, 140, 150, 80, '#c98d52', INK, 5); R(x + 72, 140, 6, 80, INK); R(x + 58, 175, 8, 12, INK); R(x + 84, 175, 8, 12, INK);
-      } else if (i === 3) { // bar shelf
-        R(x, 210, 170, 10, '#3a2020');
-        for (let b = 0; b < 7; b++) { R(x + 8 + b * 23, 172, 12, 38, [GREEN, AMBER, BLUE, RED][b % 4]); R(x + 11 + b * 23, 160, 6, 14, INK); }
+      } else if (i === 3) { // floor lamp and a framed picture
+        panel(x, 165, 110, 76, CREAM, INK, 5); R(x + 10, 205, 90, 30, GREEN); R(x + 66, 178, 18, 18, AMBER);
+        c.globalAlpha = 0.18; R(x + 130, 250, 110, G - 250, AMBER); c.globalAlpha = 1;
+        R(x + 183, 270, 5, G - 270, INK); R(x + 168, G - 6, 35, 6, INK); R(x + 158, 232, 55, 40, INK); R(x + 162, 236, 47, 32, AMBER);
       } else { // poster
         panel(x, 150, 90, 110, [CREAM, AMBER, GREEN, BLUE][(i + k) % 4], INK, 4);
         R(x + 20, 172, 50, 40, th.low); R(x + 16, 226, 58, 6, INK); R(x + 26, 240, 38, 6, INK);
@@ -261,14 +282,24 @@ globalThis.SD = globalThis.SD || {};
     }
 
     if (e.id === 'drink') {
-      person(L.BAR.x1 + 14, G, { ...CAST[0], face: -1, pose: wave || 'reach' });
-      if (!done && L.mod(t, 4.2) < 1.6) speech(say, L.BAR.x1 - 10, G - 100, 190);
-      hz.forEach((h) => {
-        R(h.x, h.y + h.h - 8, h.w, 8, INK); R(h.x + 3, h.y + h.h - 6, h.w - 6, 3, '#c9d3e6');
-        [8, 36].forEach((dx, k) => { R(h.x + dx, h.y, 16, h.h - 8, 'rgba(255,255,255,.6)'); R(h.x + dx + 2, h.y + 8, 12, h.h - 16, k ? RED : AMBER); });
+      const call = SD.content.events.drink.call;
+      const cushions = ['#e77aa8', '#4f9d8a', '#4d8fd1', '#c774e8', '#f3a712'];
+      L.BEER.sitters.forEach((s, k) => {
+        const ph = done ? 'done' : L.beerPhase(s, t), who = { ...CAST[k % CAST.length], face: -1 };
+        // Set back a little, so it's clear you can run past
+        const back = G - 10, sx = s.x + 30;
+        if (ph === 'offer' && !s.low) {
+          R(sx - 26, back - 18, 46, 18, INK); R(sx - 23, back - 15, 40, 12, cushions[k]);
+          person(s.x + 8, G, { ...who, scale: 1.6, pose: 'reach' });
+          beer(s.x - 36, G - 44, 1.1);
+        } else {
+          seated(sx, back, { ...who, pose: ph === 'done' ? 'up' : ph === 'rest' ? undefined : 'reach' }, 1, cushions[k]);
+          if (ph === 'offer') { R(s.x - 2, G - 34, 22, 8, who.shirt); beer(s.x - 4, G, 1.4); }
+          else if (ph !== 'done') beer(sx + 34, back, 0.8);
+        }
+        if (ph === 'warn') speech(call, s.x + 10, G - (s.low ? 96 : 120), 120);
       });
     }
-
     if (e.id === 'talk') {
       if (done) person((L.TALK.from + L.TALK.to) / 2 - 130, G, { ...CAST[1], pose: wave });
     }
@@ -417,20 +448,23 @@ globalThis.SD = globalThis.SD || {};
       R(at(g.value) - 7, y - 18, 14, 70, INK); R(at(g.value) - 3, y - 14, 6, 62, CREAM);
     },
     drink(g, W) {
-      R(0, 0, W, H, '#7a4141'); R(0, 420, W, 120, '#5f3035'); R(0, 420, W, 5, INK);
-      const hx = W * 0.2, looking = g.phase === 'look';
+      R(0, 0, W, H, '#8a5f3f'); R(0, 324, W, 96, '#6b4733'); R(0, 420, W, 120, '#7a4f45'); R(0, 420, W, 5, INK);
+      const hx = W * 0.2, looking = g.phase === 'look', pouring = g.pouring && !looking;
       if (looking) { c.globalAlpha = 0.28; R(hx, 170, W - hx, 250, RED); c.globalAlpha = 1; }
-      person(hx, 420, { ...CAST[0], scale: 3, back: !looking, face: looking ? 1 : -1 });
-      if (g.phase === 'warn') text('?', hx, 200, 64, AMBER, { bold: true });
-      if (looking) text('!', hx, 200, 64, CREAM, { bold: true });
+      // They sit on the sofa, usually looking the other way
+      R(hx - 105, 276, 210, 144, INK); R(hx - 99, 282, 198, 80, '#4f9d8a');
+      person(hx, 400, { ...CAST[0], scale: 3, back: !looking, face: looking ? 1 : -1 });
+      R(hx - 99, 356, 198, 52, '#6cc2ad'); R(hx - 105, 350, 210, 6, INK);
+      beer(hx + 76, 352, 1.2);
+      if (g.phase === 'warn') text('?', hx, 180, 64, AMBER, { bold: true });
+      if (looking) text('!', hx, 180, 64, CREAM, { bold: true });
       const px = W * 0.56;
       person(px, 420, { ...PLAYER, scale: 2.6, pose: 'reach' });
-      // Glass, tilted while pouring
-      c.save(); c.translate(px + 92, 330); if (g.pouring && !looking) c.rotate(0.9);
-      R(-15, -48, 30, 52, INK); R(-11, -48, 22, 48, '#d7e6f5'); R(-11, -44 * g.level, 22, 44 * g.level, AMBER);
+      c.save(); c.translate(px + 88, 342); if (pouring) c.rotate(1.9);
+      beer(0, pouring ? 14 : 0, 1.9, g.level);
       c.restore();
       const gx = Math.min(W - 70, px + 190);
-      if (g.pouring && !looking) for (let k = 0; k < 4; k++) R(px + 128 + k * 5, 326 + k * 10 + ((g.t * 60) % 10), 7, 9, AMBER);
+      if (pouring) for (let k = 0; k < 4; k++) R(px + 142 + k * 3, 350 + k * 8 + ((g.t * 60) % 8), 7, 8, '#d98a2b');
       const grow = 1 - g.level, sway = Math.sin(g.t * (2 + grow * 6)) * (2 + grow * 10);
       R(gx - 4, 330 - grow * 30, 8, 40 + grow * 30, '#2f8f5b');
       [[-34, 0], [8, -12], [-28, -30], [6, -42]].forEach(([dx, dy], k) => R(gx + dx + sway, 322 - grow * 30 + dy, 28 + grow * 8, 16 + grow * 4, k % 2 ? GREEN : '#4fb36d'));
@@ -547,18 +581,19 @@ globalThis.SD = globalThis.SD || {};
     },
     drink(t, k, W) {
       const m = W / 2, sway = Math.sin(t * 2.4) * 0.16 * k;
-      R(m - 115, F - 84, 230, 16, INK); R(m - 110, F - 82, 220, 10, '#c98d52'); R(m - 12, F - 68, 24, 68, '#8a5a34');
-      for (let i = 0; i < Math.floor(k * 12) + 1; i++) { // empty glasses pile up
-        const row = i < 7 ? 0 : 1, x = m - 102 + (i - row * 7) * 30 + row * 30, y = F - 112 - row * 32;
-        R(x, y, 22, 28, INK); R(x + 3, y, 16, 25, '#d7e6f5'); R(x + 3, y + 20, 16, 5, i % 2 ? AMBER : RED);
+      R(m - 115, F - 64, 230, 16, INK); R(m - 110, F - 62, 220, 10, '#c98d52'); R(m - 100, F - 48, 14, 48, '#8a5a34'); R(m + 86, F - 48, 14, 48, '#8a5a34');
+      // Empty bottles fill the table, then the floor
+      for (let i = 0; i < Math.floor(k * 14) + 1; i++) {
+        if (i < 8) beer(m - 96 + i * 27, F - 64, 1.1, 0); else beer(m - 66 + (i - 8) * 26, F, 1, 0);
       }
-      person(m - 190, F, { ...CAST[0], scale: 2.2, pose: 'reach' });
-      c.save(); c.translate(m + 190, F); c.rotate(sway);
-      person(0, 0, { ...PLAYER, scale: 2.2, face: -1, pose: 'reach' });
-      const tip = Math.sin(t * 5) > 0;
-      R(-84, tip ? -108 : -92, 22, 30, INK); R(-81, tip ? -108 : -92, 16, 27, AMBER);
+      seated(m - 190, F, { ...CAST[0], pose: 'reach' }, 2.1, '#4f9d8a');
+      beer(m - 112, F - 72, 1.2);
+      R(m + 138, F - 38, 97, 38, INK); R(m + 144, F - 32, 85, 26, '#4d8fd1');
+      c.save(); c.translate(m + 190, F - 30); c.rotate(sway);
+      person(0, 30, { ...PLAYER, sit: true, scale: 2.1, face: -1, pose: 'reach' });
+      beer(-76, Math.sin(t * 5) > 0 ? -50 : -36, 1.2, 1 - ((t * 0.7) % 1));
       c.restore();
-      for (let i = 0; i < 4; i++) { const q = (t * 0.7 + i / 4) % 1; c.globalAlpha = (1 - q) * 0.8; R(m + 160 + i * 18 + Math.sin(t * 4 + i) * 6, 260 - q * 70, 8, 8, AMBER); c.globalAlpha = 1; }
+      for (let i = 0; i < 4; i++) { const q = (t * 0.7 + i / 4) % 1; c.globalAlpha = (1 - q) * 0.8; R(m + 160 + i * 18 + Math.sin(t * 4 + i) * 6, 270 - q * 70, 8, 8, AMBER); c.globalAlpha = 1; }
     },
     talk(t, k, W) {
       const m = W / 2;
