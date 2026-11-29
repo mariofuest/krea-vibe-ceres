@@ -1,0 +1,114 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Sleepdefense tests</title>
+<pre id="out">Running…</pre>
+<script src="../js/content.js"></script>
+<script src="../js/level.js"></script>
+<script src="../js/minigames.js"></script>
+<script>
+// 1) Searches for a way past every event without being caught, from several
+//    starting times, using a limited number of button changes per second.
+// 2) Plays every minigame with a simple bot and with no input at all.
+const L = SD.level, out = [];
+let failed = 0;
+const check = (ok, msg) => { if (!ok) failed++; out.push((ok ? 'PASS ' : 'FAIL ') + msg); };
+
+const CHOICE = 0.1;   // seconds between button changes
+const N = Math.round(CHOICE / L.STEP);
+const INSET = 1;      // almost the full sprite, stricter than the real game
+const ACTIONS = [
+  { right: true, jump: false }, { right: true, jump: true },
+  { right: false, jump: false }, { left: true, jump: false }, { left: false, jump: true },
+];
+
+// Returns seconds needed to get from x=from to x=to, or null
+function search(from, to, t0, cleared = new Set(), maxT = 14) {
+  let frontier = [{ p: { ...L.newPlayer(), x: from }, jump: false }];
+  for (let i = 0; i * CHOICE < maxT; i++) {
+    const next = new Map();
+    for (const node of frontier) {
+      for (const a of ACTIONS) {
+        const p = { ...node.p };
+        let dead = false;
+        for (let s = 0; s < N; s++) {
+          L.stepPlayer(p, { ...a, jumpPressed: s === 0 && a.jump && !node.jump }, L.STEP);
+          if (L.caughtBy(p, t0 + i * CHOICE + (s + 1) * L.STEP, cleared, INSET)) { dead = true; break; }
+        }
+        if (dead || p.x < from - 150) continue;
+        if (p.x > to) return (i + 1) * CHOICE;
+        const key = [Math.round(p.x / 8), Math.round(p.y / 8), Math.round(p.vy / 90), Math.round(p.vx / 90), a.jump, p.jumping].join();
+        if (!next.has(key)) next.set(key, { p, jump: a.jump });
+      }
+    }
+    frontier = [...next.values()].sort((a, b) => b.p.x - a.p.x);
+    // Keep a spread of positions rather than only the leaders
+    if (frontier.length > 500) frontier = frontier.filter((_, k) => k % Math.ceil(frontier.length / 500) === 0);
+  }
+  return null;
+}
+
+for (const e of L.events) {
+  const times = [];
+  for (let t0 = 0; t0 < 8; t0 += 1.9) times.push(search(e.x0 - 90, e.x1 + 40, t0));
+  check(times.every((t) => t !== null), `${e.id}: can be dodged. Seconds needed: ${times.map((t) => t === null ? 'none' : t.toFixed(1)).join(', ')}`);
+
+  // Running straight through without dodging should normally get you caught
+  let caught = 0; const tries = 20;
+  for (let k = 0; k < tries; k++) {
+    const p = { ...L.newPlayer(), x: e.x0 - 90 };
+    let hop = 0;
+    for (let s = 0; s < 8 / L.STEP; s++) {
+      const stuck = p.vx === 0 && s > 10 && p.ground;
+      if (stuck) hop = 60;
+      hop--;
+      L.stepPlayer(p, { right: true, jump: hop > 0, jumpPressed: stuck }, L.STEP);
+      if (L.caughtBy(p, k * 0.41 + s * L.STEP, new Set())) { caught++; break; }
+      if (p.x > e.x1 + 40) break;
+    }
+  }
+  check(caught >= tries * 0.3, `${e.id}: running straight through gets caught ${caught}/${tries} times`);
+}
+
+// The whole level is passable once everything is cleared
+{
+  const all = new Set(L.events.map((e) => e.id));
+  let t = 0, ok = true;
+  for (let x = L.START_X; x < L.DOOR_X && ok; x += 600) {
+    const r = search(x, Math.min(x + 640, L.DOOR_X), 0, all, 8);
+    if (r === null) { ok = false; out.push(`  stuck between ${x} and ${x + 640}`); } else t += r;
+  }
+  check(ok, `full level: passable when everything is cleared (search time ${t.toFixed(1)} s including overlaps)`);
+}
+
+for (const gap of L.KITCHEN.gaps) {
+  const r = search(gap.x + gap.w / 2 - 17, L.KITCHEN.x1 + 40, 0, new Set(L.events.map((e) => e.id)), 10);
+  check(r !== null, `kitchen gap at ${gap.x}: can carry on after being caught (${r} s)`);
+}
+for (const l of SD.content.events.talk.lines) if (!SD.FEELINGS.includes(l.feel)) check(false, 'talk: unknown feeling in: ' + l.say);
+
+// Minigames
+const bots = {
+  cards: (g) => { if (g.card.bed && g.cardT > 0.4) g.press(null); },
+  dance: (g) => { const n = g.notes.find((n) => !n.done); if (n && g.t >= n.at + 0.08) g.press(n.side); },
+  ai: (g) => { if (g.value < 44) g.held = true; if (g.value > 56) g.held = false; },
+  drink: (g) => { g.held = g.phase === 'away'; },
+  talk: (g) => { if (!g.answer && g.lineT > 1.5) g.press(null, SD.FEELINGS.indexOf(g.line.feel)); },
+  fryer: (g) => { if (g.t - (g.lastTap ?? -1) >= 1 / 5) g.press(null); },
+};
+for (const id of Object.keys(bots)) {
+  const run = (bot) => {
+    const g = SD.minigames[id]();
+    while (!g.result && g.t < 60) { if (bot) bot(g); g.update(1 / 60); }
+    return g;
+  };
+  let wins = 0, total = 0;
+  for (let i = 0; i < 100; i++) { const g = run(bots[id]); if (g.result === 'win') { wins++; total += g.t; } }
+  check(wins >= 98, `${id} minigame: bot wins ${wins}/100, average ${(total / wins).toFixed(1)} s`);
+  let idle = 0;
+  for (let i = 0; i < 20; i++) if (run(null).result === 'lose') idle++;
+  check(idle === 20, `${id} minigame: no input loses ${idle}/20`);
+}
+
+out.push(failed ? `\n${failed} FAILED` : '\nALL PASSED');
+document.getElementById('out').textContent = out.join('\n');
+</script>

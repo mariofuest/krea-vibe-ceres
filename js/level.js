@@ -1,0 +1,236 @@
+// Level layout, hazards and player physics. No drawing or DOM here, so
+// tests/index.html can simulate it. Heights are measured upwards from GROUND.
+globalThis.SD = globalThis.SD || {};
+
+(() => {
+  const GROUND = 430;
+  const STEP = 1 / 120;
+  const PHYS = {
+    speed: 280, stickySpeed: 115, accel: 2600, airAccel: 1900,
+    jump: 720, gravity: 1900, cut: 0.45, coyote: 0.09, buffer: 0.13,
+  };
+  const START_X = 120;
+  const DOOR_X = 17300;
+  const ROOMS = [0, 3000, 5800, 8700, 11600, 13600, 16200];
+  const END_X = 17600;
+
+  const box = (kind, x, w, h, extra) => ({ kind, x, y: GROUND - h, w, h, ...extra });
+
+  const solids = [
+    box('backpack', 720, 54, 44),
+    box('sofa', 1380, 180, 62),
+    box('cardtable', 2072, 116, 56),
+    box('backpack', 2640, 54, 44),
+
+    box('speaker', 3300, 74, 92),
+    box('speaker', 3560, 74, 60),
+    box('speaker', 5400, 74, 92),
+
+    box('beanbag', 6060, 92, 46),
+    box('bookshelf', 6300, 110, 96),
+    box('beanbag', 8050, 92, 46),
+    box('bookshelf', 8310, 110, 96),
+
+    box('crate', 9000, 66, 60),
+    box('crate', 9066, 66, 100),
+    box('crate', 9132, 66, 60),
+    box('crate', 11080, 66, 60),
+
+    box('beanbag', 11850, 92, 46),
+    box('bookshelf', 12590, 120, 96),
+    box('beanbag', 13300, 92, 46),
+
+    box('crate', 13950, 66, 60),
+    box('counter', 14500, 170, 70),
+    box('counter', 14820, 170, 110),
+    box('counter', 15140, 170, 70),
+    box('counter', 15470, 170, 70),
+
+    box('shoerack', 16480, 120, 50),
+    box('suitcase', 16840, 60, 76),
+  ];
+
+  // Sticky floor patches: harmless but slow. A full-speed jump covers about
+  // 210, so keep them narrower than that.
+  const puddles = [
+    { x: 1010, w: 180 }, { x: 5130, w: 180 }, { x: 7810, w: 180 },
+    { x: 9360, w: 180 }, { x: 11270, w: 185 }, { x: 16630, w: 175 },
+  ];
+
+  const mod = (a, n) => ((a % n) + n) % n;
+
+  // ── Hazards. Each is a pure function of time t. ──────────────
+  const CARD = { x0: 1950, x1: 2310, play: 1.45, warn: 0.55, look: 1.15 };
+  function cardPhase(t) {
+    const p = mod(t, CARD.play + CARD.warn + CARD.look);
+    return p < CARD.play ? 'play' : p < CARD.play + CARD.warn ? 'warn' : 'look';
+  }
+
+  const DANCERS = [
+    { kind: 'breaker', x: 3980, amp: 120, w: 70, h: 44, speed: 1.5, phase: 0 },
+    { kind: 'leaper', x: 4340, w: 44, h: 96, lift: 165, period: 1.8, phase: 0 },
+    { kind: 'breaker', x: 4660, amp: 120, w: 70, h: 44, speed: 1.9, phase: 1 },
+    { kind: 'leaper', x: 4980, w: 44, h: 96, lift: 165, period: 1.6, phase: 0.6 },
+  ];
+
+  const DOOM = { x0: 6700, x1: 7700, loop: 960, n: 3, v: 110, w: 90, h: 48 };
+  const BAR = { x0: 9700, x1: 10700, v: 300, reach: 1000, period: 4.2, w: 60, h: 30,
+    throws: [[0, 'low'], [0.8, 'high'], [1.6, 'low'], [2.4, 'low'], [3.4, 'high']] };
+  // Someone paces the room. The top of the bookshelf is out of their sight.
+  const TALK = { x0: 12080, x1: 13140, from: 12260, to: 12960, speed: 180, sight: 150, sightH: 84, w: 36, h: 64 };
+  function talker(t) {
+    const range = TALK.to - TALK.from;
+    const d = mod(t * TALK.speed, 2 * range);
+    return d < range ? { x: TALK.from + d, face: 1 } : { x: TALK.to - (d - range), face: -1 };
+  }
+  const KITCHEN = { x0: 14500, x1: 15640, gaps: [
+    { x: 14670, w: 150, phase: 0 }, { x: 14990, w: 150, phase: 1.2 }, { x: 15310, w: 160, phase: 2.3 },
+  ] };
+
+  const events = [
+    {
+      id: 'cards', x0: CARD.x0, x1: CARD.x1,
+      hazards: (t) => cardPhase(t) === 'look'
+        ? [{ kind: 'gaze', x: CARD.x0, y: GROUND - 310, w: CARD.x1 - CARD.x0, h: 310 }] : [],
+    },
+    {
+      id: 'dance', x0: 3860, x1: 5010,
+      hazards: (t) => DANCERS.map((d) => {
+        if (d.kind === 'breaker') {
+          const cx = d.x + d.amp * Math.sin(t * d.speed + d.phase);
+          return { kind: 'breaker', x: cx - d.w / 2, y: GROUND - d.h, w: d.w, h: d.h };
+        }
+        const lift = d.lift * Math.abs(Math.sin((Math.PI * t) / d.period + d.phase));
+        return { kind: 'leaper', x: d.x - d.w / 2, y: GROUND - d.h - lift, w: d.w, h: d.h, lift };
+      }),
+    },
+    {
+      id: 'ai', x0: DOOM.x0, x1: DOOM.x1,
+      hazards: (t) => {
+        const out = [];
+        for (let k = 0; k < DOOM.n; k++) {
+          const d = mod(t * DOOM.v + (k * DOOM.loop) / DOOM.n, DOOM.loop);
+          const low = k % 2 === 0;
+          const bottom = (low ? 4 : 76) + 4 * Math.sin(t * 2 + k);
+          out.push({
+            kind: 'bubble', k, low, x: DOOM.x1 - 60 - d - DOOM.w / 2, y: GROUND - bottom - DOOM.h,
+            w: DOOM.w, h: DOOM.h,
+            fade: Math.min(1, d / 60, (DOOM.loop - d) / 60),
+            harmless: d < 45 || d > DOOM.loop - 45,
+          });
+        }
+        return out;
+      },
+    },
+    {
+      id: 'drink', x0: BAR.x0, x1: BAR.x1,
+      hazards: (t) => BAR.throws.map(([at, lane]) => {
+        const d = BAR.v * mod(t - at, BAR.period);
+        return d > BAR.reach - 40 ? null : {
+          kind: 'tray', low: lane === 'low', x: BAR.x1 - 40 - d, w: BAR.w, h: BAR.h,
+          y: GROUND - (lane === 'low' ? 0 : 92) - BAR.h,
+        };
+      }).filter(Boolean),
+    },
+    {
+      id: 'talk', x0: TALK.x0, x1: TALK.x1,
+      hazards: (t) => {
+        const { x, face } = talker(t);
+        const half = TALK.w / 2;
+        return [
+          { kind: 'talker', face, x: x - half, y: GROUND - TALK.h, w: TALK.w, h: TALK.h },
+          { kind: 'sight', face, x: face > 0 ? x + half : x - half - TALK.sight, y: GROUND - TALK.sightH, w: TALK.sight, h: TALK.sightH },
+        ];
+      },
+    },
+    {
+      id: 'fryer', x0: KITCHEN.x0, x1: KITCHEN.x1,
+      hazards: (t) => KITCHEN.gaps.flatMap((g) => {
+        const out = [{ kind: 'aroma', x: g.x + 4, y: GROUND - 34, w: g.w - 8, h: 34 }];
+        const s = Math.sin((2 * Math.PI * t) / 2.8 + g.phase);
+        if (s > 0) {
+          const top = 34 + 215 * s;
+          out.push({ kind: 'cloud', x: g.x + g.w / 2 - 34, y: GROUND - top, w: 68, h: Math.min(62, top) });
+        }
+        return out;
+      }),
+    },
+  ];
+
+  // ── Player ───────────────────────────────────────────────────
+  function newPlayer() {
+    // x = left edge, y = feet
+    return { x: START_X, y: GROUND, w: 34, h: 60, vx: 0, vy: 0, ground: true, coyote: 0, buffer: 0, face: 1, jumping: false };
+  }
+
+  const overlap = (ax, ay, aw, ah, b) => ax < b.x + b.w && ax + aw > b.x && ay < b.y + b.h && ay + ah > b.y;
+
+  function inPuddle(p) {
+    if (!p.ground || p.y < GROUND) return false;
+    const cx = p.x + p.w / 2;
+    return puddles.some((q) => cx > q.x && cx < q.x + q.w);
+  }
+
+  // input: { left, right, jump (held), jumpPressed (this step only) }
+  function stepPlayer(p, input, dt) {
+    const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    const target = dir * (inPuddle(p) ? PHYS.stickySpeed : PHYS.speed);
+    const a = (p.ground ? PHYS.accel : PHYS.airAccel) * dt;
+    p.vx += Math.max(-a, Math.min(a, target - p.vx));
+    if (dir) p.face = dir;
+
+    p.buffer = input.jumpPressed ? PHYS.buffer : Math.max(0, p.buffer - dt);
+    p.coyote = p.ground ? PHYS.coyote : Math.max(0, p.coyote - dt);
+    let jumped = false;
+    if (p.buffer > 0 && p.coyote > 0) {
+      p.vy = -PHYS.jump;
+      p.buffer = p.coyote = 0;
+      p.ground = false;
+      p.jumping = jumped = true;
+    }
+    // Let go early for a shorter jump
+    if (p.jumping && !input.jump && p.vy < 0) { p.vy *= PHYS.cut; p.jumping = false; }
+    if (p.vy >= 0) p.jumping = false;
+
+    // Horizontal move
+    p.x += p.vx * dt;
+    for (const s of solids) {
+      if (overlap(p.x, p.y - p.h, p.w, p.h, s)) {
+        if (p.vx > 0) p.x = s.x - p.w;
+        else if (p.vx < 0) p.x = s.x + s.w;
+        p.vx = 0;
+      }
+    }
+    if (p.x < 0) { p.x = 0; p.vx = 0; }
+
+    // Vertical move
+    p.vy = Math.min(1100, p.vy + PHYS.gravity * dt);
+    p.y += p.vy * dt;
+    p.ground = false;
+    for (const s of solids) {
+      if (overlap(p.x, p.y - p.h, p.w, p.h, s)) {
+        if (p.vy > 0) { p.y = s.y; p.ground = true; } else p.y = s.y + s.h + p.h;
+        p.vy = 0;
+      }
+    }
+    if (p.y >= GROUND) { p.y = GROUND; p.vy = 0; p.ground = true; }
+    return jumped;
+  }
+
+  // Returns the event the player is caught in, or null. The hitbox is a bit
+  // smaller than the sprite, so close calls go the player's way.
+  function caughtBy(p, t, cleared, inset = 5) {
+    for (const e of events) {
+      if (cleared.has(e.id) || p.x + p.w < e.x0 - 20 || p.x > e.x1 + 20) continue;
+      for (const h of e.hazards(t)) {
+        if (!h.harmless && overlap(p.x + inset, p.y - p.h + inset, p.w - 2 * inset, p.h - 2 * inset, h)) return e;
+      }
+    }
+    return null;
+  }
+
+  SD.level = {
+    GROUND, STEP, PHYS, START_X, DOOR_X, END_X, ROOMS, CARD, DANCERS, DOOM, BAR, TALK, KITCHEN, talker,
+    solids, puddles, events, newPlayer, stepPlayer, caughtBy, cardPhase, mod,
+  };
+})();
