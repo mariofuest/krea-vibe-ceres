@@ -174,7 +174,7 @@ globalThis.SD = globalThis.SD || {};
   const getBest = () => { try { const b = parseFloat(localStorage.getItem('sd-best-v2')); return Number.isFinite(b) ? b : null; } catch { return null; } };
 
   // Minigame mode and gallery link: only while developing on this computer
-  const DEV = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  const DEV = location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 
   function title() {
     setState('title');
