@@ -1,0 +1,18 @@
+# Backs up the high score database. Goes to /etc/systemd/system/.
+[Unit]
+Description=Back up the Sleepdefense high scores
+
+[Service]
+Type=oneshot
+User=sleepdefense
+ExecStart=/opt/sleepdefense/backup.sh
+StateDirectory=sleepdefense-backups
+StateDirectoryMode=0750
+ReadWritePaths=/var/lib/sleepdefense
+UMask=0027
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+PrivateNetwork=true

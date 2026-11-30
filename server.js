@@ -7,6 +7,7 @@
 //   PORT=3000                           other port
 //   HOST=127.0.0.1                      only reachable from this computer (use this behind Caddy or nginx)
 //   DB=/path/to/highscores.db           other database file
+//   GAME=/path/to/game                  folder with the game files, if they are not next to server.js
 //   ALLOW_ORIGIN=https://name.github.io other websites that may use the list (separate several with commas)
 // Delete entries (also works while the server runs; use the same DB setting as the server):
 //   node server.js list                 shows all entries
@@ -25,11 +26,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 
-const ROOT = __dirname;
+const ROOT = path.resolve(process.env.GAME || __dirname); // folder with the game files
 const PORT = Number(process.env.PORT) || 8080;
 const HOST = process.env.HOST || undefined; // undefined = reachable from other devices too
 const ORIGINS = new Set((process.env.ALLOW_ORIGIN || '').split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean));
-const DB_FILE = process.env.DB || path.join(ROOT, 'data', 'highscores.db');
+const DB_FILE = process.env.DB || path.join(__dirname, 'data', 'highscores.db');
 const TOP = 10;
 // minutes = in-game clock in minutes since the start of the day before (22:00 = 1320).
 // A real run can't end before 23:00 or after 22:00 the next evening.

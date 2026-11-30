@@ -1,5 +1,6 @@
-# Replace game.example.com with the real address. Caddy sets up HTTPS by itself.
-# server.js serves both the game and the high scores.
-game.example.com {
+# Goes to /etc/caddy/sites/sleepdefense.caddy (the main Caddyfile imports that folder).
+# Caddy sets up HTTPS by itself. No access log on purpose: it would store IP addresses.
+sleepdefense.melvinwolf.com {
+	encode zstd gzip
 	reverse_proxy 127.0.0.1:8080
 }

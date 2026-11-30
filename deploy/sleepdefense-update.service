@@ -1,0 +1,20 @@
+# Gets new game files from GitHub. Goes to /etc/systemd/system/.
+[Unit]
+Description=Update the Sleepdefense game files
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=sleepdefense-update
+ExecStart=/opt/sleepdefense/update.sh
+StateDirectory=sleepdefense-update
+StateDirectoryMode=0750
+ReadWritePaths=/opt/sleepdefense/game
+TimeoutStartSec=120
+MemoryMax=300M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true

@@ -1,0 +1,11 @@
+# Backs up the high scores every night. Goes to /etc/systemd/system/.
+[Unit]
+Description=Back up the Sleepdefense high scores every night
+
+[Timer]
+OnCalendar=*-*-* 04:30
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

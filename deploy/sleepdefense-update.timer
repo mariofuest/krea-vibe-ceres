@@ -1,0 +1,10 @@
+# Checks for new game files every 5 minutes. Goes to /etc/systemd/system/.
+[Unit]
+Description=Update the Sleepdefense game files every 5 minutes
+
+[Timer]
+OnCalendar=*:0/5
+RandomizedDelaySec=30
+
+[Install]
+WantedBy=timers.target
