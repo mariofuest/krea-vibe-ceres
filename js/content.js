@@ -207,30 +207,8 @@ SD.content = {
       call: 'Hier!',
     },
     stars: {
-      title: 'Ansteckendes Gähnen',
-      invites: ['Komm, leg dich kurz dazu. Siehst du den Wagen?', 'Heute soll es Sternschnuppen geben!', 'Psst! Gleich kommt die Raumstation vorbei.'],
-      how: 'Dreht sich jemand zu dir um, gähn ihn an: Tippe auf die Person (links, Mitte, rechts). Wer in den Himmel zeigt, guckt nicht zu dir! 4-mal gähnen.',
-      keys: 'Tasten: ←, ↑ und → oder 1, 2 und 3',
-      win: 'Alle gähnen. „Okay, Sterne gibt es morgen auch noch.“ Ab ins Bett!',
-      lose: ['Du hast ins Leere gegähnt. Jetzt wird dir das ganze Sternbild erklärt.', 'Falsch gegähnt. Alle sind plötzlich wieder hellwach.'],
-      timeLose: ['Niemand hat sich angesteckt. Ihr guckt weiter Sterne. Bis zum Morgengrauen.'],
-      ask: ['Hast du das gesehen?', 'Guck mal, da!', 'Ist das die ISS?'],
-      point: 'Da oben!',
-      yawn: 'Gääähn',
-    },
-    stars2: {
-      title: 'Deckenklau',
-      how: 'Es ist kalt, ihr teilt euch eine Decke. Wer zittert, zieht gleich: Zieh vorher auf dieser Seite zurück, aber nur einmal! Ziehen ohne Grund fällt auf.',
-      keys: 'Tasten: ← und →. Am Handy: linke oder rechte Hälfte.',
-      win: 'Die ganze Decke gehört dir. Du wickelst dich ein und schlurfst unauffällig davon.',
-      lose: ['Erwischt.'],
-      loseCaught: ['„Hey, zieh nicht so!“ Alle merken, dass du klaust. Zur Strafe: Decke abgeben und frieren.', 'Du ziehst ohne Grund. Jetzt gibt es eine Diskussion über Deckengerechtigkeit.'],
-      loseCold: ['Keine Decke mehr. Ihr kuschelt euch zum Aufwärmen zusammen. Eine Stunde lang.', 'Du frierst. Zum Aufwärmen gibt es Glühwein und noch mehr Sterne.'],
-      brr: 'Brrr!',
-      hey: 'Hey, zieh nicht so!',
-    },
-    stars3: {
       title: 'Sternbild oder nicht?',
+      invites: ['Komm, leg dich kurz dazu. Siehst du den Wagen?', 'Heute soll es Sternschnuppen geben!', 'Psst! Gleich kommt die Raumstation vorbei.'],
       how: 'Tippe nur, wenn da ein echtes Sternbild steht. Alles andere lässt du vorbeiziehen. 5 Sternbilder!',
       keys: 'Tippen: Leertaste',
       win: 'Du kennst dich aus. Niemand muss dir mehr etwas erklären. Gute Nacht!',
@@ -243,20 +221,18 @@ SD.content = {
         'Schwan', 'Leier', 'Adler', 'Delfin', 'Drache', 'Löwe', 'Jungfrau', 'Waage', 'Skorpion', 'Schütze',
         'Steinbock', 'Wassermann', 'Fische', 'Widder', 'Stier', 'Zwillinge', 'Krebs', 'Großer Hund', 'Kleiner Hund',
         'Walfisch', 'Einhorn', 'Giraffe', 'Phönix', 'Kreuz des Südens', 'Schlangenträger', 'Haar der Berenike',
-        'Luftpumpe', 'Chemischer Ofen', 'Pendeluhr', 'Mikroskop', 'Tafelberg', 'Chamäleon',
-        'Rabe', 'Becher', 'Luchs', 'Kranich', 'Paradiesvogel', 'Fliegender Fisch', 'Nördliche Krone', 'Bärenhüter',
-        'Teleskop', 'Winkelmaß', 'Kleiner Löwe', 'Eidechse',
+        'Luftpumpe', 'Chemischer Ofen', 'Rabe', 'Nördliche Krone', 'Bärenhüter',
       ],
-      // Made up, but they should sound believable: gods and heroes, animals, tools, twisted real names, single stars.
+      // Made up. Mostly believable, with a few jokes: gods and heroes, animals, tools, twisted real names, single stars.
       // Check that a new one isn't one of the 88, an old constellation (e.g. Rentier, Katze, Biene, Schildkröte)
       // or a well-known star pattern (e.g. Großer Wagen, Sommerdreieck, Teekanne).
       fake: [
-        'Zeus', 'Poseidon', 'Achilles', 'Odysseus', 'Athene', 'Ikarus', 'Prometheus', 'Minotaurus', 'Sphinx',
-        'Falke', 'Hirsch', 'Elefant', 'Tiger', 'Dachs', 'Storch', 'Pelikan', 'Seeadler', 'Schwertwal', 'Meerjungfrau',
-        'Kleiner Drache', 'Kleiner Schwan', 'Großer Adler', 'Großer Wolf', 'Kleiner Skorpion', 'Kreuz des Ostens',
-        'Östliche Krone', 'Haar der Kleopatra', 'Drachenträger', 'Löwenhüter', 'Fliegender Hirsch',
-        'Wasserpumpe', 'Chemischer Kolben', 'Taschenuhr', 'Thermometer', 'Barometer', 'Lupe', 'Globus', 'Zuckerhut',
-        'Polarstern', 'Sirius', 'Großer Kater', 'Haar in der Suppe',
+        'Zeus', 'Poseidon', 'Achilles', 'Odysseus', 'Ikarus', 'Minotaurus', 'Sphinx',
+        'Elefant', 'Tiger', 'Dachs', 'Pelikan', 'Schwertwal', 'Meerjungfrau',
+        'Kleiner Drache', 'Kleiner Schwan', 'Großer Adler', 'Kreuz des Ostens', 'Haar der Kleopatra',
+        'Drachenträger', 'Löwenhüter', 'Fliegender Hirsch', 'Polarstern', 'Sirius',
+        'Fahrradpumpe', 'Chemische Reinigung', 'Taschenuhr', 'Thermometer', 'Zuckerhut', 'Regenschirm',
+        'Großer Kater', 'Kleiner Hunger', 'Haar in der Suppe', 'Südlicher Döner', 'Nördliches Kissen',
       ],
     },
     clock: {
@@ -312,18 +288,6 @@ SD.content = {
       seen: 'Wo willst du denn hin?',
       heard: 'Was raschelt da?',
       timeLose: ['Zu gemütlich. Du schläfst hier ein, zwischen drei fremden Füßen.'],
-    },
-    cuddle2: {
-      title: 'Einschlafen vortäuschen',
-      invites: ['Kuschelpause! Komm her!', 'Bleib doch noch kurz!'],
-      how: 'Tu so, als ob du schläfst: Halten zum Einatmen, wenn der Kreis wächst. Loslassen zum Ausatmen.',
-      keys: 'Halten: Leertaste',
-      win: 'Alle schlafen. Du schleichst dich raus.',
-      lose: ['Du atmest komisch. „Alles okay? Komm, wir reden.“'],
-      inhale: 'Einatmen',
-      exhale: 'Ausatmen',
-      sleep: 'Schlafen?',
-      doubt: 'Verdacht',
     },
   },
 
@@ -401,18 +365,11 @@ SD.tuning = {
   drink2: { right: 3, wrong: 2, swaps: 4, swapTime: 0.5, chooseTime: 4 },
   talk2: { right: 5, wrong: 3, wordTime: 0.26, window: 0.9 },
   fryer2: { right: 7, wrong: 3, passFrom: 1.5, passTo: 0.95 },
-  // Gähnen: right = yawns needed. Someone turns round for lookFrom (at the start) to lookTo (at the end) seconds,
-  // with gapFrom to gapTo seconds in between. decoy = chance that someone points at the sky instead.
-  stars: { right: 4, wrong: 2, timeLimit: 24, lookFrom: 1.1, lookTo: 0.7, gapFrom: 0.5, gapTo: 1.2, decoy: 0.3 },
-  // Deckenklau: start and goal = your share of the blanket (0 = lost). Someone shivers for warn s, then pulls for pullFrom..pullTo s.
-  // From tug number bothFrom on, both sides may tug at once (chance both).
-  stars2: { start: 2, goal: 6, wrong: 2, warn: 0.45, pullFrom: 0.9, pullTo: 0.6, gapFrom: 0.4, gapTo: 0.9, both: 0.3, bothFrom: 3 },
   // Sternbild oder nicht: right = constellations to tap, wrong = mistakes (tapped a random word or missed a constellation).
   // Each word stays for wordFrom (at the start) to wordTo (at the end) seconds. real = chance of a constellation.
-  stars3: { right: 5, wrong: 3, wordFrom: 2.4, wordTo: 1.8, real: 0.5 },
+  stars: { right: 5, wrong: 4, wordFrom: 2.8, wordTo: 2.2, real: 0.5 },
   clock: { right: 3, wrong: 2, roundTime: 11 }, // Annikas Anklage: roundTime = seconds to read and pick a defence
   // Rausschleichen: distance to crawl, speed while holding, noise per second = noiseBase + noiseRamp * seconds held,
   // calm = how fast noise drops when you let go. Someone twitches every watchFrom to watchTo s, looks lookFrom to lookTo s after warn s.
   cuddle: { distance: 100, speed: 18, noiseBase: 0.25, noiseRamp: 0.6, calm: 0.55, watchFrom: 2, watchTo: 3.4, warn: 0.55, lookFrom: 0.8, lookTo: 1.3, grace: 0.15, pullBack: 20, wrong: 2, timeLimit: 25 },
-  cuddle2: { breath: 1.7, need: 6, doubt: 1.6, react: 0.35 },
 };

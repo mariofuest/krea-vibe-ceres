@@ -168,7 +168,7 @@ for (const id of Object.keys(SD.minigames)) {
   check(txt && txt.title && txt.how && txt.win && (txt.invites || SD.content.events[id.replace(/\d+$/, '')].invites), `${id}: has all texts`);
 }
 
-for (const w of SD.content.events.stars3.real) if (!SD.starShapes[w]) check(false, 'stars3: no shape in js/starshapes.js for: ' + w);
+for (const w of SD.content.events.stars.real) if (!SD.starShapes[w]) check(false, 'stars: no shape in js/starshapes.js for: ' + w);
 const bots = {
   cards: (g) => { if (g.card.bed && g.cardT > 0.4) g.press(null); },
   dance: (g) => { for (const n of g.notes) if (!n.done && g.t >= n.at + 0.05) g.press(null, null, n.lane); },
@@ -193,13 +193,10 @@ const bots = {
   drink2: (g) => { if (g.phase === 'choose' && g.phaseT > 0.6) g.press(null, g.slots[g.water]); },
   talk2: (g) => { if (g.pause && g.nodded === null && g.pauseT > 0.3) g.press(); },
   fryer2: (g) => { if (!g.answer && g.plateT > 0.45) g.press(g.want); },
-  stars: (g) => { const i = g.who.findIndex((p) => p.state === 'look' && g.t - p.at > 0.3); if (i >= 0) g.press(null, i); },
-  stars2: (g) => { for (const u of g.active) if (g.t - u.at > 0.3) g.press(u.side); },
-  stars3: (g) => { if (!g.answer && g.real && g.wordT > 0.9) g.press(); },
+  stars: (g) => { if (!g.answer && g.real && g.wordT > 0.9) g.press(); },
   clock: (g) => { if (!g.answer && g.roundT > 3) g.press(null, g.options.indexOf(g.best)); },
   // Crawls in short bursts, stops when someone twitches
   cuddle: (g) => { g.held = g.phase === 'calm' && (g.held ? g.holdT < 0.8 && g.noise < 0.75 : g.noise < 0.25); },
-  cuddle2: (g) => { g.held = g.t - g.phaseAt > 0.2 ? g.inhale : !g.inhale; },
 };
 check(Object.keys(bots).length === Object.keys(SD.minigames).length, `every minigame has a bot (${Object.keys(SD.minigames).length})`);
 for (const id of Object.keys(SD.minigames)) {

@@ -1,6 +1,6 @@
-// Real constellation shapes for the stars game "Sternbild oder nicht?" (stars3). North is up, as in the sky.
+// Real constellation shapes for the stars game "Sternbild oder nicht?" (stars). North is up, as in the sky.
 // s = stars [x, y, brightness] (x and y up to 100, a lower brightness number is a brighter star),
-// l = lines, as star numbers. Names match the "real" list in content.js.
+// l = lines, as star numbers. Every name in the "real" list in content.js needs a shape here. Some spare ones are unused.
 // Made from the d3-celestial data: https://github.com/ofrohn/d3-celestial
 // Copyright (c) 2015, Olaf Frohn. BSD 3-Clause licence, see assets/data/d3-celestial-LICENSE.txt
 globalThis.SD = globalThis.SD || {};

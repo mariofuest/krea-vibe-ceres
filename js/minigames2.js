@@ -273,85 +273,11 @@ globalThis.SD = globalThis.SD || {};
     }
   }
 
-  // ── Stars: contagious yawn. Three stargazers sit in a row (left, middle, right).
-  // Now and then one turns round to you: tap that one to yawn at them, and they get tired too.
-  // Someone pointing up at the sky isn't looking at you: don't tap them.
-  class Yawn extends Score {
-    constructor() {
-      super('stars');
-      // yawns = how often this person yawned; tired after 2 (then they stop turning round)
-      this.who = [0, 1, 2].map(() => ({ state: 'sky', at: 0, until: 0, yawns: 0, tired: false }));
-      this.next = 1.0; this.yawnAt = -9; this.oopsAt = -9;
-    }
-    press(side, choice) {
-      if (this.result || choice == null) return;
-      const p = this.who[choice];
-      if (p.state === 'look' && !p.tired) {
-        p.yawns++; p.tired = p.yawns >= 2; p.state = 'yawn'; p.at = this.t; p.until = this.t + 0.9;
-        this.yawnAt = this.t;
-        this.good();
-      } else { this.oopsAt = this.t; this.oopsWho = choice; this.bad(); }
-    }
-    tick() {
-      const cfg = this.cfg, k = Math.min(1, this.right / cfg.right);
-      for (const p of this.who) if (p.state !== 'sky' && this.t >= p.until) p.state = 'sky';
-      if (this.t < this.next || this.who.some((p) => p.state === 'look' || p.state === 'point')) return;
-      // Pick someone to turn round (or point at the sky). Tired ones still point sometimes.
-      const awake = [0, 1, 2].filter((i) => !this.who[i].tired);
-      const decoy = Math.random() < cfg.decoy || !awake.length;
-      const i = decoy ? Math.floor(Math.random() * 3) : awake[Math.floor(Math.random() * awake.length)];
-      const p = this.who[i];
-      const len = cfg.lookFrom + (cfg.lookTo - cfg.lookFrom) * k;
-      Object.assign(p, { state: decoy ? 'point' : 'look', at: this.t, until: this.t + len });
-      this.next = this.t + len + rnd(cfg.gapFrom, cfg.gapTo);
-    }
-  }
-
-  // ── Stars 2: blanket thief. It's cold on the balcony and you share a blanket with two others.
-  // When someone shivers, they're about to tug: pull back on that side (once!) before they do.
-  // Pulling when nobody tugs, or twice, looks suspicious. Later both sides tug at once.
-  class Blanket extends Base {
-    constructor() {
-      super('stars2');
-      this.share = this.cfg.start; this.wrong = 0; this.tugs = []; this.next = 1.1; this.n = 0; this.oopsAt = -9; this.lostAt = -9; this.gotAt = -9;
-    }
-    get active() { return this.tugs.filter((u) => !u.done); }
-    suspicious() { this.wrong++; this.oopsAt = this.t; this.mark(false); if (this.wrong >= this.cfg.wrong) this.lose(pick(this.text.loseCaught)); }
-    press(side) {
-      if (this.result || !side) return;
-      const u = this.active.find((x) => x.side === side);
-      if (!u) { this.suspicious(); return; }
-      u.done = 'pulled'; u.doneAt = this.t;
-      this.share++; this.gotAt = this.t; this.mark(true);
-      if (this.share >= this.cfg.goal) this.win();
-    }
-    tick() {
-      const cfg = this.cfg;
-      for (const u of this.active) {
-        if (this.t >= u.at + cfg.warn + u.pull) {
-          u.done = 'lost'; u.doneAt = this.t;
-          this.share--; this.lostAt = this.t; this.mark(false);
-          if (this.share <= 0) { this.lose(pick(this.text.loseCold)); return; }
-        }
-      }
-      if (this.active.length || this.t < this.next) return;
-      const k = Math.min(1, this.n / 8), pull = cfg.pullFrom + (cfg.pullTo - cfg.pullFrom) * k;
-      const both = this.n >= cfg.bothFrom && Math.random() < cfg.both;
-      const sides = both ? ['left', 'right'] : [Math.random() < 0.5 ? 'left' : 'right'];
-      for (const side of sides) this.tugs.push({ side, at: this.t, pull, done: null });
-      this.n++;
-      this.next = this.t + cfg.warn + pull + rnd(cfg.gapFrom, cfg.gapTo);
-      this.tugs = this.tugs.filter((u) => !u.done || this.t - u.doneAt < 1);
-    }
-    // For drawing: how far a tug has got (0 = shivering, 1 = blanket gone)
-    tugK(u) { return Math.max(0, Math.min(1, (this.t - u.at - this.cfg.warn) / u.pull)); }
-  }
-
-  // ── Stars 3: constellation or not? Words appear one by one. Tap only the real constellations.
+  // ── Stars: constellation or not? Words appear one by one. Tap only the real constellations.
   // Tapping another word or missing a constellation is a mistake. Never more than 2 of a kind in a row.
   class Constellation extends Score {
     constructor() {
-      super('stars3');
+      super('stars');
       this.decks = { real: shuffle(this.text.real), fake: shuffle(this.text.fake) };
       this.streak = 0;
       this.next();
@@ -466,25 +392,6 @@ globalThis.SD = globalThis.SD || {};
     }
   }
 
-  // ── Cuddle 2: pretend to fall asleep. Hold to breathe in, let go to breathe out ──
-  class Breathe extends Base {
-    constructor() { super('cuddle2'); this.sleep = 0; this.doubt = 0; this.phaseAt = 0; this.inhale = true; this.len = this.cfg.breath; }
-    get k() { return Math.min(1, (this.t - this.phaseAt) / this.len); } // progress in this breath
-    tick(dt) {
-      if (this.t - this.phaseAt >= this.len) {
-        this.inhale = !this.inhale;
-        this.phaseAt = this.t;
-        this.len = this.cfg.breath * rnd(0.8, 1.25);
-      }
-      const ok = this.held === this.inhale;
-      if (ok) this.sleep += dt / this.cfg.need;
-      else if (this.t - this.phaseAt > this.cfg.react) this.doubt += dt / this.cfg.doubt;
-      else this.doubt = Math.max(0, this.doubt - dt * 0.05);
-      if (this.sleep >= 1) { this.mark(true); this.win(); }
-      else if (this.doubt >= 1) { this.mark(false); this.lose(); }
-    }
-  }
-
   Object.assign(SD.minigames, {
     cards2: () => new MauMau(),
     dance: () => new Steps(),
@@ -493,12 +400,9 @@ globalThis.SD = globalThis.SD || {};
     drink2: () => new Cups(),
     talk2: () => new Nod(),
     fryer2: () => new Pass(),
-    stars: () => new Yawn(),
-    stars2: () => new Blanket(),
-    stars3: () => new Constellation(),
+    stars: () => new Constellation(),
     clock: () => new Defence(),
     cuddle: () => new Sneak(),
-    cuddle2: () => new Breathe(),
   });
 
   // Every kind of person and the minigames they can start (picked at random)
