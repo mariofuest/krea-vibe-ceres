@@ -173,8 +173,8 @@ const bots = {
   drink2: (g) => { if (g.phase === 'choose' && g.phaseT > 0.6) g.press(null, g.slots[g.water]); },
   talk2: (g) => { if (g.pause && g.nodded === null && g.pauseT > 0.3) g.press(); },
   fryer2: (g) => { if (!g.answer && g.plateT > 0.45) g.press(g.want); },
-  stars: (g) => { const s = g.star; if (s && g.t - s.from > 0.3) g.press(); },
-  stars2: (g) => { if (g.phase === 'input' && g.phaseT > 0.5) g.press(null, g.seq[g.at]); },
+  stars: (g) => { const i = g.who.findIndex((p) => p.state === 'look' && g.t - p.at > 0.3); if (i >= 0) g.press(null, i); },
+  stars2: (g) => { for (const u of g.active) if (g.t - u.at > 0.3) g.press(u.side); },
   clock: (g) => {
     for (let i = 0; i < 3; i++) if (g.look(i) === 'eyes') g.botSeen = i;
     if (g.phase === 'day' && g.phaseT > 0.8) { g.press(null, g.botSeen); g.botSeen = null; }

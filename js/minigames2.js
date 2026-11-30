@@ -273,70 +273,78 @@ globalThis.SD = globalThis.SD || {};
     }
   }
 
-  // ── Stars: tap only for shooting stars, not planes or satellites ──
-  class Stars extends Score {
+  // ── Stars: contagious yawn. Three stargazers sit in a row (left, middle, right).
+  // Now and then one turns round to you: tap that one to yawn at them, and they get tired too.
+  // Someone pointing up at the sky isn't looking at you: don't tap them.
+  class Yawn extends Score {
     constructor() {
       super('stars');
-      this.things = []; // { kind: 'star' | 'plane' | 'sat', from, dur, x, y, dx, dy, got }
-      this.next = 1.2;
+      // yawns = how often this person yawned; tired after 2 (then they stop turning round)
+      this.who = [0, 1, 2].map(() => ({ state: 'sky', at: 0, until: 0, yawns: 0, tired: false }));
+      this.next = 1.0; this.yawnAt = -9; this.oopsAt = -9;
     }
-    get star() { return this.things.find((s) => s.kind === 'star' && !s.got && this.t - s.from < s.dur); }
-    press() {
-      if (this.result) return;
-      const s = this.star;
-      if (s) { s.got = true; this.good(); } else this.bad();
+    press(side, choice) {
+      if (this.result || choice == null) return;
+      const p = this.who[choice];
+      if (p.state === 'look' && !p.tired) {
+        p.yawns++; p.tired = p.yawns >= 2; p.state = 'yawn'; p.at = this.t; p.until = this.t + 0.9;
+        this.yawnAt = this.t;
+        this.good();
+      } else { this.oopsAt = this.t; this.oopsWho = choice; this.bad(); }
     }
     tick() {
-      if (this.t >= this.next) {
-        const kind = Math.random() < 0.55 ? 'star' : Math.random() < 0.5 ? 'plane' : 'sat';
-        const dur = kind === 'star' ? this.cfg.starTime : rnd(2, 3.2);
-        const left = Math.random() < 0.5;
-        this.things.push({
-          kind, from: this.t, dur, got: false,
-          x: rnd(0.15, 0.85), y: rnd(0.12, 0.4), dx: (left ? -1 : 1) * (kind === 'star' ? 0.35 : 0.12), dy: kind === 'star' ? 0.16 : rnd(-0.03, 0.03),
-        });
-        this.next = this.t + (kind === 'star' ? rnd(1.5, 2.6) : rnd(0.7, 1.3));
-      }
-      this.things = this.things.filter((s) => this.t - s.from < s.dur + 0.5);
+      const cfg = this.cfg, k = Math.min(1, this.right / cfg.right);
+      for (const p of this.who) if (p.state !== 'sky' && this.t >= p.until) p.state = 'sky';
+      if (this.t < this.next || this.who.some((p) => p.state === 'look' || p.state === 'point')) return;
+      // Pick someone to turn round (or point at the sky). Tired ones still point sometimes.
+      const awake = [0, 1, 2].filter((i) => !this.who[i].tired);
+      const decoy = Math.random() < cfg.decoy || !awake.length;
+      const i = decoy ? Math.floor(Math.random() * 3) : awake[Math.floor(Math.random() * awake.length)];
+      const p = this.who[i];
+      const len = cfg.lookFrom + (cfg.lookTo - cfg.lookFrom) * k;
+      Object.assign(p, { state: decoy ? 'point' : 'look', at: this.t, until: this.t + len });
+      this.next = this.t + len + rnd(cfg.gapFrom, cfg.gapTo);
     }
   }
 
-  // ── Stars 2: remember the order in which the stars light up ──
-  class Simon extends Score {
-    constructor() { super('stars2'); this.len = this.cfg.start; this.newSeq(); }
-    newSeq() {
-      this.seq = [];
-      for (let i = 0; i < this.len; i++) {
-        let s; do s = Math.floor(Math.random() * 3); while (i > 0 && s === this.seq[i - 1] && Math.random() < 0.6);
-        this.seq.push(s);
+  // ── Stars 2: blanket thief. It's cold on the balcony and you share a blanket with two others.
+  // When someone shivers, they're about to tug: pull back on that side (once!) before they do.
+  // Pulling when nobody tugs, or twice, looks suspicious. Later both sides tug at once.
+  class Blanket extends Base {
+    constructor() {
+      super('stars2');
+      this.share = this.cfg.start; this.wrong = 0; this.tugs = []; this.next = 1.1; this.n = 0; this.oopsAt = -9; this.lostAt = -9; this.gotAt = -9;
+    }
+    get active() { return this.tugs.filter((u) => !u.done); }
+    suspicious() { this.wrong++; this.oopsAt = this.t; this.mark(false); if (this.wrong >= this.cfg.wrong) this.lose(pick(this.text.loseCaught)); }
+    press(side) {
+      if (this.result || !side) return;
+      const u = this.active.find((x) => x.side === side);
+      if (!u) { this.suspicious(); return; }
+      u.done = 'pulled'; u.doneAt = this.t;
+      this.share++; this.gotAt = this.t; this.mark(true);
+      if (this.share >= this.cfg.goal) this.win();
+    }
+    tick() {
+      const cfg = this.cfg;
+      for (const u of this.active) {
+        if (this.t >= u.at + cfg.warn + u.pull) {
+          u.done = 'lost'; u.doneAt = this.t;
+          this.share--; this.lostAt = this.t; this.mark(false);
+          if (this.share <= 0) { this.lose(pick(this.text.loseCold)); return; }
+        }
       }
-      this.replay();
+      if (this.active.length || this.t < this.next) return;
+      const k = Math.min(1, this.n / 8), pull = cfg.pullFrom + (cfg.pullTo - cfg.pullFrom) * k;
+      const both = this.n >= cfg.bothFrom && Math.random() < cfg.both;
+      const sides = both ? ['left', 'right'] : [Math.random() < 0.5 ? 'left' : 'right'];
+      for (const side of sides) this.tugs.push({ side, at: this.t, pull, done: null });
+      this.n++;
+      this.next = this.t + cfg.warn + pull + rnd(cfg.gapFrom, cfg.gapTo);
+      this.tugs = this.tugs.filter((u) => !u.done || this.t - u.doneAt < 1);
     }
-    replay() { this.phase = 'show'; this.phaseT = -0.5; this.at = 0; this.lit = null; }
-    press(side, choice) {
-      if (this.result || this.phase !== 'input' || choice == null) return;
-      this.lit = { star: choice, t: this.t };
-      this.phaseT = 0;
-      if (choice !== this.seq[this.at]) { this.bad(); if (!this.result) { this.phase = 'oops'; this.phaseT = 0; } return; }
-      this.at++;
-      this.sound = 'tick';
-      if (this.at >= this.seq.length) {
-        this.good();
-        if (!this.result) { this.len++; this.phase = 'next'; this.phaseT = 0; }
-      }
-    }
-    tick(dt) {
-      this.phaseT += dt;
-      const step = this.cfg.showTime;
-      if (this.phase === 'show') {
-        const i = Math.floor(this.phaseT / step);
-        this.lit = this.phaseT >= 0 && i < this.seq.length && this.phaseT % step < step * 0.7 ? { star: this.seq[i], t: this.t } : null;
-        if (i >= this.seq.length) { this.phase = 'input'; this.phaseT = 0; this.at = 0; }
-      } else if (this.phase === 'input') {
-        if (this.phaseT > this.cfg.inputTime) { this.bad(); if (!this.result) { this.phase = 'oops'; this.phaseT = 0; } }
-      } else if (this.phase === 'oops' && this.phaseT > 0.9) this.replay();
-      else if (this.phase === 'next' && this.phaseT > 0.7) this.newSeq();
-    }
+    // For drawing: how far a tug has got (0 = shivering, 1 = blanket gone)
+    tugK(u) { return Math.max(0, Math.min(1, (this.t - u.at - this.cfg.warn) / u.pull)); }
   }
 
   // ── Clock: night phase. Spot who opens their eyes ──
@@ -466,8 +474,8 @@ globalThis.SD = globalThis.SD || {};
     drink2: () => new Cups(),
     talk2: () => new Nod(),
     fryer2: () => new Pass(),
-    stars: () => new Stars(),
-    stars2: () => new Simon(),
+    stars: () => new Yawn(),
+    stars2: () => new Blanket(),
     clock: () => new Night(),
     clock2: () => new Vote(),
     cuddle: () => new Sneak(),

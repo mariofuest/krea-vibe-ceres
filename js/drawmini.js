@@ -234,41 +234,50 @@ globalThis.SD = globalThis.SD || {};
     },
     stars(g, W) {
       nightSky(W, g.t);
-      R(0, 420, W, 70, '#2a2148'); for (let x = 10; x < W; x += 26) R(x, 404, 5, 30, '#8a5a34'); R(0, 400, W, 6, '#8a5a34');
+      R(0, 420, W, 70, '#2a2148'); R(0, 400, W, 6, '#8a5a34');
+      for (let x = 10; x < W; x += 26) R(x, 404, 5, 30, '#8a5a34');
       scoreRow(g, W);
-      for (const s of g.things) {
-        const q = g.t - s.from;
-        if (q > s.dur) continue;
-        const x = (s.x + s.dx * q) * W, y = (s.y + s.dy * q) * 420;
-        if (s.kind === 'star') {
-          c.globalAlpha = s.got ? 0.4 : Math.min(1, (s.dur - q) * 4);
-          for (let k = 0; k < 8; k++) R(x - s.dx * W * k * 0.03 - 3, y - s.dy * 420 * k * 0.03 - 3, 8 - k * 0.7, 8 - k * 0.7, k < 2 ? CREAM : AMBER);
-          c.globalAlpha = 1;
-          if (s.got) { R(x - 10, y - 30, 8, 8, RED); R(x + 2, y - 30, 8, 8, RED); R(x - 10, y - 24, 20, 8, RED); R(x - 6, y - 16, 12, 6, RED); }
-        } else if (s.kind === 'plane') {
-          R(x - 3, y - 3, 6, 6, '#bbbbbb');
-          if (Math.floor(g.t * 3) % 2) { R(x - 12, y - 2, 4, 4, RED); R(x + 8, y - 2, 4, 4, GREEN); }
-        } else R(x - 2, y - 2, 5, 5, CREAM);
-      }
-      person(W * 0.3, 470, { ...CAST[2], rot: -Math.PI / 2, scale: 1.6 });
-      person(W * 0.66, 470, { ...PLAYER, rot: -Math.PI / 2, scale: 1.6 });
+      // Three stargazers on deckchairs, one per third of the screen
+      g.who.forEach((p, i) => {
+        const x = W * (i + 0.5) / 3, y = 380;
+        R(x - 50, y - 8, 100, 12, '#c2703d'); R(x - 46, y + 4, 8, 30, INK); R(x + 38, y + 4, 8, 30, INK);
+        const look = p.state === 'look', yawn = p.state === 'yawn', point = p.state === 'point';
+        person(x, y, { ...CAST[i], scale: 1.9, sit: true, back: !(look || yawn), sleepy: p.yawns > 0, pose: point ? 'up' : yawn ? 'up' : undefined, face: i === 2 ? -1 : 1 });
+        if (look) { D.speech(g.text.ask[i % g.text.ask.length], x, y - 170, 200); bar(x - 40, y - 140, 80, 6, 1 - (g.t - p.at) / (p.until - p.at), AMBER); }
+        if (point) text(g.text.point, x, y - 160, 26, '#8e9ad6', { bold: true, maxW: W / 3 - 20 });
+        if (yawn) text(g.text.yawn, x, y - 160, 30, AMBER, { bold: true, maxW: W / 3 - 20 });
+        if (p.tired && !yawn) text('z', x + 34, y - 130 - ((g.t * 14 + i * 9) % 20), 22, CREAM, { bold: true });
+        if (g.t - g.oopsAt < 0.6 && g.oopsWho === i) text('?!', x, y - 200, 36, RED, { bold: true });
+      });
+      // You yawn too
+      if (g.t - g.yawnAt < 0.8) text(g.text.yawn, W / 2, 140, 44, CREAM, { bold: true });
     },
     stars2(g, W) {
-      nightSky(W, g.t, 490);
-      scoreRow(g, W);
-      const pts = [[W * 0.2, 300], [W * 0.5, 200], [W * 0.8, 320]];
-      c.strokeStyle = '#4a528f'; c.lineWidth = 3;
-      c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke();
-      pts.forEach(([x, y], i) => {
-        const on = g.lit && g.lit.star === i && (g.phase === 'show' || g.t - g.lit.t < 0.25);
-        const s = on ? 34 : 16;
-        if (on) { c.globalAlpha = 0.3; R(x - 70, y - 70, 140, 140, AMBER); c.globalAlpha = 1; }
-        R(x - s / 2, y - s / 2, s, s, on ? AMBER : CREAM);
-        R(x - 4, y - s, 8, s * 2, on ? AMBER : CREAM); R(x - s, y - 4, s * 2, 8, on ? AMBER : CREAM);
-      });
-      text(g.text.names[g.right % g.text.names.length], W / 2, 400, 28, '#8e9ad6', { bold: true });
-      for (let i = 0; i < g.seq.length; i++) panel(W / 2 - g.seq.length * 18 + i * 36 + 4, 440, 20, 20, g.phase === 'input' && i < g.at ? GREEN : '#3a2f5c', INK, 3);
-      if (g.phase === 'input') bar(W / 2 - 100, 470, 200, 6, 1 - g.phaseT / g.cfg.inputTime, AMBER);
+      nightSky(W, g.t, 300);
+      R(0, 300, W, 190, '#2a2148'); R(0, 296, W, 6, '#8a5a34');
+      scoreRow({ right: g.share, wrong: g.wrong, cfg: { right: g.cfg.goal, wrong: g.cfg.wrong } }, W);
+      // Bench with three people, you in the middle
+      const cx = W / 2, gap = Math.min(190, W * 0.24), seat = 400;
+      R(cx - gap - 90, seat, gap * 2 + 180, 16, '#8a5a34'); R(cx - gap - 80, seat + 16, 10, 60, INK); R(cx + gap + 70, seat + 16, 10, 60, INK);
+      const shiver = (side) => g.active.some((u) => u.side === side && g.t - u.at < g.cfg.warn);
+      const ppl = [['left', cx - gap, CAST[0]], [null, cx, PLAYER], ['right', cx + gap, CAST[3]]];
+      for (const [side, x, look] of ppl) {
+        const jig = side && shiver(side) ? Math.sin(g.t * 50) * 3 : 0;
+        person(x + jig, seat, { ...look, scale: 1.9, sit: true, sleepy: !side });
+        if (side && shiver(side)) text(g.text.brr, x, seat - 170, 30, BLUE, { bold: true });
+      }
+      // The blanket: it slides towards whoever is winning. Your share decides its middle.
+      let pull = 0;
+      for (const u of g.active) pull += (u.side === 'left' ? -1 : 1) * g.tugK(u);
+      const mid = cx + (pull * 0.5) * gap * 0.6, w = gap * 1.3 + (g.share / g.cfg.goal) * gap * 0.9;
+      R(mid - w / 2 - 4, seat - 70, w + 8, 92, INK);
+      R(mid - w / 2, seat - 66, w, 84, '#d95d5d');
+      for (let k = 0; k < w; k += 28) R(mid - w / 2 + k, seat - 66, 10, 84, '#b84a4a');
+      R(mid - w / 2, seat - 40, w, 8, '#f3a712');
+      // Arrows show who tugs
+      for (const u of g.active) D.arrow(u.side === 'left' ? 46 : W - 46, 230, u.side, g.t - u.at < g.cfg.warn ? AMBER : RED);
+      if (g.t - g.oopsAt < 0.8) D.speech(g.text.hey, cx, seat - 190, 220);
+      if (g.t - g.gotAt < 0.4) text('+', cx, seat - 160, 40, GREEN, { bold: true });
     },
     clock(g, W) {
       const night = g.phase === 'night';

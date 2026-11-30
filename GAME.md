@@ -25,7 +25,7 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - drink: beer in the plant / drink2: shell game, find the water
 - talk: pick the reaction / talk2: nod in the pauses, don't interrupt
 - fryer: catch toothbrushes / fryer2: pass the plates
-- (only at forks and in the minigame mode:) stars: tap shooting stars, not planes / stars2: repeat the star order (memory)
+- (only at forks and in the minigame mode:) stars: Ansteckendes Gähnen (yawn at whoever turns round to you, not at those pointing at the sky) / stars2: Deckenklau (pull back the shared blanket on the side that shivers, once)
 - clock: night phase, spot who opens their eyes / clock2: tap when the clock hand points at you
 - cuddle: Rausschleichen (hold to crawl out of the heap quietly, freeze when someone looks) / cuddle2: fake sleeping, breathe with the circle
 
