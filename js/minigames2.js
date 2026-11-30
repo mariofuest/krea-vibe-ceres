@@ -347,6 +347,47 @@ globalThis.SD = globalThis.SD || {};
     tugK(u) { return Math.max(0, Math.min(1, (this.t - u.at - this.cfg.warn) / u.pull)); }
   }
 
+  // ── Stars 3: constellation or not? Words appear one by one. Tap only the real constellations.
+  // Tapping another word or missing a constellation is a mistake. Never more than 2 of a kind in a row.
+  class Constellation extends Score {
+    constructor() {
+      super('stars3');
+      this.decks = { real: shuffle(this.text.real), fake: shuffle(this.text.fake) };
+      this.streak = 0;
+      this.next();
+    }
+    next() {
+      let real = Math.random() < this.cfg.real;
+      if (this.streak >= 2 && real === this.real) real = !real;
+      this.streak = real === this.real ? this.streak + 1 : 1;
+      this.real = real;
+      const kind = real ? 'real' : 'fake';
+      if (!this.decks[kind].length) this.decks[kind] = shuffle(this.text[kind]);
+      this.word = this.decks[kind].pop();
+      // Stars above the word (0 to 1). Made the same way for both kinds, so they don't give it away.
+      this.dots = [0, 1, 2, 3, 4, 5].map((i) => ({ x: (i + rnd(0.2, 0.8)) / 6, y: Math.random() }));
+      this.limit = this.cfg.wordFrom + (this.cfg.wordTo - this.cfg.wordFrom) * Math.min(1, this.right / this.cfg.right);
+      this.wordT = 0; this.answer = null;
+    }
+    press() {
+      // Too early to have read the word: that tap was meant for the one before
+      if (this.result || this.answer || this.wordT < 0.2) return;
+      this.reply(true);
+    }
+    reply(tapped) {
+      const ok = tapped === this.real;
+      this.answer = { tapped, ok };
+      this.wordT = 0;
+      if (!ok) this.bad(); else if (tapped) this.good();
+    }
+    tick(dt) {
+      this.wordT += dt;
+      if (!this.answer) { if (this.wordT > this.limit) this.reply(false); return; }
+      // Mistakes stay a bit longer, so you can see what was right
+      if (this.wordT > (!this.answer.ok ? 1.1 : this.answer.tapped ? 0.7 : 0.3)) this.next();
+    }
+  }
+
   // ── Clock: night phase. Spot who opens their eyes ──
   class Night extends Score {
     constructor() { super('clock'); this.round(); }
@@ -476,6 +517,7 @@ globalThis.SD = globalThis.SD || {};
     fryer2: () => new Pass(),
     stars: () => new Yawn(),
     stars2: () => new Blanket(),
+    stars3: () => new Constellation(),
     clock: () => new Night(),
     clock2: () => new Vote(),
     cuddle: () => new Sneak(),

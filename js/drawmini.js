@@ -288,6 +288,29 @@ globalThis.SD = globalThis.SD || {};
       if (g.t - g.oopsAt < 0.8) D.speech(g.text.hey, cx, seat - 190, 220);
       if (g.t - g.gotAt < 0.4) text('+', cx, seat - 160, 40, GREEN, { bold: true });
     },
+    stars3(g, W) {
+      nightSky(W, g.t);
+      R(0, 420, W, 70, '#2a2148'); R(0, 400, W, 6, '#8a5a34');
+      for (let x = 10; x < W; x += 26) R(x, 404, 5, 30, '#8a5a34');
+      scoreRow(g, W);
+      const m = W / 2, a = g.answer, span = Math.min(420, W - 160);
+      const col = !a ? CREAM : a.ok ? GREEN : RED;
+      // The stars are only joined up once it's clear that the word is a constellation
+      const at = g.dots.map((p) => ({ x: m + (p.x - 0.5) * span, y: 142 + p.y * 52 }));
+      if (a && g.real) {
+        c.strokeStyle = col; c.lineWidth = 4; c.beginPath();
+        at.forEach((p, i) => { if (i) c.lineTo(p.x, p.y); else c.moveTo(p.x, p.y); });
+        c.stroke();
+      }
+      at.forEach((p) => { R(p.x - 8, p.y - 2, 16, 4, AMBER); R(p.x - 2, p.y - 8, 4, 16, AMBER); R(p.x - 4, p.y - 4, 8, 8, CREAM); });
+      panel(m - (span + 60) / 2, 216, span + 60, 74, INK, col, 4);
+      text(g.word, m, 254, 58, col, { bold: true, maxW: span + 30 });
+      if (!a) bar(m - 100, 310, 200, 8, 1 - g.wordT / g.limit, AMBER);
+      else if (a.tapped || !a.ok) text(g.real ? g.text.isReal : g.text.isFake, m, 318, 34, col, { bold: true });
+      // Two stargazers and you, seen from behind. You point when you tap.
+      [-130, 130].forEach((dx, i) => person(m + dx, 470, { ...CAST[i ? 3 : 2], scale: 1.8, back: true, face: i ? -1 : 1 }));
+      person(m, 470, { ...PLAYER, scale: 1.8, back: true, pose: a && a.tapped ? 'up' : undefined });
+    },
     clock(g, W) {
       const night = g.phase === 'night';
       R(0, 0, W, H, night ? '#1a1430' : '#5c4b63');
