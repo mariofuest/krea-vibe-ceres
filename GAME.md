@@ -15,7 +15,8 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - Getting caught starts one of that event's minigame versions (cuddle has 2, picked at random, the others have 1). Win: carry on, and that event is over for the night. Lose: an animation plays while the clock jumps ahead one hour, then you carry on from the same spot. No game over.
 - The clock runs while you move and during minigames. It stops while you read instructions.
 - Green puddles slow you down. The ending depends on your exit time.
-- Minigame mode ("Minispiele" on the title screen, or `?games` in the address): play any of the 9 minigames directly, or a random one.
+- Online, the title screen only has "Los geht's". The minigame mode and the "Alle Spiele" gallery link only exist on localhost, for developing (`DEV` in `js/game.js`).
+- Minigame mode (localhost only: "Minispiele" on the title screen, or `?games` in the address): play any of the 9 minigames directly, or a random one.
 - All text in the game is German ("du", gender-neutral). It's an inside joke for the academy; more jokes will be added.
 
 ## Minigames (id: name)

@@ -173,6 +173,9 @@ globalThis.SD = globalThis.SD || {};
 
   const getBest = () => { try { const b = parseFloat(localStorage.getItem('sd-best-v2')); return Number.isFinite(b) ? b : null; } catch { return null; } };
 
+  // Minigame mode and gallery link: only while developing on this computer
+  const DEV = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+
   function title() {
     setState('title');
     const best = getBest();
@@ -183,7 +186,8 @@ globalThis.SD = globalThis.SD || {};
       ['p', C.intro, 'small'],
       ['p', U.controls, 'small keys'],
       ['p', best !== null ? fill(U.best, { time: fmt(best) }) : '', 'best'],
-    ], [[U.start, start], [U.games, () => games()]]);
+    ], DEV ? [[U.start, start], [U.games, () => games()]] : [[U.start, start]]);
+    if (!DEV) return;
     // Link to the workshop gallery
     const link = document.createElement('a');
     link.href = 'https://mariofuest.github.io/krea-vibe/';
@@ -422,7 +426,7 @@ globalThis.SD = globalThis.SD || {};
   SD.game = { g, start, caught, miniDone, finish, step, draw, resize, games, playMini };
   title();
   resize();
-  if (new URLSearchParams(location.search).has('games')) games();
+  if (DEV && new URLSearchParams(location.search).has('games')) games();
   if (document.fonts) {
     document.fonts.load('20px "Jersey 20"', 'A\u0151').then(draw, () => {});
   }
