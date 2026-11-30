@@ -486,7 +486,7 @@ globalThis.SD = globalThis.SD || {};
     if (g.state === 'lapse') { lapse(g); return; }
     if (g.mini && g.state === 'mini') { minigame(g); hud(g); return; }
     if (g.state === 'end') { courtyard(g); return; }
-    SD.drawWorld(g);
+    SD.drawRun(g);
     if (g.state === 'exit') { c.globalAlpha = Math.min(1, g.stateT / 1.2); R(0, 0, view.W, H, '#141a45'); c.globalAlpha = 1; }
   }
 

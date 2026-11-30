@@ -2,10 +2,10 @@
 globalThis.SD = globalThis.SD || {};
 
 (() => {
-  const Wd = SD.world, T = SD.tuning, C = SD.content, U = C.ui, view = SD.render.view;
+  const Rn = SD.runner, T = SD.tuning, C = SD.content, U = C.ui, view = SD.render.view;
   const $ = (id) => document.getElementById(id);
   const app = $('app'), stage = $('stage'), canvas = $('game');
-  const overlay = $('overlay'), toast = $('toast'), stick = $('stick'), knob = $('knob');
+  const overlay = $('overlay'), toast = $('toast');
   const ctx = canvas.getContext('2d');
   const fmt = SD.render.clockText;
   // Fills in placeholders such as {time}
@@ -14,55 +14,40 @@ globalThis.SD = globalThis.SD || {};
   // state: title > run > intro > mini > (lapse if lost) > run > exit > end
   // The dev menu starts minigames directly (g.dev) and comes back afterwards.
   const fresh = () => ({
-    t: 0, minutes: T.startMinutes, paused: false, player: Wd.newPlayer(), people: Wd.newPeople(),
-    mini: null, lapse: null, npc: null, grace: 0, escaped: 0, won: 0, lost: 0, lostTo: new Set(),
-    roomT: 0, lastRoom: 5, dev: false, ghost: false,
+    t: 0, minutes: T.startMinutes, paused: false, player: Rn.newPlayer(), track: Rn.newTrack(),
+    mini: null, lapse: null, npc: null, grace: 0, won: 0, lost: 0, bumps: 0, lostTo: new Set(),
+    roomT: 0, turnedOnce: false, dev: false, ghost: false,
   });
   const g = { state: 'title', stateT: 0, ...fresh() };
 
   // ── Input ────────────────────────────────────────────────────
-  const keys = new Set(); // held keys while walking
   const miniHeld = new Set();
-  let pad = null; // joystick: { id, x0, y0, x, y }
-  const PAD_R = 64; // how far (in CSS pixels) you drag for full speed
-  // Joystick zones, as a share of PAD_R: a small dead zone, then sneak, walk, run
-  const ZONE = { dead: 0.15, sneak: 0.45, run: 0.9 };
-  const padMode = (k) => k < ZONE.dead ? 'still' : k < ZONE.sneak ? 'sneak' : k < ZONE.run ? 'walk' : 'run';
+  let swipe = null; // finger on the screen while running: { id, x0, y0, done }
+  const SWIPE = 28; // how far (in CSS pixels) a finger moves for a swipe
 
   function releaseAll() {
-    keys.clear();
     miniHeld.clear();
-    pad = null;
-    stick.hidden = true;
+    swipe = null;
   }
 
-  const DIRS = {
-    ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0],
-    ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1],
+  // Running: left/right = change lane or take a turn, up = jump, down = slide
+  const MOVES = {
+    ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
+    ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', ArrowDown: 'slide', KeyS: 'slide',
   };
   const SIDES = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
   const CHOICES = { ArrowLeft: 0, KeyA: 0, Digit1: 0, Numpad1: 0, ArrowUp: 1, ArrowDown: 1, KeyW: 1, KeyS: 1, Digit2: 1, Numpad2: 1, ArrowRight: 2, KeyD: 2, Digit3: 2, Numpad3: 2 };
 
-  function input() {
-    if (pad) {
-      const dx = (pad.x - pad.x0) / PAD_R, dy = (pad.y - pad.y0) / PAD_R, len = Math.hypot(dx, dy);
-      if (len < ZONE.dead) return { x: 0, y: 0, mode: 'walk' };
-      return { x: dx / len, y: dy / len, mode: padMode(len) };
-    }
-    let x = 0, y = 0;
-    for (const code of keys) if (DIRS[code]) { x += DIRS[code][0]; y += DIRS[code][1]; }
-    const len = Math.hypot(x, y);
-    if (len > 0) { x /= len; y /= len; }
-    const run = keys.has('ShiftLeft') || keys.has('ShiftRight');
-    const sneak = keys.has('Space') || keys.has('KeyC') || keys.has('ControlLeft');
-    return { x, y, mode: sneak ? 'sneak' : run ? 'run' : 'walk' };
+  function move(what) {
+    if (g.state !== 'run' || g.paused) return;
+    Rn.press(g.player, g.track, what);
   }
 
   addEventListener('keydown', (e) => {
     if (e.metaKey || e.altKey) return;
     const onButton = e.target instanceof HTMLButtonElement && (e.code === 'Space' || e.code === 'Enter');
     if (onButton) return; // let the focused button handle it
-    if (DIRS[e.code] || e.code === 'Space') e.preventDefault();
+    if (MOVES[e.code]) e.preventDefault();
     if (e.repeat) return;
     SD.audio.unlock();
     if (e.code === 'KeyP' || e.code === 'Escape') { setPaused(!g.paused); return; }
@@ -78,11 +63,11 @@ globalThis.SD = globalThis.SD || {};
       if (side || choice !== undefined || e.code === 'Space' || e.code === 'Enter') g.mini.press(side, choice ?? null);
       return;
     }
-    keys.add(e.code);
+    if (MOVES[e.code]) move(MOVES[e.code]);
   });
-  addEventListener('keyup', (e) => { miniHeld.delete(e.code); keys.delete(e.code); });
+  addEventListener('keyup', (e) => { miniHeld.delete(e.code); });
 
-  // Joystick: put a finger down anywhere and drag. In minigames the whole screen is the button.
+  // Swipe anywhere while running. In minigames the whole screen is the button.
   app.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'mouse') document.body.classList.add('touch');
     SD.audio.unlock();
@@ -90,14 +75,8 @@ globalThis.SD = globalThis.SD || {};
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (g.state === 'run') {
       e.preventDefault();
-      pad = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
+      swipe = { id: e.pointerId, x0: e.clientX, y0: e.clientY, done: false };
       try { app.setPointerCapture(e.pointerId); } catch { /* not supported */ }
-      const box = app.getBoundingClientRect();
-      stick.style.left = e.clientX - box.left + 'px';
-      stick.style.top = e.clientY - box.top + 'px';
-      knob.style.transform = 'translate(-50%, -50%)';
-      stick.dataset.mode = 'still';
-      stick.hidden = false;
       return;
     }
     if (g.state !== 'mini') return;
@@ -108,27 +87,17 @@ globalThis.SD = globalThis.SD || {};
     g.mini.press(k < 0.5 ? 'left' : 'right', Math.max(0, Math.min(2, Math.floor(k * 3))));
   });
   app.addEventListener('pointermove', (e) => {
-    if (!pad || e.pointerId !== pad.id) return;
-    pad.x = e.clientX; pad.y = e.clientY;
-    let dx = pad.x - pad.x0, dy = pad.y - pad.y0;
-    let len = Math.hypot(dx, dy);
-    // Dragged far past the ring: the ring follows your finger, so you never run out of room
-    if (len > PAD_R * 1.2) {
-      const pull = len - PAD_R * 1.2;
-      pad.x0 += (dx / len) * pull; pad.y0 += (dy / len) * pull;
-      const box = app.getBoundingClientRect();
-      stick.style.left = pad.x0 - box.left + 'px';
-      stick.style.top = pad.y0 - box.top + 'px';
-      dx = pad.x - pad.x0; dy = pad.y - pad.y0; len = Math.hypot(dx, dy);
-    }
-    if (len > PAD_R) { dx *= PAD_R / len; dy *= PAD_R / len; }
-    knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-    stick.dataset.mode = padMode(len / PAD_R);
+    if (!swipe || e.pointerId !== swipe.id || swipe.done) return;
+    const dx = e.clientX - swipe.x0, dy = e.clientY - swipe.y0;
+    if (Math.hypot(dx, dy) < SWIPE) return;
+    swipe.done = true;
+    move(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'jump' : 'slide'));
   });
   for (const type of ['pointerup', 'pointercancel']) {
     addEventListener(type, (e) => {
       miniHeld.delete('p' + e.pointerId);
-      if (pad && e.pointerId === pad.id) { pad = null; stick.hidden = true; }
+      // A short tap without swiping jumps
+      if (swipe && e.pointerId === swipe.id) { if (!swipe.done && type === 'pointerup') move('jump'); swipe = null; }
     });
   }
   addEventListener('contextmenu', (e) => { if (e.target.closest('#app')) e.preventDefault(); });
@@ -189,7 +158,7 @@ globalThis.SD = globalThis.SD || {};
     releaseAll();
   }
 
-  const getBest = () => { try { const b = parseFloat(localStorage.getItem('sd-best-v3')); return Number.isFinite(b) ? b : null; } catch { return null; } };
+  const getBest = () => { try { const b = parseFloat(localStorage.getItem('sd-best-v4')); return Number.isFinite(b) ? b : null; } catch { return null; } };
 
   function title() {
     setState('title');
@@ -219,6 +188,7 @@ globalThis.SD = globalThis.SD || {};
     hideOverlay();
     setState('run');
     g.roomT = 0;
+    if (getBest() === null) showToast(U.firstHint);
   }
 
   // Dev mode: every minigame as a button
@@ -260,7 +230,7 @@ globalThis.SD = globalThis.SD || {};
   }
 
   function afterMini() {
-    Object.assign(g.player, { vx: 0, vy: 0 });
+    g.player.v = T.runner.speedAfterMini;
     g.grace = T.graceSeconds;
     setState('run');
   }
@@ -317,14 +287,14 @@ globalThis.SD = globalThis.SD || {};
     const best = getBest();
     const counts = !g.ghost;
     const isBest = counts && (best === null || g.minutes < best);
-    if (isBest) { try { localStorage.setItem('sd-best-v3', String(g.minutes)); } catch { /* storage unavailable */ } }
+    if (isBest) { try { localStorage.setItem('sd-best-v4', String(g.minutes)); } catch { /* storage unavailable */ } }
     const ending = endingFor(g.minutes);
     showOverlay('end', [
       ['p', U.exitAt, 'small'],
       ['h1', fmt(g.minutes), 'time'],
       ['h2', ending.title],
       ['p', ending.text],
-      ['p', fill(U.stats, { dodged: g.escaped, won: g.won, lost: g.lost }), 'small'],
+      ['p', fill(U.stats, { dodged: g.track.things.filter((o) => o.state === 'passed').length, won: g.won, lost: g.lost, bumps: g.bumps }), 'small'],
       ['p', isBest ? U.newBest : best !== null ? fill(U.best, { time: fmt(best) }) : '', 'best'],
     ], [[U.again, () => start()], [U.share, (b) => share(b, ending)]]);
   }
@@ -358,31 +328,32 @@ globalThis.SD = globalThis.SD || {};
   $('mute').textContent = SD.audio.muted ? U.soundOff : U.soundOn;
   $('pause').textContent = U.pause;
   $('taphere').textContent = U.tapHere;
-  $('stickhint').textContent = U.stickHint;
-  $('mute').addEventListener('click', (e) => { toggleMute(); e.currentTarget.blur(); });
+    $('mute').addEventListener('click', (e) => { toggleMute(); e.currentTarget.blur(); });
   $('pause').addEventListener('click', (e) => { setPaused(!g.paused); e.currentTarget.blur(); });
 
   // ── Loop ─────────────────────────────────────────────────────
-  function stepPeople(dt, safe) {
-    for (const n of g.people) if (Wd.stepPerson(n, { player: g.player, safe }, dt) === 'escaped') g.escaped++;
-  }
-
   function step(dt) {
     g.stateT += dt;
     g.t += dt;
-    if (g.state === 'title') { stepPeople(dt, true); return; }
+    if (g.state === 'title') return;
     if (g.state === 'run') {
       g.minutes += dt * T.minutesPerSecond;
       g.grace = Math.max(0, g.grace - dt);
-      const p = g.player;
-      Wd.stepPlayer(p, input(), dt);
-      if (p.inRoom !== null && p.inRoom !== g.lastRoom) { g.lastRoom = p.inRoom; g.roomT = 0; }
       g.roomT += dt;
-      const safe = g.grace > 0 || g.ghost;
-      stepPeople(dt, safe);
-      if (Wd.atBed(p)) { setState('exit'); SD.audio.play('win'); return; }
-      const n = Wd.caughtBy(p, g.people, safe);
-      if (n) caught(n);
+      const R = T.runner;
+      for (const ev of Rn.step(g.player, g.track, dt, g.grace > 0 || g.ghost)) {
+        if (ev.room !== undefined) g.roomT = 0;
+        if (ev.turned) { g.turnedOnce = true; SD.audio.play('good'); }
+        if (ev.bump) {
+          const extra = ev.bump === 'wall' ? R.wallMinutes : R.stumbleMinutes;
+          g.minutes += extra;
+          g.bumps++;
+          SD.audio.play('bad');
+          showToast(fill(C.runner.bump[ev.bump], { min: extra }));
+        }
+        if (ev.hit) { caught(ev.hit); return; }
+        if (ev.bed) { setState('exit'); SD.audio.play('win'); return; }
+      }
     } else if (g.state === 'mini') {
       g.minutes += dt * T.minutesPerSecond;
       const m = g.mini;
@@ -399,9 +370,9 @@ globalThis.SD = globalThis.SD || {};
     requestAnimationFrame(loop);
     acc += Math.min(0.1, (now - last) / 1000);
     last = now;
-    while (acc >= Wd.STEP) {
-      acc -= Wd.STEP;
-      if (!g.paused) step(Wd.STEP);
+    while (acc >= Rn.STEP) {
+      acc -= Rn.STEP;
+      if (!g.paused) step(Rn.STEP);
     }
     draw();
   }

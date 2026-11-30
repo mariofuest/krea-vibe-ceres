@@ -8,13 +8,23 @@ globalThis.SD = globalThis.SD || {};
 
 SD.content = {
   title: 'Sleepdefense',
-  tagline: 'Es ist 22:00 Uhr. Dein Bett steht im Schlafsaal, ganz oben links. Schaff es dorthin!',
-  intro: 'Alle wollen dich wach halten. Wer dich berührt, startet ein Minispiel. Gewinnst du, kommst du schnell davon. Verlierst du, bleibst du eine Stunde hängen. Schleichen ist leise, Rennen ist laut.',
+  tagline: 'Es ist 22:00 Uhr. Dein Bett steht ganz hinten im Schlafsaal. Renn durch das ganze Hostel dorthin!',
+  intro: 'Alle wollen dich wach halten. Rennst du in jemanden hinein, startet ein Minispiel. Gewinnst du, kommst du schnell davon. Verlierst du, bleibst du eine Stunde hängen. Spring über Taschen, rutsch unter Girlanden durch und bieg rechtzeitig ab!',
 
   // Room signs. Rooms 0 to 2 are the top row (left to right), 3 to 5 the bottom row.
   rooms: ['Schlafsaal', 'Balkon', 'Lounge', 'Küche', 'Tanzfläche', 'Aufenthaltsraum'],
   bedSign: 'Dein Bett',
-  modes: { still: 'Stehen', sneak: 'Schleichen', walk: 'Gehen', run: 'Rennen', tired: 'Puste!' },
+
+  // Texts while running. {min} = minutes lost
+  runner: {
+    turnLeft: '← Gleich links abbiegen!',
+    turnRight: 'Gleich rechts abbiegen! →',
+    bump: {
+      wall: 'Autsch, gegen die Wand! +{min} Min',
+      low: 'Drübergestolpert! +{min} Min',
+      high: 'Voll reingelaufen! +{min} Min',
+    },
+  },
 
   events: {
     cards: {
@@ -257,9 +267,9 @@ SD.content = {
 
   // Buttons and other interface text
   ui: {
-    controls: 'Laufen: Pfeiltasten oder WASD. Shift = rennen, Leertaste = schleichen.',
-    touchControls: 'Zieh den Finger irgendwo über den Bildschirm. Wenig ziehen = schleichen, weit ziehen = rennen.',
-    stickHint: 'Hier ziehen zum Laufen',
+    controls: 'Pfeiltasten oder WASD: links/rechts = Spur wechseln und abbiegen, hoch oder Leertaste = springen, runter = rutschen.',
+    touchControls: 'Wischen: links/rechts = Spur wechseln und abbiegen, hoch = springen, runter = rutschen. Tippen = springen.',
+    firstHint: 'Links/rechts: Spur wechseln. Hoch: springen. Runter: rutschen.',
     start: "Los geht's",
     best: 'Deine Bestzeit: {time} Uhr',
     newBest: 'Neue Bestzeit!',
@@ -267,11 +277,11 @@ SD.content = {
     lapse: '+1 Stunde',
     keepGoing: 'Schon {time} Uhr. Jetzt aber weiter!',
     exitAt: 'Im Bett um',
-    stats: 'Entkommen: {dodged}, gewonnen: {won}, verloren: {lost}',
+    stats: 'Ausgewichen: {dodged}, gewonnen: {won}, verloren: {lost}, gestolpert: {bumps}',
     dev: 'Dev-Modus',
     devTitle: 'Dev-Modus',
     devText: 'Starte ein Minispiel direkt. Gewinnen oder verlieren bringt dich hierher zurück.',
-    devWalk: 'Ohne Leute laufen',
+    devWalk: 'Ohne Minispiele rennen',
     devBack: 'Zurück',
     devWon: 'Gewonnen: {name}',
     devLost: 'Verloren: {name}',
@@ -294,25 +304,17 @@ SD.content = {
 SD.tuning = {
   startMinutes: 22 * 60,
   graceSeconds: 2,     // after a minigame nobody can catch you for this long
-  // Speeds in units per second (a room is 640 wide). hear = how far away people hear you.
-  // Running is faster than everyone, but only for a moment (runTime seconds), then you need a break.
-  player: {
-    sneak: 80, walk: 165, run: 245, accel: 12, assist: 16, runTime: 2.2, restTime: 5, tiredUntil: 0.45,
-    hear: { still: 0, sneak: 38, walk: 112, run: 245 }, sneakSight: 0.65, touchX: 22, touchY: 16,
-  },
-  // People. walk/chase = speeds, sight = how far they see in front of them,
-  // cone = half the angle they see (radians), ears = multiplies hearing,
-  // react = pause before chasing, chaseTime = how long they chase, cool = break afterwards
-  npc: {
-    cards: { walk: 62, chase: 172, chaseTime: 3.4, sight: 200, cone: 0.8, ears: 1, react: 0.4, cool: 1.8 },
-    clock: { walk: 78, chase: 180, chaseTime: 3.8, sight: 190, cone: 0.85, ears: 1.1, react: 0.35, cool: 1.8 },
-    dance: { walk: 130, chase: 190, chaseTime: 2.4, sight: 160, cone: 1.2, ears: 0.9, react: 0.3, cool: 1.5 },
-    drink: { walk: 68, chase: 165, chaseTime: 3, sight: 210, cone: 0.95, ears: 1.2, react: 0.4, cool: 1.8 },
-    fryer: { walk: 92, chase: 195, chaseTime: 2.4, sight: 190, cone: 0.85, ears: 1, react: 0.35, cool: 1.5 },
-    ai: { walk: 78, chase: 170, chaseTime: 5, sight: 220, cone: 0.7, ears: 1.1, react: 0.4, cool: 2.2 },
-    talk: { walk: 62, chase: 175, chaseTime: 5, sight: 230, cone: 0.95, ears: 1.2, react: 0.4, cool: 2.2 },
-    stars: { walk: 48, chase: 150, chaseTime: 2.8, sight: 150, cone: 0.75, ears: 1.4, react: 0.45, cool: 1.6 },
-    cuddle: { walk: 52, chase: 150, chaseTime: 3.4, sight: 180, cone: 1, ears: 1.6, react: 0.4, cool: 1.8 },
+  // The run. Speeds in metres per second, lengths in metres.
+  runner: {
+    roomLength: 190,       // each of the 6 rooms; a turn in the middle and one at the door
+    speedFrom: 11, speedTo: 16, accel: 6, speedAfterMini: 5,
+    gapFrom: 13, gapTo: 20, gapShrink: 0.8, // distance between rows of things, a bit less in every room
+    clearBefore: 16, clearAfter: 10,        // nothing stands this close to a turn
+    stepChance: 0.1, stepMore: 0.03, stepFrom: 16, stepSpeed: 3.5, // some people step into your lane when you come close (a bit more often in every room)
+    laneSpeed: 8, hitWidth: 0.55,
+    jumpSpeed: 6.5, gravity: 20, lowHeight: 0.45, slideTime: 0.75,
+    turnWindow: 15, turnMemory: 1.3, wallAt: 1.8, wallStun: 0.9, stumbleTime: 0.7,
+    wallMinutes: 10, stumbleMinutes: 5, // extra minutes for running into a wall or tripping
   },
 
   minutesPerSecond: 1.9, // how fast the in-game clock runs
