@@ -45,29 +45,36 @@ SD.content = {
         'Erst Riemann, und was kommt dann?',
         'Hast du mal über Timelines nachgedacht?',
       ],
-      how: 'Halten: mehr Sorgen. Loslassen: weniger Sorgen. Bleib leicht besorgt, bis das Gespräch vorbei ist.',
-      keys: 'Halten: Leertaste',
+      how: 'Bleib leicht besorgt! Jede Antwort macht dich ruhiger oder besorgter. Bleib 5-mal im grünen Bereich. 2-mal raus = verloren.',
+      keys: 'Tasten: ←, ↑ und → oder 1, 2 und 3',
       win: '„Spannend. Da schlaf ich mal drüber.“',
       lowLose: [
         'Zu entspannt. Jetzt wird das Whiteboard geholt.',
         'Zu entspannt. Ihr lest jetzt den Lean-Beweis. Zeile 1 von 17 Millionen.',
       ],
       highLose: ['Viel zu besorgt. An Schlaf ist nicht zu denken.', 'Erst Riemann, dann wir alle? Jetzt bist du hellwach.'],
-      timeLose: ['Du hast eine Rückfrage gestellt.', 'Du hast gefragt, was eine Nullstelle ist.'],
-      quotes: [
-        'Und wenn es schiefgeht?',
-        'Kennst du das mit den Büroklammern?',
-        'Okay, aber was ist überhaupt Intelligenz?',
-        'Meine Timelines sind gerade kürzer geworden.',
+      tooSlow: 'Zu lange gegrübelt!',
+      // say = what the other person says. Your answers: calm2 = much calmer, calm1 = a bit calmer,
+      // worry1 = a bit more worried, worry2 = much more worried. There are no neutral answers!
+      // The "2" ones always push you out of the green zone. Keep every answer under about 48 characters.
+      rounds: [
+        { say: 'Wie hoch ist eigentlich dein p(doom)?', calm2: 'Null! Alles wird super!', calm1: 'Eher niedrig. Aber nicht null.', worry1: 'Schon etwas höher als letztes Jahr.', worry2: '99 Prozent! Mein Testament ist fertig.' },
+        { say: 'Kennst du das mit den Büroklammern?', calm2: 'Juhu, endlich genug Büroklammern!', calm1: 'Klingt eher unwahrscheinlich.', worry1: 'Das gibt mir schon zu denken.', worry2: 'Wir werden ALLE zu Büroklammern!' },
+        { say: 'Meine Timelines sind gerade kürzer geworden.', calm2: 'Ach, KI geht bestimmt wieder weg.', calm1: 'Vielleicht dauert es doch noch etwas.', worry1: 'Hm, meine auch ein bisschen.', worry2: 'Meine enden morgen beim Frühstück!' },
         // Riemann proof made with AI help, announced on 20 November 2026,
         // with a Lean file of about 17 million lines
-        'Riemann! Nach 167 Jahren!',
-        'Hast du die 17 Millionen Zeilen Lean gelesen?',
-        'Lean sagt, es stimmt. Aber wer versteht es?',
-        'Alle nichttrivialen Nullstellen! Alle!',
-        'Ist morgen P vs. NP dran?',
-        'Welches Erdős-Problem fällt heute?',
+        { say: 'Riemann! Nach 167 Jahren!', calm2: 'Riemann? Nie gehört. Gibt es noch Chips?', calm1: 'Ist doch schön für die Mathematik.', worry1: 'Das geht gerade schon etwas schnell.', worry2: 'Erst Riemann, dann wir alle!' },
+        { say: 'Hast du die 17 Millionen Zeilen Lean gelesen?', calm2: 'Wozu? Computer machen nie Fehler!', calm1: 'Lean hat sie ja immerhin geprüft.', worry1: 'Nein. Etwas mulmig ist mir dabei schon.', worry2: 'In Zeile 9 Millionen steht unser Ende!' },
+        { say: 'Lean sagt, es stimmt. Aber wer versteht es?', calm2: 'Egal! Verstehen wird total überschätzt!', calm1: 'Das lernen wir bestimmt noch.', worry1: 'Schon komisch, wenn es niemand versteht.', worry2: 'Niemand! Die Maschinen haben gewonnen!' },
+        { say: 'Ist morgen P vs. NP dran?', calm2: 'Super, dann muss ich nie wieder denken!', calm1: 'So schnell geht das wohl nicht.', worry1: 'Möglich. Etwas unheimlich wäre das schon.', worry2: 'Dann sind alle Passwörter weg! Hilfe!' },
+        { say: 'Welches Erdős-Problem fällt heute?', calm2: 'Alle! Und danach gibt es Eis!', calm1: 'Hoffentlich nur ein kleines.', worry1: 'Langsam werden es mir etwas viele.', worry2: 'Das letzte. Und danach fallen wir!' },
+        { say: 'Und wenn es schiefgeht?', calm2: 'Was soll denn bitte schiefgehen?', calm1: 'Zum Glück passen viele Leute auf.', worry1: 'Wir sollten schon vorsichtiger sein.', worry2: 'Dann ab in den Bunker! Sofort! Alle!' },
+        { say: 'Was ist, wenn die KI uns anlügt?', calm2: 'Meine lügt nie. Das hat sie mir gesagt!', calm1: 'Vieles davon merkt man in Tests.', worry1: 'Das sollte man besser genau prüfen.', worry2: 'Vielleicht bist DU ja die KI!' },
+        { say: 'Kann man KI nicht einfach ausschalten?', calm2: 'Klar! Stecker raus, Problem gelöst!', calm1: 'Im Moment klappt das ja meistens.', worry1: 'Das könnte mal schwieriger werden.', worry2: 'Zu spät! Ihr gehört schon der Stecker!' },
+        { say: 'Nimmt uns KI die Jobs weg?', calm2: 'Toll, für immer Urlaub!', calm1: 'Es entstehen ja auch neue Jobs.', worry1: 'Ein paar Sorgen mache ich mir schon.', worry2: 'Alle! Sogar den Job als Mensch!' },
       ],
+      // Shown after your answer
+      effects: { calm2: 'Viel zu entspannt!', calm1: 'Etwas ruhiger', worry1: 'Etwas besorgter', worry2: 'Panik!' },
       // Floating speech bubbles, shown in turn. Keep them short.
       bubbles: ['AGI?', 'Riemann!', 'p(doom)', 'Lean?', 'Skynet', 'P = NP?', 'Q.E.D.'],
       zones: { low: 'Zu ruhig', good: 'Leicht besorgt', high: 'Panik' },
@@ -160,17 +167,6 @@ SD.content = {
       ],
       lineTime: 2,
     },
-    ai2: {
-      title: 'Der perfekte Ausstieg',
-      how: 'Wähle den Satz, der das Gespräch beendet. Bloß keine Rückfrage! 3 richtige.',
-      keys: 'Tasten: ←, ↑ und → oder 1, 2 und 3',
-      win: 'Gesprächsende. Du bist frei.',
-      lose: ['Du hast eine Rückfrage gestellt. Jetzt wird es grundsätzlich.', 'Ihr seid jetzt bei der Frage, was Bewusstsein ist.'],
-      // Sentences that end the talk
-      exits: ['Spannend! Da schlaf ich mal drüber.', 'Stimmt. Gute Nacht!', 'Lass uns das morgen klären.', 'Ich muss leider dringend ins Bett.', 'Puh. Zu groß für heute Nacht.'],
-      // Sentences that make it longer
-      traps: ['Was meinst du genau mit AGI?', 'Und was ist mit Riemann?', 'Erklär mal von vorne.', 'Aber was ist Intelligenz überhaupt?', 'Wie hoch ist denn dein p(doom)?', 'Hast du dazu ein Paper?', 'Und was ist mit P vs. NP?'],
-    },
     drink2: {
       title: 'Wasser statt Bier',
       how: 'Unter einem Becher ist Wasser. Merk ihn dir, beobachte das Mischen und tippe auf den richtigen. 3-mal!',
@@ -209,7 +205,7 @@ SD.content = {
     stars: {
       title: 'Sternbild oder nicht?',
       invites: ['Komm, leg dich kurz dazu. Siehst du den Wagen?', 'Heute soll es Sternschnuppen geben!', 'Psst! Gleich kommt die Raumstation vorbei.'],
-      how: 'Tippe nur, wenn da ein echtes Sternbild steht. Alles andere lässt du vorbeiziehen. 5 Sternbilder!',
+      how: 'Tippe nur, wenn da ein echtes Sternbild steht. Alles andere lässt du vorbeiziehen. 3 Sternbilder, höchstens 1 Fehler!',
       keys: 'Tippen: Leertaste',
       win: 'Du kennst dich aus. Niemand muss dir mehr etwas erklären. Gute Nacht!',
       lose: ['„Ich erklär dir mal alle 88 Sternbilder.“ Es sind wirklich 88.', 'Falsch! Jetzt kommt die Sternkarte raus. Und der grüne Laserpointer.'],
@@ -275,19 +271,31 @@ SD.content = {
       ],
     },
     cuddle: {
-      title: 'Rausschleichen',
+      title: 'Durch den Kuschelhaufen',
       invites: ['Kuschelpause! Komm her!', 'Nur fünf Minuten kuscheln!', 'Hier ist noch Platz!'],
-      how: 'Halten = leise wegkrabbeln. Nicht zu lange am Stück, sonst wird es laut. Zuckt jemand, sofort loslassen: Wer guckt, darf nichts merken!',
-      keys: 'Halten: Leertaste',
-      win: 'Unbemerkt vom Kuschelhaufen gerollt. Niemand vermisst dich. Fast schade.',
-      lose: ['Festgekuschelt. Für eine Stunde.'],
-      loseSeen: ['Erwischt! „Du wolltest doch nicht etwa gehen?“ Jetzt liegst du in der Mitte.', 'Alle haben es gesehen. Zur Strafe: Gruppenkuscheln.'],
-      loseNoise: ['Zu laut gekrabbelt. Jetzt sind alle wach und wollen reden.', 'Das Rascheln hat alle geweckt. Kuscheln 2.0 beginnt.'],
-      noise: 'Lautstärke',
+      how: 'Du kriechst von selbst. Tippe links oder rechts und kriech durch die Lücken. Bei 3 Berührungen wirst du festgekuschelt!',
+      keys: 'Tasten: ← und →. Am Handy: linke oder rechte Hälfte.',
+      win: 'Unbemerkt durch den ganzen Kuschelhaufen gekrochen. Niemand vermisst dich. Fast schade.',
+      lose: ['Festgekuschelt. Für eine Stunde.', 'Jetzt sind alle wach, und du liegst in der Mitte. Gruppenkuscheln!'],
       goal: 'Freiheit',
-      seen: 'Wo willst du denn hin?',
-      heard: 'Was raschelt da?',
-      timeLose: ['Zu gemütlich. Du schläfst hier ein, zwischen drei fremden Füßen.'],
+      // What people say when you touch them
+      wake: ['Bleib doch noch!', 'Hiergeblieben!', 'Mmh, kuscheln ...', 'Wo willst du hin?'],
+    },
+    cuddle2: {
+      title: 'Kissentausch',
+      how: 'Links: zieh dich raus. Rechts: schieb das Kissen rein. Halte beides im Gleichgewicht! Bei offenen Augen: nichts tippen!',
+      keys: 'Tasten: ← und →. Am Handy: linke oder rechte Hälfte.',
+      win: 'Perfekt getauscht! Das Kissen wird jetzt liebevoll gekuschelt. Es kuschelt sogar besser als du.',
+      lose: ['Aufgewacht! Jetzt wirst du noch fester umarmt.'],
+      loseSeen: ['Erwischt! „Wolltest du mich etwa durch ein Kissen ersetzen?“ Jetzt wird geredet. Und gekuschelt.'],
+      loseEmpty: ['Da war plötzlich nichts mehr zum Kuscheln. Jetzt wirst du mit Armen und Beinen festgehalten.'],
+      loseTight: ['Zu eng! Alle sind wach. Jetzt wird zu dritt gekuschelt: du, das Kissen und ein sehr fester Arm.'],
+      timeLose: ['Zu gemütlich. Du schläfst selbst ein. Das Kissen auch.'],
+      you: 'Du raus',
+      pillow: 'Kissen rein',
+      empty: 'Zu leer',
+      tight: 'Zu eng',
+      still: 'Stillhalten!',
     },
   },
 
@@ -349,7 +357,9 @@ SD.tuning = {
   // notes = arrows (plus extra ones that come in pairs), gap = seconds between them (gets shorter),
   // chords = chance of two at once from note chordsFrom on, window = seconds you can be early or late
   dance: { notes: 22, goal: 16, wrong: 5, gapFrom: 0.75, gapTo: 0.5, chords: 0.35, chordsFrom: 6, window: 0.2 },
-  ai: { low: 37, high: 63, hold: 6, timeLimit: 14, rise: 34, fall: 30 },
+  // KI: low and high = the green zone. An answer moves you by small (plus or minus jitter) or by big.
+  // Keep small + jitter at most half the zone (so there's always a good answer) and big larger than the zone.
+  ai: { right: 5, wrong: 2, low: 33, high: 67, small: 14, jitter: 3, big: 36, roundTime: 11 },
   drink: { pourTime: 3.6, warn: 0.6, grace: 0.18, timeLimit: 18 },
   talk: { right: 3, wrong: 3, lineTime: 4, pause: 0.6 },
   // Goes from the "From" to the "To" speeds over the first "ramp" seconds.
@@ -361,15 +371,17 @@ SD.tuning = {
   // seg = seconds between turns (From at the start, To at the end), jump2 = chance of a 2-lane turn,
   // gap = how far apart (in seconds of the line's route) the people walk
   dance2: { duration: 16, wrong: 3, grip: 0.6, segFrom: 1.1, segTo: 0.75, jump2: 0.25, gap: 0.45 },
-  ai2: { right: 3, wrong: 2, roundTime: 5 },
   drink2: { right: 3, wrong: 2, swaps: 4, swapTime: 0.5, chooseTime: 4 },
   talk2: { right: 5, wrong: 3, wordTime: 0.26, window: 0.9 },
   fryer2: { right: 7, wrong: 3, passFrom: 1.5, passTo: 0.95 },
   // Sternbild oder nicht: right = constellations to tap, wrong = mistakes (tapped a random word or missed a constellation).
   // Each word stays for wordFrom (at the start) to wordTo (at the end) seconds. real = chance of a constellation.
-  stars: { right: 5, wrong: 4, wordFrom: 2.8, wordTo: 2.2, real: 0.5 },
+  stars: { right: 3, wrong: 2, wordFrom: 2.8, wordTo: 2.2, real: 0.5 },
   clock: { right: 3, wrong: 2, roundTime: 11 }, // Annikas Anklage: roundTime = seconds to read and pick a defence
-  // Rausschleichen: distance to crawl, speed while holding, noise per second = noiseBase + noiseRamp * seconds held,
-  // calm = how fast noise drops when you let go. Someone twitches every watchFrom to watchTo s, looks lookFrom to lookTo s after warn s.
-  cuddle: { distance: 100, speed: 18, noiseBase: 0.25, noiseRamp: 0.6, calm: 0.55, watchFrom: 2, watchTo: 3.4, warn: 0.55, lookFrom: 0.8, lookTo: 1.3, grace: 0.15, pullBack: 20, wrong: 2, timeLimit: 25 },
+  // Kuschelhaufen: rows of sleepers, a new one every rowGap seconds. x goes from 0 (left) to 1 (right), a tap moves you by step.
+  // The gap gets smaller (gapFrom to gapTo) and moves by up to sway. body = half your width, pullBack = seconds you're pulled back.
+  cuddle: { right: 8, wrong: 3, rowGap: 1.7, step: 0.125, gapFrom: 0.37, gapTo: 0.31, sway: 0.08, body: 0.05, pullBack: 1.1 },
+  // Kissentausch: you and the pillow both have to get from 0 to 100. A tap moves one by tapFrom to tapTo.
+  // limit = how far apart they may be. Every calmFrom to calmTo s the person stirs (warn s), then looks for lookFrom to lookTo s.
+  cuddle2: { wrong: 3, tapFrom: 3, tapTo: 15, limit: 18, calmFrom: 1.5, calmTo: 2.8, warn: 0.6, lookFrom: 0.8, lookTo: 1.4, grace: 0.2, setback: 15, timeLimit: 28 },
 };

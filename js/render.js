@@ -200,24 +200,6 @@ globalThis.SD = globalThis.SD || {};
       else { const k = g.card.text.length % 2; R(W / 2 - 10, y + 36, 20, 64, k ? RED : INK); R(W / 2 - 32, y + 58, 64, 20, k ? RED : INK); }
       wrapped(g.card.text, W / 2, y + 185, 28, bed ? CREAM : INK, 180, true);
     },
-    ai(g, W) {
-      R(0, 0, W, H, '#2f4c54'); R(0, 340, W, 200, '#263d44');
-      bar(W / 2 - 120, 100, 240, 14, g.good / g.cfg.hold, GREEN);
-      person(W * 0.2, 340, { ...CAST[3], scale: 2.4, pose: 'reach' });
-      person(W * 0.82, 340, { ...PLAYER, scale: 2.4, face: -1 });
-      if (g.value > g.cfg.high) text('!!', W * 0.82, 168, 40, RED, { bold: true });
-      if (g.value < g.cfg.low) text('zzz', W * 0.82, 168, 34, BLUE, { bold: true });
-      panel(W * 0.5 - 125, 150, 250, 100, CREAM, INK, 5);
-      wrapped(g.quote, W * 0.5, 200, 25, INK, 235, true);
-      const x = 70, w = W - 140, y = 400, at = (v) => x + (w * v) / 100;
-      panel(x, y, w, 34, RED, INK, 5);
-      R(x, y, at(g.cfg.low) - x, 34, BLUE);
-      R(at(g.cfg.low), y, at(g.cfg.high) - at(g.cfg.low), 34, GREEN);
-      text(g.text.zones.low, (x + at(g.cfg.low)) / 2, y + 17, 19, INK, { maxW: at(g.cfg.low) - x - 10 });
-      text(g.text.zones.good, at((g.cfg.low + g.cfg.high) / 2), y + 17, 21, INK, { bold: true, maxW: at(g.cfg.high) - at(g.cfg.low) - 10 });
-      text(g.text.zones.high, (at(g.cfg.high) + x + w) / 2, y + 17, 19, INK);
-      R(at(g.value) - 7, y - 18, 14, 70, INK); R(at(g.value) - 3, y - 14, 6, 62, CREAM);
-    },
     drink(g, W) {
       R(0, 0, W, H, '#8a5f3f'); R(0, 324, W, 96, '#6b4733'); R(0, 420, W, 120, '#7a4f45'); R(0, 420, W, 5, INK);
       const hx = W * 0.2, looking = g.phase === 'look', pouring = g.pouring && !looking;

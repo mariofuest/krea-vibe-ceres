@@ -151,27 +151,51 @@ globalThis.SD = globalThis.SD || {};
     }
   }
 
-  // ── AI 2: pick the sentence that ends the conversation ──
-  class ExitLine extends Score {
-    constructor() { super('ai2'); this.next(); }
+  // ── AI: stay slightly worried. Each answer makes you calmer or more worried, none is neutral.
+  // A small step in the right direction keeps you in the green zone. Big steps always push you out.
+  // There's always a good answer: cfg.small + cfg.jitter is at most half of the zone.
+  class Worry extends Score {
+    constructor() {
+      super('ai');
+      this.value = rnd(40, 60);
+      this.shown = this.value; // the needle, slides after the value
+      this.deck = shuffle(this.text.rounds);
+      this.next();
+    }
+    inZone(v) { return v >= this.cfg.low && v <= this.cfg.high; }
     next() {
-      this.quote = pick(SD.content.events.ai.quotes);
-      const traps = shuffle(this.text.traps).slice(0, 2);
-      this.exit = pick(this.text.exits);
-      this.options = shuffle([this.exit, ...traps]);
+      if (!this.deck.length) this.deck = shuffle(this.text.rounds);
+      const r = this.deck.pop(), cfg = this.cfg;
+      // Out of the zone last time: you get another chance from near the middle
+      if (!this.inZone(this.value)) this.value = rnd(40, 60);
+      this.quote = r.say;
+      const small = () => cfg.small + rnd(-cfg.jitter, cfg.jitter);
+      const size = { calm2: -cfg.big, calm1: -small(), worry1: small(), worry2: cfg.big };
+      this.options = shuffle(['calm1', 'worry1', Math.random() < 0.5 ? 'calm2' : 'worry2'])
+        .map((kind) => ({ kind, text: r[kind], shift: size[kind] }));
       this.roundT = 0; this.answer = null;
     }
-    press(side, choice) { if (!this.result && !this.answer && choice != null) this.reply(choice); }
+    press(side, choice) {
+      // Too early to have read anything: that tap was meant for the round before
+      if (this.result || this.answer || choice == null || this.roundT < 0.3) return;
+      this.reply(choice);
+    }
     reply(choice) {
-      const ok = choice != null && this.options[choice] === this.exit;
-      this.answer = { choice, ok };
+      const opt = choice == null ? null : this.options[choice];
+      // No answer: you brood, and that makes you panic
+      this.value = Math.max(2, Math.min(98, this.value + (opt ? opt.shift : this.cfg.big)));
+      const ok = this.inZone(this.value);
+      this.answer = { choice, ok, note: opt ? this.text.effects[opt.kind] : this.text.tooSlow };
       this.roundT = 0;
-      if (ok) this.good(); else this.bad();
+      if (ok) { this.good(); return; }
+      this.loseText = pick(this.value < this.cfg.low ? this.text.lowLose : this.text.highLose);
+      this.bad();
     }
     tick(dt) {
       this.roundT += dt;
+      this.shown += (this.value - this.shown) * Math.min(1, dt * 7);
       if (!this.answer) { if (this.roundT > this.cfg.roundTime) this.reply(null); return; }
-      if (this.roundT > 0.8) this.next();
+      if (this.roundT > 1.4) this.next();
     }
   }
 
@@ -353,42 +377,99 @@ globalThis.SD = globalThis.SD || {};
     }
   }
 
-  // ── Cuddle: sneak out of the cuddle heap. Hold to crawl towards the edge.
-  // Crawling makes noise, more the longer you crawl without a break: let go to calm down.
-  // Sometimes someone twitches and then opens their eyes: don't move while they look.
-  class Sneak extends Base {
+  // ── Cuddle: crawl through the cuddle heap. You crawl by yourself, tap left/right to steer.
+  // Every row has one gap between arms and legs that move in their sleep. If you touch
+  // someone, they wake up and pull you back, and you have to get past that row again.
+  class Heap extends Score {
     constructor() {
       super('cuddle');
-      this.pos = 0; this.noise = 0; this.holdT = 0; this.wrong = 0;
-      this.phase = 'calm'; this.phaseAt = 0; this.nextWatch = rnd(1.6, 2.6); this.who = 0;
-      this.strikeAt = -9; this.strikeKind = null;
-    }
-    strike(kind) {
       const cfg = this.cfg;
-      this.wrong++; this.mark(false); this.strikeAt = this.t; this.strikeKind = kind;
-      this.pos = Math.max(0, this.pos - cfg.pullBack);
-      this.noise = 0; this.holdT = 0;
-      this.phase = 'calm'; this.nextWatch = this.t + rnd(cfg.watchFrom, cfg.watchTo);
-      if (this.wrong >= cfg.wrong) this.lose(pick(kind === 'seen' ? this.text.loseSeen : this.text.loseNoise));
+      this.x = 0.5; this.lane = 0.5; this.pos = 0; this.pull = 0; this.woken = null; this.wokeAt = -9;
+      this.rows = [];
+      let base = 0.5;
+      for (let i = 0; i < cfg.right; i++) {
+        // The next gap is always somewhere else, but not too far away
+        let b;
+        do b = rnd(0.24, 0.76); while (Math.abs(b - base) < 0.18 || Math.abs(b - base) > 0.42);
+        base = b;
+        this.rows.push({
+          at: 2 + i * cfg.rowGap, base, i, done: false,
+          gap: cfg.gapFrom + (cfg.gapTo - cfg.gapFrom) * (i / Math.max(1, cfg.right - 1)),
+          sway: cfg.sway * rnd(0.5, 1), speed: rnd(1.6, 2.6), phase: rnd(0, 6),
+        });
+      }
+      this.goal = this.rows[this.rows.length - 1].at + 0.9;
+    }
+    // Middle of a row's gap at time t
+    gapAt(row, t) { return row.base + row.sway * Math.sin(t * row.speed + row.phase); }
+    press(side) {
+      if (this.result || !side || this.pull > 0) return;
+      this.lane = Math.max(this.cfg.body, Math.min(1 - this.cfg.body, this.lane + (side === 'left' ? -1 : 1) * this.cfg.step));
     }
     tick(dt) {
       const cfg = this.cfg;
-      // Who's watching
-      if (this.phase === 'calm' && this.t >= this.nextWatch) { this.phase = 'warn'; this.phaseAt = this.t; this.who = Math.floor(Math.random() * 4); }
-      else if (this.phase === 'warn' && this.t - this.phaseAt >= cfg.warn) { this.phase = 'watch'; this.phaseAt = this.t; this.watchLen = rnd(cfg.lookFrom, cfg.lookTo); }
-      else if (this.phase === 'watch' && this.t - this.phaseAt >= this.watchLen) { this.phase = 'calm'; this.nextWatch = this.t + rnd(cfg.watchFrom, cfg.watchTo); }
-      // Crawling
-      if (this.held) {
-        this.holdT += dt;
-        this.pos += cfg.speed * dt;
-        this.noise += dt * (cfg.noiseBase + cfg.noiseRamp * this.holdT);
-      } else {
-        this.holdT = 0;
-        this.noise = Math.max(0, this.noise - cfg.calm * dt);
+      this.x += Math.sign(this.lane - this.x) * Math.min(Math.abs(this.lane - this.x), 1.6 * dt);
+      if (this.pull > 0) { // being pulled back, twice as fast as you crawl
+        const d = Math.min(this.pull, 2 * dt);
+        this.pull -= d; this.pos = Math.max(0, this.pos - d);
+        return;
       }
-      if (this.pos >= cfg.distance) { this.mark(true); this.win(); return; }
-      if (this.noise >= 1) { this.strike('noise'); return; }
-      if (this.phase === 'watch' && this.held && this.t - this.phaseAt > cfg.grace) this.strike('seen');
+      this.pos += dt;
+      for (const row of this.rows) {
+        if (row.done || Math.abs(row.at - this.pos) > 0.12) continue;
+        if (Math.abs(this.x - this.gapAt(row, this.t)) > row.gap / 2 - cfg.body) {
+          this.woken = { row, side: this.x < this.gapAt(row, this.t) ? 'left' : 'right', say: pick(this.text.wake) };
+          this.wokeAt = this.t;
+          this.pull = cfg.pullBack;
+          this.bad();
+          return;
+        }
+        if (this.pos - row.at > 0.1) { row.done = true; this.right++; this.mark(true); }
+      }
+      if (this.pos >= this.goal) this.win();
+    }
+  }
+
+  // ── Cuddle 2: pillow swap. Someone hugs you in their sleep. Left: pull yourself out a bit.
+  // Right: push the pillow in a bit. Keep the two close together, or the hug gets too empty or too tight.
+  // When the person stirs, get ready to stop: don't tap while their eyes are open.
+  class Swap extends Base {
+    constructor() {
+      super('cuddle2');
+      this.out = 0; this.pillow = 0; this.wrong = 0; this.oopsAt = -9; this.oopsKind = null;
+      this.phase = 'calm'; this.phaseAt = 0; this.len = rnd(this.cfg.calmFrom, this.cfg.calmTo);
+    }
+    // -1 = too empty, 0 = balanced, 1 = too tight
+    get balance() { return (this.pillow - this.out) / this.cfg.limit; }
+    go(phase, len) { this.phase = phase; this.phaseAt = this.t; this.len = len; }
+    strike(kind) {
+      const cfg = this.cfg;
+      this.wrong++; this.mark(false); this.oopsAt = this.t; this.oopsKind = kind;
+      this.out = this.pillow = Math.max(0, Math.min(this.out, this.pillow) - cfg.setback);
+      if (this.wrong >= cfg.wrong) this.lose(pick({ seen: this.text.loseSeen, empty: this.text.loseEmpty, tight: this.text.loseTight }[kind]));
+      else this.go('calm', rnd(cfg.calmFrom, cfg.calmTo));
+    }
+    press(side) {
+      // A short break after a mistake, so quick taps don't cause the next one
+      if (this.result || !side || this.t - this.oopsAt < 0.6) return;
+      const cfg = this.cfg;
+      if (this.phase === 'look') {
+        if (this.t - this.phaseAt > cfg.grace) this.strike('seen');
+        return;
+      }
+      const key = side === 'left' ? 'out' : 'pillow';
+      this[key] = Math.min(100, this[key] + rnd(cfg.tapFrom, cfg.tapTo));
+      this.sound = 'tick';
+      if (this.balance < -1) this.strike('empty');
+      else if (this.balance > 1) this.strike('tight');
+      else if (this.out >= 100 && this.pillow >= 100) { this.mark(true); this.win(); }
+    }
+    tick() {
+      const cfg = this.cfg;
+      if (this.t - this.phaseAt < this.len) return;
+      if (this.phase === 'calm') { this.go('warn', cfg.warn); this.sound = 'warn'; }
+      else if (this.phase === 'warn') this.go('look', rnd(cfg.lookFrom, cfg.lookTo));
+      else this.go('calm', rnd(cfg.calmFrom, cfg.calmTo));
     }
   }
 
@@ -396,13 +477,14 @@ globalThis.SD = globalThis.SD || {};
     cards2: () => new MauMau(),
     dance: () => new Steps(),
     dance2: () => new Fussbus(),
-    ai2: () => new ExitLine(),
+    ai: () => new Worry(),
     drink2: () => new Cups(),
     talk2: () => new Nod(),
     fryer2: () => new Pass(),
     stars: () => new Constellation(),
     clock: () => new Defence(),
-    cuddle: () => new Sneak(),
+    cuddle: () => new Heap(),
+    cuddle2: () => new Swap(),
   });
 
   // Every kind of person and the minigames they can start (picked at random)

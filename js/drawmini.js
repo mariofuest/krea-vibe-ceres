@@ -149,18 +149,37 @@ globalThis.SD = globalThis.SD || {};
       if (slip) text(g.text.slip, me.x, me.y - 140, 40, RED, { bold: true });
       else if (stretch > 0.3) text('!', me.x + 50, me.y - 110, 44, RED, { bold: true });
     },
-    ai2(g, W) {
-      R(0, 0, W, H, '#2f4c54'); R(0, 280, W, 260, '#263d44');
+    ai(g, W) {
+      R(0, 0, W, H, '#2f4c54'); R(0, 236, W, 304, '#263d44'); R(0, 236, W, 4, INK);
       scoreRow(g, W);
-      person(W * 0.12, 270, { ...CAST[3], scale: 2, pose: 'reach' });
-      panel(W * 0.24, 130, W * 0.72, 90, CREAM, INK, 5);
-      wrapped(g.quote, W * 0.24 + W * 0.36, 175, 26, INK, W * 0.7 - 24, true);
-      if (!g.answer) bar(W * 0.24, 236, W * 0.72, 8, 1 - g.roundT / g.cfg.roundTime, AMBER);
+      const a = g.answer, cfg = g.cfg, m = W / 2, bx = W * 0.23, bw = W * 0.54;
+      person(W * 0.12, 236, { ...CAST[3], scale: 1.6, pose: a ? undefined : 'reach' });
+      person(W * 0.88, 236, { ...PLAYER, scale: 1.6, face: -1, pose: g.shown > cfg.high ? 'up' : undefined });
+      if (g.shown > cfg.high) text('!!', W * 0.8, 150, 36, RED, { bold: true });
+      if (g.shown < cfg.low) text('zzz', W * 0.8, 150, 30, BLUE, { bold: true });
+      panel(bx, 128, bw, 66, CREAM, INK, 5);
+      wrapped(g.quote, m, 161, 25, INK, bw - 20, true);
+      if (a) text(a.note, m, 217, 26, a.ok ? GREEN : RED, { bold: true, maxW: bw });
+      else bar(bx, 212, bw, 8, 1 - g.roundT / cfg.roundTime, AMBER);
+      // How worried you are
+      const x = 60, w = W - 120, y = 260, at = (v) => x + (w * v) / 100;
+      panel(x, y, w, 28, RED, INK, 4);
+      R(x, y, at(cfg.low) - x, 28, BLUE);
+      R(at(cfg.low), y, at(cfg.high) - at(cfg.low), 28, GREEN);
+      text(g.text.zones.low, (x + at(cfg.low)) / 2, y + 14, 18, INK, { maxW: at(cfg.low) - x - 10 });
+      text(g.text.zones.good, at((cfg.low + cfg.high) / 2), y + 14, 20, INK, { bold: true, maxW: at(cfg.high) - at(cfg.low) - 10 });
+      text(g.text.zones.high, (at(cfg.high) + x + w) / 2, y + 14, 18, INK, { maxW: at(cfg.low) - x - 10 });
+      R(at(g.shown) - 7, y - 11, 14, 50, INK); R(at(g.shown) - 3, y - 7, 6, 42, CREAM);
       g.options.forEach((opt, i) => {
-        const w = W / 3 - 20, x = (W / 3) * i + 10, a = g.answer;
-        const col = a ? (opt === g.exit ? GREEN : a.choice === i ? RED : '#6f9aa3') : '#8cc0c8';
-        panel(x, 290, w, 170, col, INK, 5);
-        wrapped(opt, x + w / 2, 375, 25, INK, w - 20, true);
+        const ow = W / 3 - 20, ox = (W / 3) * i + 10;
+        // After your answer, every box shows what it does: ← calmer, → more worried, two arrows = a lot
+        const col = !a ? '#8cc0c8' : a.choice === i ? (a.ok ? GREEN : RED) : '#6f9aa3';
+        panel(ox, 316, ow, 160, col, INK, 5);
+        wrapped(opt.text, ox + ow / 2, 388, 25, INK, ow - 16, true);
+        if (a) {
+          const n = opt.kind.endsWith('2') ? 2 : 1, calm = opt.shift < 0;
+          for (let k = 0; k < n; k++) stepArrow(ox + ow / 2 + (k - (n - 1) / 2) * 40, 452, calm ? 0 : 3, calm ? BLUE : AMBER, 0.5);
+        }
       });
     },
     drink2(g, W) {
@@ -282,34 +301,91 @@ globalThis.SD = globalThis.SD || {};
       });
     },
     cuddle(g, W) {
+      // Seen from above: you crawl up, the rows of sleepers come down
       R(0, 0, W, H, '#3a3f63');
-      const edge = 450, top = 140, x0 = 40, x1 = W - 160;
-      // The mattress heap and the floor you want to reach
-      panel(x0, top, x1 - x0, edge - top, '#f7a1c4', INK, 6);
-      R(x0, edge - 16, x1 - x0, 16, '#e77aa8');
-      for (let k = 0; k < 4; k++) R(x0 + 30 + k * (x1 - x0 - 120) / 3, top + 14, 60, 26, CREAM);
-      R(x1 + 6, edge - 10, W - x1 - 6, 10, '#2a2e57');
-      text(g.text.goal, (x1 + W) / 2, edge - 40, 22, CREAM, { bold: true, maxW: W - x1 - 20 });
-      // Noise meter
-      text(g.text.noise, 30, 92, 20, CREAM, { align: 'left' });
-      bar(30, 106, Math.min(260, W * 0.35), 12, g.noise, g.noise > 0.7 ? RED : g.noise > 0.4 ? AMBER : GREEN);
-      pips(g.wrong, g.cfg.wrong, W - 30 - g.cfg.wrong * 32 + 14, 106, RED);
-      // Sleepers. The one who twitches (warn) and then looks (watch)
-      const spots = [[0.16, 0.42, 0], [0.42, 0.3, 1], [0.3, 0.75, 2], [0.62, 0.62, 3]];
-      spots.forEach(([fx, fy, k]) => {
-        const x = x0 + (x1 - x0) * fx, y = top + (edge - top) * fy;
-        const me = g.who === k, warn = me && g.phase === 'warn', look = me && g.phase === 'watch';
-        const jig = warn ? Math.sin(g.t * 40) * 3 : 0;
-        person(x + jig, y + 50, { ...CAST[k], rot: k % 2 ? Math.PI / 2 : -Math.PI / 2, scale: 1.4, sleepy: !look, face: k % 2 ? -1 : 1 });
-        if (warn) text('?', x, y - 40, 30, AMBER, { bold: true });
-        if (look) text('!', x, y - 44, 40, RED, { bold: true });
-        else if (!warn) text('z', x + 30, y - 30 - ((g.t * 12 + k * 7) % 14), 20, CREAM, { bold: true });
-      });
-      // You, crawling to the edge
-      const px = x0 + 60 + (x1 + 50 - x0 - 60) * Math.min(1, g.pos / g.cfg.distance), py = top + (edge - top) * 0.52;
-      const caught = g.t - g.strikeAt < 0.9;
-      person(px, py + 50 + (g.held ? Math.sin(g.t * 14) * 2 : 0), { ...PLAYER, rot: -Math.PI / 2, scale: 1.4, walk: g.held, t: g.t });
-      if (caught) D.speech(g.strikeKind === 'seen' ? g.text.seen : g.text.heard, px, py - 40, 230);
+      const half = Math.min(400, W / 2 - 60), x0 = W / 2 - half, full = half * 2, X = (v) => x0 + full * v;
+      const meY = 420, Y = (at) => meY - (at - g.pos) * 130;
+      R(x0 - 6, 0, full + 12, H, INK); R(x0, 0, full, H, '#f7a1c4');
+      for (let y = ((g.pos * 130) % 80) - 80; y < H; y += 80) R(x0, y, full, 6, '#f08fb6');
+      // The edge of the mattress
+      const gy = Y(g.goal);
+      if (gy > -20) { R(x0, 0, full, gy, '#2a2e57'); R(x0, gy - 6, full, 6, INK); text(g.text.goal, W / 2, gy - 34, 34, GREEN, { bold: true }); }
+      for (const row of g.rows) {
+        const y = Y(row.at);
+        if (y < -60 || y > 560) continue;
+        const mid = g.gapAt(row, g.t), awake = g.woken && g.woken.row === row && g.t - g.wokeAt < 1.2 ? g.woken.side : null;
+        for (const side of ['left', 'right']) {
+          const d = side === 'left' ? 1 : -1, look = CAST[(row.i * 2 + (d > 0 ? 0 : 1)) % 4];
+          // Body under a blanket (doesn't move), then an arm or a leg up to the gap (moves)
+          const wall = side === 'left' ? x0 : x0 + full;
+          const tip = X(mid - (d * row.gap) / 2);
+          const bodyEnd = X(row.base - d * (row.gap / 2 + row.sway)) - d * 46;
+          const box = (a, b, yy, h, col) => R(Math.min(a, b), yy, Math.abs(b - a), h, col);
+          const leg = (row.i + (d > 0 ? 0 : 1)) % 2 === 0, limb = leg ? look.pants : look.shirt, end = leg ? CREAM : look.skin;
+          const from = d * (bodyEnd - wall) > 0 ? bodyEnd : wall;
+          box(from, tip, y - 15, 30, INK); box(from, tip - d * 4, y - 11, 22, limb);
+          box(tip - d * 4, tip - d * 24, y - 11, 22, end);
+          if (leg) { box(tip, tip - d * 20, y - 26, 41, INK); box(tip - d * 4, tip - d * 16, y - 22, 33, end); } // foot with a sock
+          else for (let k = 0; k < 2; k++) box(tip - d * 4, tip - d * 14, y - 4 + k * 7, 2, INK); // fingers
+          const blen = d * (bodyEnd - wall);
+          if (blen > 0) {
+            box(wall, bodyEnd + d * 4, y - 34, 68, INK); box(wall, bodyEnd, y - 30, 60, ['#c774e8', '#5fad8c', '#7c8fd9', '#e0a044'][(row.i + (d > 0 ? 0 : 2)) % 4]);
+            box(wall, bodyEnd, y - 30, 8, CREAM);
+          }
+          // Head on a pillow next to the mattress, never in the way
+          const hx = wall - d * 30;
+          panel(hx - 22, y - 22, 44, 44, look.skin, INK, 4); R(hx - 22, y - 22, 44, 14, look.hair);
+          if (awake === side) { R(hx - 14, y - 4, 10, 10, CREAM); R(hx + 4, y - 4, 10, 10, CREAM); R(hx - 11, y - 1, 5, 5, INK); R(hx + 7, y - 1, 5, 5, INK); }
+          else {
+            R(hx - 14, y + 2, 10, 3, INK); R(hx + 4, y + 2, 10, 3, INK);
+            text('z', hx, y - 36 - ((g.t * 12 + row.i * 7) % 14), 20, CREAM, { bold: true });
+          }
+        }
+      }
+      // You
+      const mx = X(g.x), pulled = g.pull > 0;
+      person(mx, meY + 38, { ...PLAYER, scale: 1.25, back: true, walk: !pulled, t: g.t, pose: pulled || Math.floor(g.t * 4) % 2 ? 'up' : undefined });
+      if (g.woken && g.t - g.wokeAt < 1.2) D.speech(g.woken.say, Math.max(x0 + 120, Math.min(x0 + full - 120, mx)), meY - 68, 220);
+      D.arrow(46, 450, 'left', CREAM); D.arrow(W - 46, 450, 'right', CREAM);
+      R(0, 0, W, 126, '#2a2e57'); R(0, 126, W, 5, INK); // the score stays readable
+      scoreRow(g, W);
+    },
+    cuddle2(g, W) {
+      R(0, 0, W, H, '#2a2e57');
+      const m = W / 2, look = g.phase === 'look', warn = g.phase === 'warn', who = CAST[3];
+      panel(m - 290, 200, 580, 186, '#f7a1c4', INK, 6); R(m - 290, 372, 580, 14, '#e77aa8');
+      pips(g.wrong, g.cfg.wrong, W - 30 - g.cfg.wrong * 32 + 14, 98, RED);
+      text(g.text.you, 30, 88, 18, CREAM, { align: 'left' }); bar(30, 100, 110, 10, g.out / 100, GREEN);
+      text(g.text.pillow, 30, 124, 18, CREAM, { align: 'left' }); bar(30, 136, 110, 10, g.pillow / 100, AMBER);
+      // The sleeper: body, then you and the pillow, then the arms around you
+      R(m - 92, 196, 184, 192, INK); R(m - 88, 200, 176, 184, who.shirt);
+      const jig = warn ? Math.sin(g.t * 40) * 3 : 0, hx = m + jig;
+      panel(hx - 46, 104, 92, 92, who.skin, INK, 5); R(hx - 46, 104, 92, 24, who.hair);
+      R(hx - 46, 128, 12, 30, who.hair); R(hx + 34, 128, 12, 30, who.hair);
+      if (look) { for (const e of [-27, 9]) { R(hx + e, 140, 18, 18, CREAM); R(hx + e + 5, 145, 9, 9, INK); } R(hx - 8, 174, 16, 8, INK); }
+      else { R(hx - 27, 150, 18, 4, INK); R(hx + 9, 150, 18, 4, INK); R(hx - 10, 174, 20, 4, INK); }
+      // The pillow slides in from the right, you slide out to the left
+      const px = m + 190 * (1 - g.pillow / 100), yx = m - 200 * (g.out / 100);
+      panel(px - 34, 262, 68, 96, CREAM, INK, 5); R(px - 26, 270, 52, 4, '#d8c9a5'); R(px - 26, 346, 52, 4, '#d8c9a5');
+      person(yx, 378, { ...PLAYER, scale: 1.8, face: -1 });
+      for (const [sx, y, len] of [[m - 124, 300, 1], [m + 124, 330, -1]]) { // arms
+        R(sx - 17, 206, 34, y - 180, INK); R(sx - 13, 210, 26, y - 188, who.shirt);
+        R(Math.min(sx, sx + len * 150) - 4, y - 4, 158, 30, INK); R(Math.min(sx, sx + len * 150), y, 150, 22, who.shirt);
+        R(sx + len * 150 - (len > 0 ? 24 : 0), y, 24, 22, who.skin);
+      }
+      if (look) { text('!', hx + 72, 140, 52, RED, { bold: true }); panel(m - 100, 206, 200, 38, INK, RED, 4); text(g.text.still, m, 225, 34, RED, { bold: true }); }
+      else if (warn) text('?', hx + 72, 140, 46, AMBER, { bold: true });
+      else [0, 1].forEach((k) => text('z', hx + 70 + k * 18, 140 - k * 20 + Math.sin(g.t * 2 + k) * 4, 24 + k * 6, CREAM, { bold: true }));
+      if (g.t - g.oopsAt < 0.8 && g.oopsKind !== 'seen') { panel(m - 100, 206, 200, 38, INK, RED, 4); text(g.text[g.oopsKind], m, 225, 34, RED, { bold: true }); }
+      // Balance: the needle has to stay out of the red ends
+      const bw = Math.min(360, W - 260), bx = m - bw / 2, by = 428;
+      panel(bx, by, bw, 24, RED, INK, 4); R(bx + bw * 0.14, by, bw * 0.72, 24, AMBER); R(bx + bw * 0.28, by, bw * 0.44, 24, GREEN);
+      const nx = m + Math.max(-1, Math.min(1, g.balance)) * (bw / 2);
+      R(nx - 6, by - 8, 12, 40, INK); R(nx - 2, by - 5, 4, 34, CREAM);
+      text(g.text.empty, bx, 472, 20, CREAM, { align: 'left' }); text(g.text.tight, bx + bw, 472, 20, CREAM, { align: 'right' });
+      const tap = look ? '#57507a' : CREAM;
+      D.arrow(56, 430, 'left', tap); D.arrow(W - 56, 430, 'right', tap);
+      text(g.text.you, 56, 474, 18, tap, { maxW: 100 }); text(g.text.pillow, W - 56, 474, 18, tap, { maxW: 100 });
     },
   });
 

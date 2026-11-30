@@ -76,35 +76,6 @@ globalThis.SD = globalThis.SD || {};
     }
   }
 
-  class Doom extends Base {
-    constructor() {
-      super('ai');
-      this.value = 50;
-      this.v = 0;
-      this.good = 0;
-      this.quote = pick(this.text.quotes);
-      this.quoteAt = 0;
-      this.drift = 0;
-    }
-    get inZone() { return this.value >= this.cfg.low && this.value <= this.cfg.high; }
-    tick(dt) {
-      if (this.t - this.quoteAt > 2.2) {
-        this.quoteAt = this.t;
-        const others = this.text.quotes.filter((q) => q !== this.quote);
-        if (others.length) this.quote = pick(others);
-        this.drift = (Math.random() - 0.5) * 16;
-        this.sound = 'tick';
-      }
-      const want = (this.held ? this.cfg.rise : -this.cfg.fall) + this.drift;
-      this.v += (want - this.v) * Math.min(1, dt * 6);
-      this.value = clamp(this.value + this.v * dt, 0, 100);
-      if (this.inZone) this.good += dt;
-      if (this.good >= this.cfg.hold) this.win();
-      else if (this.value <= 0) this.lose(pick(this.text.lowLose));
-      else if (this.value >= 100) this.lose(pick(this.text.highLose));
-    }
-  }
-
   class Drink extends Base {
     constructor() {
       super('drink');
@@ -237,7 +208,6 @@ globalThis.SD = globalThis.SD || {};
 
   SD.minigames = {
     cards: () => new Cards(),
-    ai: () => new Doom(),
     drink: () => new Drink(),
     talk: () => new Talk(),
     fryer: () => new Fryer(),
