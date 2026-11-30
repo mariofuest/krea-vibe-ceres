@@ -80,17 +80,6 @@ SD.content = {
       zones: { low: 'Zu ruhig', good: 'Leicht besorgt', high: 'Panik' },
       board: 'p(doom)',
     },
-    drink: {
-      title: 'Ein Bier?',
-      invites: ['Setz dich doch kurz zu uns! Bier?', 'Ich hab dir schon eins aufgemacht!', 'Nur ein kleines Feierabendbier?'],
-      call: 'Bier?', // speech bubble just before someone offers you one
-      how: 'Halte, um dein Bier in die Pflanze zu kippen. Lass los, bevor jemand guckt.',
-      keys: 'Halten: Leertaste',
-      win: 'Flasche leer. Der Pflanze geht es blendend.',
-      lose: ['Erwischt! Dafür bekommst du gleich noch eins.', 'Die Pflanze hat dich verpetzt.'],
-      timeLose: ['Zu langsam. Da steht schon das nächste Bier.'],
-      glass: 'Dein Bier',
-    },
     talk: {
       title: 'Deeptalk',
       invites: ['Kann ich dich mal was Persönliches fragen?', 'Wie geht es dir wirklich?', 'Ich denke gerade viel nach ...'],
@@ -167,8 +156,10 @@ SD.content = {
       ],
       lineTime: 2,
     },
-    drink2: {
+    drink: {
       title: 'Wasser statt Bier',
+      invites: ['Setz dich doch kurz zu uns! Bier?', 'Ich hab dir schon eins aufgemacht!', 'Nur ein kleines Feierabendbier?'],
+      call: 'Bier?', // speech bubble just before someone offers you one
       how: 'Unter einem Becher ist Wasser. Merk ihn dir, beobachte das Mischen und tippe auf den richtigen. 3-mal!',
       keys: 'Tasten: ←, ↑ und → oder 1, 2 und 3',
       win: 'Du trinkst Wasser. Niemand merkt es. Prost!',
@@ -193,14 +184,6 @@ SD.content = {
         'Ich mache jetzt jeden Morgen Yoga. Im Traum.',
       ],
       nod: 'Mhm.',
-    },
-    fryer2: {
-      title: 'Teller weiterreichen',
-      how: 'Reich jeden Teller schnell weiter, zu der Person, die ruft. Tippe links oder rechts. 7 Teller!',
-      keys: 'Tasten: ← und →',
-      win: 'Alle sind satt. Nur du bist noch hungrig auf dein Bett.',
-      lose: ['Zu langsam. Jetzt isst du die Teller eben selbst leer.', 'Falsche Seite! Strafe: Abwasch.'],
-      call: 'Hier!',
     },
     stars: {
       title: 'Sternbild oder nicht?',
@@ -367,7 +350,6 @@ SD.tuning = {
   // KI: low and high = the green zone. An answer moves you by small (plus or minus jitter) or by big.
   // Keep small + jitter at most half the zone (so there's always a good answer) and big larger than the zone.
   ai: { right: 5, wrong: 2, low: 33, high: 67, small: 14, jitter: 3, big: 36, roundTime: 11 },
-  drink: { pourTime: 3.6, warn: 0.6, grace: 0.18, timeLimit: 18 },
   talk: { right: 3, wrong: 3, lineTime: 4, pause: 0.6 },
   // Goes from the "From" to the "To" speeds over the first "ramp" seconds.
   // gap = seconds between rows, fall = seconds each row takes to reach you.
@@ -378,9 +360,8 @@ SD.tuning = {
   // seg = seconds between turns (From at the start, To at the end), jump2 = chance of a 2-lane turn,
   // gap = how far apart (in seconds of the line's route) the people walk
   dance2: { duration: 16, wrong: 3, grip: 0.6, segFrom: 1.1, segTo: 0.75, jump2: 0.25, gap: 0.45 },
-  drink2: { right: 3, wrong: 2, swaps: 4, swapTime: 0.5, chooseTime: 4 },
+  drink: { right: 3, wrong: 2, swaps: 4, swapTime: 0.5, chooseTime: 4 },
   talk2: { right: 5, wrong: 3, wordTime: 0.26, window: 0.9 },
-  fryer2: { right: 7, wrong: 3, passFrom: 1.5, passTo: 0.95 },
   // Sternbild oder nicht: right = constellations to tap, wrong = mistakes (tapped a random word or missed a constellation).
   // Each word stays for wordFrom (at the start) to wordTo (at the end) seconds. real = chance of a constellation.
   stars: { right: 3, wrong: 2, wordFrom: 2.8, wordTo: 2.2, real: 0.5 },

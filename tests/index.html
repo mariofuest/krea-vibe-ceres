@@ -173,7 +173,6 @@ const bots = {
   cards: (g) => { if (g.card.bed && g.cardT > 0.4) g.press(null); },
   dance: (g) => { for (const n of g.notes) if (!n.done && g.t >= n.at + 0.05) g.press(null, null, n.lane); },
   ai: (g) => { if (!g.answer && g.roundT > 3) g.press(null, g.options.findIndex((o) => g.inZone(g.value + o.shift))); },
-  drink: (g) => { g.held = g.phase === 'away'; },
   talk: (g) => { if (!g.answer && g.lineT > 1.5) g.press(null, SD.FEELINGS.indexOf(g.line.feel)); },
   // Looks at the next row only, and needs at least 0.15 s between taps
   fryer: (g) => {
@@ -189,9 +188,8 @@ const bots = {
   cards2: (g) => { if (!g.answer && g.cardT > 0.6) g.press(g.goodSide); },
   // Follows the person in front with about 0.2 s delay, one tap at a time
   dance2: (g) => { const want = g.laneAt(g.t - 0.2); if (want !== g.lane && g.t - (g.botTap ?? -1) > 0.15) { g.press(want < g.lane ? 'left' : 'right'); g.botTap = g.t; } },
-  drink2: (g) => { if (g.phase === 'choose' && g.phaseT > 0.6) g.press(null, g.slots[g.water]); },
+  drink: (g) => { if (g.phase === 'choose' && g.phaseT > 0.6) g.press(null, g.slots[g.water]); },
   talk2: (g) => { if (g.pause && g.nodded === null && g.pauseT > 0.3) g.press(); },
-  fryer2: (g) => { if (!g.answer && g.plateT > 0.45) g.press(g.want); },
   stars: (g) => { if (!g.answer && g.real && g.wordT > 0.9) g.press(); },
   clock: (g) => { if (!g.answer && g.roundT > 3) g.press(null, g.options.indexOf(g.best)); },
   // Steers to where the next gap will be, one tap at a time

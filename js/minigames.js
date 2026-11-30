@@ -76,33 +76,6 @@ globalThis.SD = globalThis.SD || {};
     }
   }
 
-  class Drink extends Base {
-    constructor() {
-      super('drink');
-      this.level = 1;
-      this.phase = 'away'; // away → warn → look
-      this.left = 1.8;
-      this.caught = 0;
-    }
-    tick(dt) {
-      this.left -= dt;
-      if (this.left <= 0) {
-        if (this.phase === 'away') { this.phase = 'warn'; this.left = this.cfg.warn; this.sound = 'warn'; }
-        else if (this.phase === 'warn') { this.phase = 'look'; this.left = 0.8 + Math.random() * 0.6; this.caught = 0; }
-        else { this.phase = 'away'; this.left = 1.1 + Math.random() * 1.1; }
-      }
-      this.pouring = this.held;
-      if (!this.held) { this.caught = 0; return; }
-      if (this.phase === 'look') {
-        this.caught += dt;
-        if (this.caught > this.cfg.grace) { this.mark(false); this.lose(); }
-        return;
-      }
-      this.level = Math.max(0, this.level - dt / this.cfg.pourTime);
-      if (this.level <= 0) this.win();
-    }
-  }
-
   const FEELINGS = ['surprised', 'sad', 'excited'];
   const talkDeck = [], talkRecent = [];
   class Talk extends Base {
@@ -208,7 +181,6 @@ globalThis.SD = globalThis.SD || {};
 
   SD.minigames = {
     cards: () => new Cards(),
-    drink: () => new Drink(),
     talk: () => new Talk(),
     fryer: () => new Fryer(),
   };

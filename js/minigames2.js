@@ -199,9 +199,9 @@ globalThis.SD = globalThis.SD || {};
     }
   }
 
-  // ── Drink 2: shell game. Which cup has the water? ──
+  // ── Drink: shell game. Which cup has the water? ──
   class Cups extends Score {
-    constructor() { super('drink2'); this.round(); }
+    constructor() { super('drink'); this.round(); }
     round() {
       this.slots = [0, 1, 2]; // slots[cup] = where that cup is
       this.water = Math.floor(Math.random() * 3);
@@ -267,33 +267,6 @@ globalThis.SD = globalThis.SD || {};
       this.pauseT += dt;
       if (this.nodded === null && this.pauseT > this.cfg.window) { this.nodded = false; this.bad(); }
       if (!this.result && this.pauseT > this.cfg.window + 0.25) this.sentence();
-    }
-  }
-
-  // ── Fryer 2: pass the plates to whoever calls ──
-  class Pass extends Score {
-    constructor() { super('fryer2'); this.plate(); }
-    plate() {
-      this.want = Math.random() < 0.5 ? 'left' : 'right';
-      this.plateT = 0;
-      this.answer = null;
-      this.limit = Math.max(this.cfg.passTo, this.cfg.passFrom - 0.08 * this.right);
-      this.kind = Math.floor(Math.random() * 3);
-    }
-    press(side) {
-      if (this.result || this.answer || !side || this.plateT < 0.15) return;
-      this.reply(side);
-    }
-    reply(side) {
-      const ok = side === this.want;
-      this.answer = { side, ok };
-      this.plateT = 0;
-      if (ok) this.good(); else this.bad();
-    }
-    tick(dt) {
-      this.plateT += dt;
-      if (!this.answer) { if (this.plateT > this.limit + 0.15) this.reply(null); return; }
-      if (this.plateT > 0.4) this.plate();
     }
   }
 
@@ -478,9 +451,8 @@ globalThis.SD = globalThis.SD || {};
     dance: () => new Steps(),
     dance2: () => new Fussbus(),
     ai: () => new Worry(),
-    drink2: () => new Cups(),
+    drink: () => new Cups(),
     talk2: () => new Nod(),
-    fryer2: () => new Pass(),
     stars: () => new Constellation(),
     clock: () => new Defence(),
     cuddle: () => new Heap(),

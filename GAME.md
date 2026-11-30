@@ -12,19 +12,19 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - Room order changes every game, with rules (`PLACES` in `js/level.js`): Aufenthaltsraum 1st or 2nd, Besinnungsraum not before 3rd, Küche 5th or 6th, exit always last. 72 orders, never the same twice in a row.
 - Every room has 3 versions, picked at random per room. Same length; the event and the furniture move a bit and the people's routine is shifted in time (`VERSIONS` in `js/level.js`). Colours, floor, lights and wall decoration differ (`LOOKS` in `js/drawlevel.js`). Never hardcode world positions in drawing code.
 - Forks: every game has 1–2 forks at doorways between rooms (random): two small rooms stacked on top of each other (260 wide, so there is always room before and after it), each with its own look and name. Walk through the lower one = its minigame; jump onto the floor between them and walk through the upper one = the other minigame. You can't avoid both. Every fork has at least one of the kinds without a room (stars, clock, cuddle); the other may be a room's kind, and choosing it clears that room for the night. (`makeForks`/`FORK` in `js/level.js`, `drawFork` in `js/drawlevel.js`, names in `forkRooms` in `js/content.js`.)
-- Getting caught starts one of that event's minigame versions (random; 2 each, but ai, stars and clock have 1). Win: carry on, and that event is over for the night. Lose: an animation plays while the clock jumps ahead one hour, then you carry on from the same spot. No game over.
+- Getting caught starts one of that event's minigame versions (random; cards, dance, talk and cuddle have 2, the others have 1). Win: carry on, and that event is over for the night. Lose: an animation plays while the clock jumps ahead one hour, then you carry on from the same spot. No game over.
 - The clock runs while you move and during minigames. It stops while you read instructions.
 - Green puddles slow you down. The ending depends on your exit time.
-- Minigame mode ("Minispiele" on the title screen, or `?games` in the address): play any of the 15 minigames directly, or a random one.
+- Minigame mode ("Minispiele" on the title screen, or `?games` in the address): play any of the 13 minigames directly, or a random one.
 - All text in the game is German ("du", gender-neutral). It's an inside joke for the academy; more jokes will be added.
 
 ## Minigames (id: name)
 - cards: Mondkarte / cards2: Mau-Mau
 - dance: Tanzschritte (4 arrow columns, later two at once; you dance the steps, and stumble on mistakes) / dance2: Fußbus (a polonaise with sung-along "Dubi Dam Dam" lyrics, `lyrics` in `js/content.js`; stay behind the line in 5 lanes)
 - ai: stay slightly worried (each answer makes you calmer or more worried, none is neutral; stay in the green zone)
-- drink: beer in the plant / drink2: shell game, find the water
+- drink: Wasser statt Bier (shell game, find the water)
 - talk: pick the reaction / talk2: nod in the pauses, don't interrupt
-- fryer: catch toothbrushes / fryer2: pass the plates
+- fryer: catch toothbrushes
 - (only at forks and in the minigame mode:) stars: Sternbild oder nicht? (words appear, tap only the real constellations; word lists in `js/content.js`, official 88 only; each real one needs its shape in `js/starshapes.js`)
 - clock: Annikas Anklage (Blood on the Clocktower: Annika accuses you, pick the one good defence out of three; accusations in `js/content.js`)
 - cuddle: Durch den Kuschelhaufen (crawl through moving gaps between arms and legs) / cuddle2: Kissentausch (pull yourself out and push a pillow in, keep them balanced, freeze when the eyes open)
@@ -38,10 +38,10 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - `style.css`: page layout, touch buttons, dialogs
 - `js/content.js`: **all text and jokes**, plus difficulty settings (`SD.tuning`: clock speed, minigame settings)
 - `js/level.js`: level layout, events (hazards), player physics, room order rules and room versions (no drawing)
-- `js/minigames.js`: the rules of the older minigames (cards, drink, talk, fryer)
+- `js/minigames.js`: the rules of the older minigames (cards, talk, fryer)
 - `js/minigames2.js`: the second versions and the new minigames (rules only), and `SD.families` (which minigames each kind of person can start)
 - `js/starshapes.js`: real constellation shapes for stars (from d3-celestial, BSD licence in `assets/data/`)
-- `js/render.js`: drawing helpers, the older minigames (cards, drink, talk, fryer), lost-hour animations, end screen
+- `js/render.js`: drawing helpers, the older minigames (cards, talk, fryer), lost-hour animations, end screen
 - `js/drawlevel.js`: drawing of the level: the 3 looks of every room, furniture, events, player, clock and progress bar
 - `js/drawmini.js`: drawing of the minigames from `minigames2.js` and their lost-hour animations
 - `js/audio.js`: generated sound effects

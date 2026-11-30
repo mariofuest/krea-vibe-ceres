@@ -182,7 +182,7 @@ globalThis.SD = globalThis.SD || {};
         }
       });
     },
-    drink2(g, W) {
+    drink(g, W) {
       R(0, 0, W, H, '#8a5f3f'); R(0, 300, W, 190, '#6b4733');
       R(W / 2 - 300, 400, 600, 20, INK); R(W / 2 - 296, 402, 592, 14, '#c98d52');
       scoreRow(g, W);
@@ -225,27 +225,6 @@ globalThis.SD = globalThis.SD || {};
         c.globalAlpha = 1;
       }
       if (g.nodded) panel(W * 0.84 - 50, 270, 100, 40, GREEN, INK, 4), text(g.text.nod, W * 0.84, 290, 26, INK, { bold: true });
-    },
-    fryer2(g, W) {
-      R(0, 0, W, H, '#738a7c'); R(0, 340, W, 150, '#a7b0a2');
-      R(60, 330, W - 120, 24, INK); R(64, 332, W - 128, 18, '#c98d52');
-      scoreRow(g, W);
-      const sides = { left: W * 0.17, right: W * 0.83 };
-      ['left', 'right'].forEach((side, i) => {
-        const calling = !g.answer && g.want === side;
-        person(sides[side], 330, { ...CAST[i + 1], scale: 2.1, face: i ? -1 : 1, pose: calling ? 'up' : undefined });
-        if (calling) D.speech(g.text.call, sides[side], 150, 100);
-      });
-      person(W / 2, 330, { ...PLAYER, scale: 2.1 });
-      // The plate: in front of you, or flying to a side
-      let px = W / 2, py = 300;
-      if (g.answer && g.answer.side) { const k = Math.min(1, g.plateT / 0.3); px += (sides[g.answer.side] - W / 2) * k; py -= Math.sin(k * Math.PI) * 50; }
-      R(px - 50, py, 100, 16, INK); R(px - 46, py + 2, 92, 10, CREAM);
-      if (g.kind === 0) for (let k = 0; k < 5; k++) R(px - 30 + k * 12, py - 24 + (k % 2) * 6, 8, 26, AMBER);
-      else if (g.kind === 1) { R(px - 24, py - 18, 48, 20, '#c9822f'); R(px - 16, py - 26, 32, 10, '#c9822f'); }
-      else { R(px - 28, py - 20, 56, 22, '#e0a044'); R(px - 12, py - 14, 24, 10, INK); }
-      if (!g.answer) bar(W / 2 - 100, 380, 200, 10, 1 - g.plateT / g.limit, AMBER);
-      D.arrow(46, 440, 'left', CREAM); D.arrow(W - 46, 440, 'right', CREAM);
     },
     stars(g, W) {
       nightSky(W, g.t);

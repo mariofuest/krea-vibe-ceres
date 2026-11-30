@@ -200,30 +200,6 @@ globalThis.SD = globalThis.SD || {};
       else { const k = g.card.text.length % 2; R(W / 2 - 10, y + 36, 20, 64, k ? RED : INK); R(W / 2 - 32, y + 58, 64, 20, k ? RED : INK); }
       wrapped(g.card.text, W / 2, y + 185, 28, bed ? CREAM : INK, 180, true);
     },
-    drink(g, W) {
-      R(0, 0, W, H, '#8a5f3f'); R(0, 324, W, 96, '#6b4733'); R(0, 420, W, 120, '#7a4f45'); R(0, 420, W, 5, INK);
-      const hx = W * 0.2, looking = g.phase === 'look', pouring = g.pouring && !looking;
-      if (looking) { c.globalAlpha = 0.28; R(hx, 170, W - hx, 250, RED); c.globalAlpha = 1; }
-      // They sit on the sofa, usually looking the other way
-      R(hx - 105, 276, 210, 144, INK); R(hx - 99, 282, 198, 80, '#4f9d8a');
-      person(hx, 400, { ...CAST[0], scale: 3, back: !looking, face: looking ? 1 : -1 });
-      R(hx - 99, 356, 198, 52, '#6cc2ad'); R(hx - 105, 350, 210, 6, INK);
-      beer(hx + 76, 352, 1.2);
-      if (g.phase === 'warn') text('?', hx, 180, 64, AMBER, { bold: true });
-      if (looking) text('!', hx, 180, 64, CREAM, { bold: true });
-      const px = W * 0.56;
-      person(px, 420, { ...PLAYER, scale: 2.6, pose: 'reach' });
-      c.save(); c.translate(px + 88, 342); if (pouring) c.rotate(1.9);
-      beer(0, pouring ? 14 : 0, 1.9, g.level);
-      c.restore();
-      const gx = Math.min(W - 70, px + 190);
-      if (pouring) for (let k = 0; k < 4; k++) R(px + 142 + k * 3, 350 + k * 8 + ((g.t * 60) % 8), 7, 8, '#d98a2b');
-      const grow = 1 - g.level, sway = Math.sin(g.t * (2 + grow * 6)) * (2 + grow * 10);
-      R(gx - 4, 330 - grow * 30, 8, 40 + grow * 30, '#2f8f5b');
-      [[-34, 0], [8, -12], [-28, -30], [6, -42]].forEach(([dx, dy], k) => R(gx + dx + sway, 322 - grow * 30 + dy, 28 + grow * 8, 16 + grow * 4, k % 2 ? GREEN : '#4fb36d'));
-      panel(gx - 32, 368, 64, 48, '#c2703d', INK, 5);
-      text(g.text.glass, W / 2, 98, 20, CREAM); bar(W / 2 - 110, 114, 220, 14, g.level, AMBER);
-    },
     talk(g, W) {
       R(0, 0, W, H, '#374167'); R(0, 300, W, 240, '#2b3354'); R(0, 300, W, 4, INK);
       pips(g.right, g.cfg.right, 30, 98, GREEN);
