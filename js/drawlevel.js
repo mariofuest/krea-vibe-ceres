@@ -352,8 +352,8 @@ globalThis.SD = globalThis.SD || {};
         for (let k = 0; k < 4; k++) { c.globalAlpha = 0.25; R(x0 + 20 + k * (w - 40) / 4 + Math.sin(t * 2 + k) * 14, top, 24, bottom - top, [RED, AMBER, GREEN, BLUE][k]); }
         c.globalAlpha = 1; R(x0 + w / 2 - 2, top, 4, 14, INK); R(x0 + w / 2 - 10, top + 14, 20, 20, '#c5bfe0'); break;
       case 'ai':
-        panel(x0 + 24, top + 12, 90, 50, CREAM, INK, 3); text('p(doom)', x0 + 69, top + 37, 18, INK, { bold: true });
-        R(x1 - 80, bottom - 24, 44, 6, INK); R(x1 - 74, bottom - 42, 32, 18, '#7cc6fe'); break;
+        panel(x1 - 96, top + 28, 84, 30, CREAM, INK, 3); text('p(doom)', x1 - 54, top + 43, 17, INK, { bold: true });
+        R(x0 + 30, bottom - 24, 44, 6, INK); R(x0 + 36, bottom - 42, 32, 18, '#7cc6fe'); break;
       case 'drink':
         for (let k = 0; k < 3; k++) { R(x0 + 20 + k * 40, bottom - 30, 34, 30, '#c98d52'); R(x0 + 20 + k * 40, bottom - 30, 34, 4, INK); }
         beer(x1 - 50, bottom, 0.8); beer(x1 - 30, bottom, 0.8, 0.4); break;
@@ -362,7 +362,7 @@ globalThis.SD = globalThis.SD || {};
         R(x1 - 40, bottom - 70, 4, 70, INK); R(x1 - 54, bottom - 82, 32, 16, AMBER); break;
       case 'fryer':
         R(x0 + 10, bottom - 34, 120, 34, '#b8664b'); R(x0 + 10, bottom - 38, 120, 6, '#f1ead8');
-        panel(x0 + 50, bottom - 72, 40, 32, '#3b3358', INK, 3); R(x0 + 58, bottom - 60, 24, 12, AMBER); break;
+        panel(x0 + 50, bottom - 60, 36, 22, '#3b3358', INK, 3); R(x0 + 57, bottom - 54, 22, 10, AMBER); break;
     }
   }
 
@@ -388,11 +388,6 @@ globalThis.SD = globalThis.SD || {};
     R(x0 - 4, 0, x1 - x0 + 8, top, INK); R(x0, 0, x1 - x0, top - 3, '#6a4a5a');
     for (let y = 18; y < top - 10; y += 22) for (let x = x0 + ((y / 22) % 2 ? 0 : 22); x < x1 - 10; x += 44) R(x + 2, y, 40, 3, '#5a3d4c');
     panel(f.x - 30, top - 110, 60, 70, mix2(g.minutes), INK, 4); R(f.x - 2, top - 110, 4, 70, INK); R(f.x - 30, top - 77, 60, 4, INK);
-    // Who's calling you
-    if (!f.done && Math.floor(g.t / 2) % 2 === 0 && Math.abs(g.player.x - f.x) < 560) {
-      const [fam, , t1] = rooms[Math.floor(g.t / 4) % 2];
-      if (!off(fam)) speech(SD.content.events[fam].invites[0], f.x, t1 - 78, 230);
-    }
   }
 
   // Clock and progress bar: red = still waiting for you, green = done, grey = lost an hour there

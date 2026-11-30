@@ -328,7 +328,8 @@ globalThis.SD = globalThis.SD || {};
   // Walk through the lower room: its minigame. Jump up onto the floor between them and
   // walk through the upper room: its minigame. Someone waits in the middle of each.
   // FORK: half width, height of the upper floor's top, of its bottom, and of the upper ceiling.
-  const FORK = { half: 170, floor: 80, under: 68, ceiling: 186 };
+  // Furniture keeps 200 away from doorways, so 130 leaves 70 free on both sides: room to land and walk in.
+  const FORK = { half: 130, floor: 80, under: 68, ceiling: 186 };
   // Every fork has at least one kind of minigame that has no room of its own.
   const EXTRA = ['stars', 'clock', 'cuddle'];
   const FORK_JUMP = 50;  // feet this high above the floor (or more) when you pass the middle = upper room
