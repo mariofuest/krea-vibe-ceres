@@ -3,78 +3,120 @@
 <title>Sleepdefense tests</title>
 <pre id="out">Running…</pre>
 <script src="../js/content.js"></script>
-<script src="../js/runner.js"></script>
+<script src="../js/level.js"></script>
 <script src="../js/minigames.js"></script>
 <script src="../js/minigames2.js"></script>
 <script>
-// Open this page in a browser after changing the run, the people or a minigame.
-// 1) The track: 6 rooms, turns, and there is always a way through every row.
-// 2) Bots run it: a perfect one never gets caught, one that never dodges gets caught a few times.
-// 3) Every minigame is won by a simple bot and lost with no input at all.
-const Rn = SD.runner, out = [];
+// Open this page in a browser after changing the level, the room versions or a minigame (takes a few minutes).
+// 1) Searches for a way past every event without being caught, from several
+//    starting times, using a limited number of button changes per second. In every room version.
+// 2) Checks the room order rules and that every room version fits.
+// 3) Plays every minigame with a simple bot and with no input at all.
+const L = SD.level, out = [];
 let failed = 0;
 const check = (ok, msg) => { if (!ok) failed++; out.push((ok ? 'PASS ' : 'FAIL ') + msg); };
 
-// ── Track ──────────────────────────────────────────────────────
-{
-  let ok = 0, people = 0, rooms = 0, turnsOk = 0, clear = 0;
-  for (let k = 0; k < 50; k++) {
-    const tr = Rn.newTrack();
-    rooms += tr.rooms.length === 6 ? 1 : 0;
-    turnsOk += tr.turns.length === 11 && tr.turns.every((t) => t.dir === -1 || t.dir === 1) ? 1 : 0;
-    people += tr.things.filter((o) => o.type === 'person').length;
-    // Every row (same s) leaves a lane free of people, or a lane you can jump or slide through
-    const rows = new Map();
-    for (const o of tr.things) rows.set(o.s, [...(rows.get(o.s) || []), o]);
-    if ([...rows.values()].every((row) => [-1, 0, 1].some((l) => !row.some((o) => o.type === 'person' && o.lane === l) && row.filter((o) => o.lane === l || o.lane === null).length <= 1))) ok++;
-    if (tr.things.every((o) => tr.turns.every((t) => o.s < t.s - 10 || o.s > t.s + 5))) clear++;
-  }
-  check(rooms === 50 && turnsOk === 50, 'track: 6 rooms, a turn in each room and at every door');
-  check(ok === 50, `track: every row has a way through (${ok}/50 tracks)`);
-  check(clear === 50, 'track: nothing stands right at a turn');
-  check(people / 50 > 15 && Object.values(SD.families).length >= 9, `track: ${(people / 50).toFixed(0)} people on average`);
-}
+const CHOICE = 0.1;   // seconds between button changes
+const N = Math.round(CHOICE / L.STEP);
+const INSET = 1;      // almost the full sprite, stricter than the real game
+const ACTIONS = [
+  { right: true, jump: false }, { right: true, jump: true },
+  { right: false, jump: false }, { left: true, jump: false }, { left: false, jump: true },
+];
 
-// ── Bots running ───────────────────────────────────────────────
-function race(bot) {
-  const tr = Rn.newTrack(), p = Rn.newPlayer();
-  let t = 0, hits = 0, bumps = 0, safe = 0;
-  while (t < 400) {
-    t += Rn.STEP; safe = Math.max(0, safe - Rn.STEP);
-    if (bot) bot(p, tr);
-    const evs = Rn.step(p, tr, Rn.STEP, safe > 0);
-    for (const e of evs) { if (e.hit) { hits++; e.hit.state = 'done'; safe = SD.tuning.graceSeconds; p.v = SD.tuning.runner.speedAfterMini; } if (e.bump) bumps++; }
-    if (evs.some((e) => e.bed)) return { t, hits, bumps };
-  }
-  return { t: null, hits, bumps };
-}
-const turner = (p, tr) => { const tu = Rn.nextTurn(tr); if (tu && tu.s - p.s < 6 && !p.wantTurn) Rn.press(p, tr, tu.dir < 0 ? 'left' : 'right'); };
-const perfect = (p, tr) => {
-  turner(p, tr);
-  for (const o of tr.things) {
-    const a = o.s - p.s;
-    if (a < 0 || a > 9 || o.state === 'done') continue;
-    if (!(o.lane === null || Math.round(o.type === 'person' ? o.x : o.lane) === p.lane)) continue;
-    if (o.type === 'low' && a < 3.2) Rn.press(p, tr, 'jump');
-    else if (o.type === 'high' && a < 3) Rn.press(p, tr, 'slide');
-    else if (o.type === 'person' && a < 8) {
-      const free = [-1, 0, 1].filter((l) => !tr.things.some((q) => q.type === 'person' && Math.abs(q.s - o.s) < 1 && q.lane === l));
-      const best = free.sort((x, y) => Math.abs(x - p.lane) - Math.abs(y - p.lane))[0];
-      if (best !== undefined && best !== p.lane) Rn.press(p, tr, best < p.lane ? 'left' : 'right');
+// Returns seconds needed to get from x=from to x=to, or null
+function search(from, to, t0, cleared = new Set(), maxT = 14) {
+  let frontier = [{ p: { ...L.newPlayer(), x: from }, jump: false }];
+  for (let i = 0; i * CHOICE < maxT; i++) {
+    const next = new Map();
+    for (const node of frontier) {
+      for (const a of ACTIONS) {
+        const p = { ...node.p };
+        let dead = false;
+        for (let s = 0; s < N; s++) {
+          L.stepPlayer(p, { ...a, jumpPressed: s === 0 && a.jump && !node.jump }, L.STEP);
+          if (L.caughtBy(p, t0 + i * CHOICE + (s + 1) * L.STEP, cleared, INSET)) { dead = true; break; }
+        }
+        if (dead || p.x < from - 150) continue;
+        if (p.x > to) return (i + 1) * CHOICE;
+        const key = [Math.round(p.x / 8), Math.round(p.y / 8), Math.round(p.vy / 90), Math.round(p.vx / 90), a.jump, p.jumping].join();
+        if (!next.has(key)) next.set(key, { p, jump: a.jump });
+      }
     }
+    frontier = [...next.values()].sort((a, b) => b.p.x - a.p.x);
+    // Keep a spread of positions rather than only the leaders
+    if (frontier.length > 500) frontier = frontier.filter((_, k) => k % Math.ceil(frontier.length / 500) === 0);
   }
-};
-for (const [name, bot, test] of [
-  ['never steers', null, (r) => r.bumps >= 11],
-  ['only turns', turner, (r) => r.hits >= 3],
-  ['perfect', perfect, (r) => r.hits === 0 && r.bumps === 0],
-]) {
-  const runs = Array.from({ length: 12 }, () => race(bot));
-  const done = runs.filter((r) => r.t !== null), good = runs.filter(test).length;
-  const avg = (k) => (runs.reduce((s, r) => s + r[k], 0) / runs.length).toFixed(1);
-  check(done.length === 12 && good >= 11, `run, ${name}: reached the bed ${done.length}/12, caught ${avg('hits')} times, stumbled ${avg('bumps')} times, ${(done.reduce((s, r) => s + r.t, 0) / Math.max(1, done.length)).toFixed(0)} s`);
+  return null;
 }
 
+const ORDER0 = [0, 1, 2, 3, 4, 5];
+for (let v = 0; v < 3; v++) {
+  L.setOrder(ORDER0, [v, v, v, v, v, v, v]);
+  for (const e of L.events) {
+    const times = [];
+    for (let t0 = 0; t0 < 8; t0 += 2.6) times.push(search(e.x0 - 90, e.x1 + 40, t0));
+    check(times.every((t) => t !== null), `${e.id}, version ${v + 1}: can be dodged. Seconds needed: ${times.map((t) => t === null ? 'none' : t.toFixed(1)).join(', ')}`);
+
+    // Running straight through without dodging should normally get you caught
+    let caught = 0; const tries = 20;
+    for (let k = 0; k < tries; k++) {
+      const p = { ...L.newPlayer(), x: e.x0 - 90 };
+      let hop = 0;
+      for (let s = 0; s < 8 / L.STEP; s++) {
+        const stuck = p.vx === 0 && s > 10 && p.ground;
+        if (stuck) hop = 60;
+        hop--;
+        L.stepPlayer(p, { right: true, jump: hop > 0, jumpPressed: stuck }, L.STEP);
+        if (L.caughtBy(p, k * 0.41 + s * L.STEP, new Set())) { caught++; break; }
+        if (p.x > e.x1 + 40) break;
+      }
+    }
+    check(caught >= tries * 0.3, `${e.id}, version ${v + 1}: running straight through gets caught ${caught}/${tries} times`);
+  }
+}
+
+// Room order: every possible order keeps its rules, and in every room version
+// everything stays in its own room, puddles don't lie under furniture, and
+// furniture and puddles keep 60 px away from the events they don't belong to
+{
+  let bad = 0;
+  for (const order of L.orders) for (let v = 0; v < 3; v++) {
+    L.setOrder(order, [v, v, v, v, v, v, v]);
+    const inRoom = (x0, x1, margin) => L.ROOMS.some((r) => x0 >= r.x0 + margin && x1 <= r.x1 - margin);
+    const things = [...L.solids.map((s) => [s.x, s.x + s.w]), ...L.puddles.map((p) => [p.x, p.x + p.w])];
+    const ok = order.every((id, pos) => !L.PLACES[id] || L.PLACES[id].includes(pos)) && new Set(order).size === 6
+      && L.ROOMS[6].id === 6 && L.ROOMS[6].x1 === L.END_X && L.ROOMS[6].x0 === 16200
+      && L.solids.every((s) => inRoom(s.x, s.x + s.w, 200)) && L.puddles.every((p) => inRoom(p.x, p.x + p.w, 100))
+      && L.events.every((e) => inRoom(e.x0, e.x1, 200))
+      && L.puddles.every((p) => !L.solids.some((s) => p.x < s.x + s.w && p.x + p.w > s.x))
+      && L.events.every((e) => things.every(([a, b]) => (a >= e.x0 && b <= e.x1) || b <= e.x0 - 60 || a >= e.x1 + 60));
+    if (!ok) { bad++; if (bad < 4) out.push(`  problem: order ${order.join(', ')}, version ${v + 1}`); }
+  }
+  check(bad === 0 && L.orders.length > 20, `room order: all ${L.orders.length} orders are valid in all 3 versions`);
+  let same = 0, last = '';
+  for (let i = 0; i < 300; i++) { L.shuffleRooms(); const now = L.ROOMS.map((r) => r.id).join(); if (now === last) same++; last = now; }
+  check(same === 0, 'room order: never the same twice in a row');
+  L.shuffleRooms();
+  out.push('  next test uses room order ' + L.ROOMS.map((r) => r.id).join(', '));
+}
+
+// The whole level is passable once everything is cleared, in every version
+for (let v = 0; v < 3; v++) {
+  L.setOrder(L.orders[(v * 17) % L.orders.length], [v, v, v, v, v, v, v]);
+  const all = new Set(L.events.map((e) => e.id));
+  let t = 0, ok = true;
+  for (let x = L.START_X; x < L.DOOR_X && ok; x += 600) {
+    const r = search(x, Math.min(x + 640, L.DOOR_X), 0, all, 8);
+    if (r === null) { ok = false; out.push(`  stuck between ${x} and ${x + 640}`); } else t += r;
+  }
+  check(ok, `full level, version ${v + 1}: passable when everything is cleared (search time ${t.toFixed(1)} s including overlaps)`);
+}
+
+for (const gap of L.KITCHEN.gaps) {
+  const r = search(gap.x + gap.w / 2 - 17, L.KITCHEN.x1 + 40, 0, new Set(L.events.map((e) => e.id)), 10);
+  check(r !== null, `kitchen gap at ${gap.x}: can carry on after being caught (${r} s)`);
+}
 // ── Minigames ────────────────────────────────────────────────
 for (const l of SD.content.events.talk.lines) if (!SD.FEELINGS.includes(l.feel)) check(false, 'talk: unknown feeling in: ' + l.say);
 for (const id of Object.keys(SD.minigames)) {

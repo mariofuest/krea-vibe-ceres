@@ -31,6 +31,21 @@ canvas { display: block; width: 100%; height: 100%; }
   padding: 8px 14px; border: 3px solid var(--ink); background: #7bd88f; color: var(--ink); font-weight: 700; text-align: center; pointer-events: none;
 }
 
+/* Touch controls */
+#controls { display: none; pointer-events: none; }
+.touch [data-state="run"] #controls {
+  position: absolute; display: flex; justify-content: space-between; align-items: flex-end;
+  left: max(18px, env(safe-area-inset-left)); right: max(18px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom));
+}
+.touch .portrait[data-state="run"] #controls { bottom: max(40px, calc(env(safe-area-inset-bottom) + 20px)); }
+#controls .pad { display: flex; gap: 12px; }
+#controls button {
+  width: 76px; height: 76px; padding: 0; pointer-events: auto; touch-action: none;
+  border: 3px solid var(--cream); background: rgb(26 20 48 / .6); font-size: 32px; font-weight: 700;
+}
+#controls .jump { width: 104px; font-size: 24px; border-color: var(--amber); color: var(--amber); }
+#controls button.down { background: var(--amber); color: var(--ink); }
+
 #padhint { display: none; margin: auto; padding: 0 20px; color: var(--muted); text-align: center; text-wrap: balance; }
 #how { color: var(--cream); font-size: 25px; line-height: 1.2; }
 .portrait[data-state="mini"] #padhint { display: block; }

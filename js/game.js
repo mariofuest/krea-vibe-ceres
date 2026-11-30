@@ -2,9 +2,9 @@
 globalThis.SD = globalThis.SD || {};
 
 (() => {
-  const Rn = SD.runner, T = SD.tuning, C = SD.content, U = C.ui, view = SD.render.view;
+  const L = SD.level, T = SD.tuning, C = SD.content, U = C.ui, view = SD.render.view;
   const $ = (id) => document.getElementById(id);
-  const app = $('app'), stage = $('stage'), canvas = $('game');
+  const app = $('app'), stage = $('stage'), canvas = $('game'), controls = $('controls');
   const overlay = $('overlay'), toast = $('toast');
   const ctx = canvas.getContext('2d');
   const fmt = SD.render.clockText;
@@ -12,42 +12,40 @@ globalThis.SD = globalThis.SD || {};
   const fill = (str, values) => str.replace(/\{(\w+)\}/g, (all, k) => values[k] ?? all);
 
   // state: title > run > intro > mini > (lapse if lost) > run > exit > end
-  // The dev menu starts minigames directly (g.dev) and comes back afterwards.
-  const fresh = () => ({
-    t: 0, minutes: T.startMinutes, paused: false, player: Rn.newPlayer(), track: Rn.newTrack(),
-    mini: null, lapse: null, npc: null, grace: 0, won: 0, lost: 0, bumps: 0, lostTo: new Set(),
-    roomT: 0, turnedOnce: false, dev: false, ghost: false,
-  });
-  const g = { state: 'title', stateT: 0, ...fresh() };
+  // Minigame mode: title > games > mini > games (g.free is true)
+  const g = {
+    state: 'title', stateT: 0, t: 0, minutes: T.startMinutes, paused: false,
+    player: L.newPlayer(), cleared: new Set(), lost: new Set(), mini: null, lapse: null, event: null, free: false,
+  };
 
   // ── Input ────────────────────────────────────────────────────
+  const held = { left: new Set(), right: new Set(), jump: new Set() };
   const miniHeld = new Set();
-  let swipe = null; // finger on the screen while running: { id, x0, y0, done }
-  const SWIPE = 28; // how far (in CSS pixels) a finger moves for a swipe
+  let jumpPressed = false;
 
   function releaseAll() {
+    for (const k in held) held[k].clear();
     miniHeld.clear();
-    swipe = null;
+    jumpPressed = false;
+    document.querySelectorAll('#controls button').forEach((b) => b.classList.remove('down'));
+  }
+  function hold(action, source, down) {
+    if (!down) { held[action].delete(source); return; }
+    if (action === 'jump' && g.state === 'run' && !g.paused) jumpPressed = true;
+    held[action].add(source);
   }
 
-  // Running: left/right = change lane or take a turn, up = jump, down = slide
-  const MOVES = {
+  const KEYS = {
     ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
-    ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', ArrowDown: 'slide', KeyS: 'slide',
+    ArrowUp: 'jump', KeyW: 'jump', Space: 'jump',
   };
-  const SIDES = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
-  const CHOICES = { ArrowLeft: 0, KeyA: 0, Digit1: 0, Numpad1: 0, ArrowUp: 1, ArrowDown: 1, KeyW: 1, KeyS: 1, Digit2: 1, Numpad2: 1, ArrowRight: 2, KeyD: 2, Digit3: 2, Numpad3: 2 };
-
-  function move(what) {
-    if (g.state !== 'run' || g.paused) return;
-    Rn.press(g.player, g.track, what);
-  }
+  const CHOICES = { ArrowLeft: 0, Digit1: 0, Numpad1: 0, ArrowUp: 1, ArrowDown: 1, Digit2: 1, Numpad2: 1, ArrowRight: 2, Digit3: 2, Numpad3: 2 };
 
   addEventListener('keydown', (e) => {
-    if (e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const onButton = e.target instanceof HTMLButtonElement && (e.code === 'Space' || e.code === 'Enter');
     if (onButton) return; // let the focused button handle it
-    if (MOVES[e.code]) e.preventDefault();
+    if (KEYS[e.code] || e.code === 'ArrowDown') e.preventDefault();
     if (e.repeat) return;
     SD.audio.unlock();
     if (e.code === 'KeyP' || e.code === 'Escape') { setPaused(!g.paused); return; }
@@ -57,48 +55,62 @@ globalThis.SD = globalThis.SD || {};
       return;
     }
     if (g.state === 'mini') {
-      const side = SIDES[e.code] ?? null;
+      const action = KEYS[e.code];
       const choice = CHOICES[e.code];
-      if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowUp' || e.code === 'KeyW') miniHeld.add(e.code);
-      if (side || choice !== undefined || e.code === 'Space' || e.code === 'Enter') g.mini.press(side, choice ?? null);
+      if (action === 'jump' || e.code === 'Enter') miniHeld.add(e.code);
+      if (action || choice !== undefined || e.code === 'Enter') {
+        g.mini.press(action === 'left' || action === 'right' ? action : null, choice ?? null);
+      }
       return;
     }
-    if (MOVES[e.code]) move(MOVES[e.code]);
+    if (KEYS[e.code]) hold(KEYS[e.code], e.code, true);
   });
-  addEventListener('keyup', (e) => { miniHeld.delete(e.code); });
+  addEventListener('keyup', (e) => {
+    miniHeld.delete(e.code);
+    if (KEYS[e.code]) hold(KEYS[e.code], e.code, false);
+  });
 
-  // Swipe anywhere while running. In minigames the whole screen is the button.
+  // On-screen buttons. Fingers can slide between ← and →.
+  const touching = new Map(); // pointerId → button
+  function setTouch(id, btn) {
+    const old = touching.get(id);
+    if (old === btn) return;
+    if (old) {
+      hold(old.dataset.act, 'p' + id, false);
+      if (![...touching].some(([k, b]) => k !== id && b === old)) old.classList.remove('down');
+    }
+    if (btn) { touching.set(id, btn); hold(btn.dataset.act, 'p' + id, true); btn.classList.add('down'); } else touching.delete(id);
+  }
+  controls.addEventListener('pointerdown', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn || g.state !== 'run') return;
+    e.preventDefault();
+    SD.audio.unlock();
+    try { controls.setPointerCapture(e.pointerId); } catch { /* not supported */ }
+    setTouch(e.pointerId, btn);
+  });
+  controls.addEventListener('pointermove', (e) => {
+    const old = touching.get(e.pointerId);
+    if (!old || old.dataset.act === 'jump') return;
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const btn = el && el.closest('#controls button');
+    if (btn && btn.dataset.act !== 'jump') setTouch(e.pointerId, btn);
+  });
+
+  // In minigames, the whole screen is the button
   app.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'mouse') document.body.classList.add('touch');
     SD.audio.unlock();
-    if (g.paused || !overlay.hidden || e.target.closest('button, a')) return;
+    if (g.state !== 'mini' || g.paused || !overlay.hidden || e.target.closest('button')) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (g.state === 'run') {
-      e.preventDefault();
-      swipe = { id: e.pointerId, x0: e.clientX, y0: e.clientY, done: false };
-      try { app.setPointerCapture(e.pointerId); } catch { /* not supported */ }
-      return;
-    }
-    if (g.state !== 'mini') return;
     e.preventDefault();
     miniHeld.add('p' + e.pointerId);
     const box = stage.getBoundingClientRect();
     const k = (e.clientX - box.left) / box.width;
     g.mini.press(k < 0.5 ? 'left' : 'right', Math.max(0, Math.min(2, Math.floor(k * 3))));
   });
-  app.addEventListener('pointermove', (e) => {
-    if (!swipe || e.pointerId !== swipe.id || swipe.done) return;
-    const dx = e.clientX - swipe.x0, dy = e.clientY - swipe.y0;
-    if (Math.hypot(dx, dy) < SWIPE) return;
-    swipe.done = true;
-    move(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'jump' : 'slide'));
-  });
   for (const type of ['pointerup', 'pointercancel']) {
-    addEventListener(type, (e) => {
-      miniHeld.delete('p' + e.pointerId);
-      // A short tap without swiping jumps
-      if (swipe && e.pointerId === swipe.id) { if (!swipe.done && type === 'pointerup') move('jump'); swipe = null; }
-    });
+    addEventListener(type, (e) => { miniHeld.delete('p' + e.pointerId); setTouch(e.pointerId, null); });
   }
   addEventListener('contextmenu', (e) => { if (e.target.closest('#app')) e.preventDefault(); });
   addEventListener('blur', releaseAll);
@@ -107,15 +119,6 @@ globalThis.SD = globalThis.SD || {};
   // ── Overlay screens ──────────────────────────────────────────
   let overlayAt = 0;
   let primary = null;
-
-  function button(label, fn, cls) {
-    const b = document.createElement('button');
-    b.textContent = label;
-    if (cls) b.className = cls;
-    // Short delay so a late tap doesn't skip the screen
-    b.addEventListener('click', () => { if (performance.now() - overlayAt > 400) { SD.audio.unlock(); fn(b); } });
-    return b;
-  }
 
   // parts: [tag, text, className], buttons: [label, fn]
   function showOverlay(kind, parts, buttons) {
@@ -139,6 +142,14 @@ globalThis.SD = globalThis.SD || {};
     card.scrollTop = 0;
     return card;
   }
+  function button(label, fn, cls) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    if (cls) b.className = cls;
+    // Short delay so a late jump tap doesn't skip the screen
+    b.addEventListener('click', () => { if (performance.now() - overlayAt > 400) { SD.audio.unlock(); fn(b); } });
+    return b;
+  }
   const hideOverlay = () => { overlay.hidden = true; primary = null; };
   const pressPrimary = () => { if (primary) primary.click(); };
 
@@ -155,54 +166,44 @@ globalThis.SD = globalThis.SD || {};
     g.state = s;
     g.stateT = 0;
     app.dataset.state = s;
+    touching.clear();
     releaseAll();
   }
 
-  const getBest = () => { try { const b = parseFloat(localStorage.getItem('sd-best-v4')); return Number.isFinite(b) ? b : null; } catch { return null; } };
+  const getBest = () => { try { const b = parseFloat(localStorage.getItem('sd-best-v2')); return Number.isFinite(b) ? b : null; } catch { return null; } };
 
   function title() {
     setState('title');
     const best = getBest();
+    g.free = false;
     const card = showOverlay('title', [
       ['h1', C.title],
       ['p', C.tagline],
       ['p', C.intro, 'small'],
       ['p', U.controls, 'small keys'],
-      ['p', U.touchControls, 'small touchonly'],
       ['p', best !== null ? fill(U.best, { time: fmt(best) }) : '', 'best'],
-    ], [[U.start, () => start()]]);
-    // Link to the workshop gallery, and the dev mode
-    const links = document.createElement('div');
-    links.className = 'links';
+    ], [[U.start, start], [U.games, () => games()]]);
+    // Link to the workshop gallery
     const link = document.createElement('a');
     link.href = 'https://mariofuest.github.io/krea-vibe/';
     link.textContent = U.allGames;
     link.className = 'gallery';
-    links.append(link, button(U.dev, devMenu, 'gallery'));
-    card.append(links);
+    card.append(link);
   }
 
-  function start(ghost = false) {
-    Object.assign(g, fresh(), { ghost });
-    toast.hidden = true;
-    hideOverlay();
-    setState('run');
-    g.roomT = 0;
-    if (getBest() === null) showToast(U.firstHint);
-  }
-
-  // Dev mode: every minigame as a button
-  function devMenu(_, note) {
-    setState('dev');
-    Object.assign(g, { dev: true, mini: null, minutes: T.startMinutes });
-    const card = showOverlay('dev', [['h2', U.devTitle], ['p', note || U.devText, note ? 'best' : 'small']],
-      [[U.devWalk, () => start(true)], [U.devBack, title]]);
+  // Minigame mode: play any minigame directly, then come back to this list
+  function games(note) {
+    setState('games');
+    Object.assign(g, { free: true, mini: null, minutes: T.startMinutes });
+    const ids = Object.values(SD.families).flat();
+    const card = showOverlay('games', [['h2', U.gamesTitle], ['p', note || U.gamesText, note ? 'best' : 'small']],
+      [[U.gamesRandom, () => { hideOverlay(); playMini(SD.pick(ids)); }], [U.gamesBack, title]]);
     const list = document.createElement('div');
     list.className = 'devlist';
-    for (const [fam, ids] of Object.entries(SD.families)) {
+    for (const fam of Object.keys(SD.families)) {
       const row = document.createElement('div');
       row.className = 'buttons';
-      for (const id of ids) row.append(button(C.events[id].title, () => { hideOverlay(); playMini(id); }));
+      for (const id of SD.families[fam]) row.append(button(C.events[id].title, () => { hideOverlay(); playMini(id); }));
       list.append(row);
     }
     card.insertBefore(list, card.querySelector('.buttons'));
@@ -214,51 +215,54 @@ globalThis.SD = globalThis.SD || {};
     setState('mini');
   }
 
-  function caught(n) {
-    g.npc = n;
-    const id = SD.pick(SD.families[n.fam]);
+  function start() {
+    L.shuffleRooms();
+    Object.assign(g, {
+      t: 0, minutes: T.startMinutes, paused: false, player: L.newPlayer(),
+      cleared: new Set(), lost: new Set(), mini: null, lapse: null, event: null, free: false,
+    });
+    toast.hidden = true;
+    hideOverlay();
+    setState('run');
+  }
+
+  // Caught: one of the event's minigame versions, picked at random
+  function caught(e) {
+    g.event = e;
     setState('intro');
     SD.audio.play('caught');
-    const txt = C.events[id], invites = txt.invites || C.events[n.fam].invites;
+    const id = SD.pick(SD.families[e.id]);
+    const txt = C.events[id], invites = txt.invites || C.events[e.id].invites;
     toast.hidden = true;
     showOverlay('intro', [
       ['h2', txt.title],
-      ['p', `„${SD.pick(invites)}“`, 'quote'],
+      ['p', `\u201e${SD.pick(invites)}\u201c`, 'quote'],
       ['p', txt.how],
       ['p', txt.keys, 'small keys'],
     ], [[U.startMini, () => { hideOverlay(); playMini(id); }]]);
   }
 
-  function afterMini() {
-    g.player.v = T.runner.speedAfterMini;
-    g.grace = T.graceSeconds;
-    setState('run');
-  }
-
   function miniDone() {
     const m = g.mini;
-    if (g.dev && !g.npc) {
+    if (g.free) {
       SD.audio.play(m.result === 'win' ? 'win' : 'lose');
       g.mini = null;
-      devMenu(null, fill(m.result === 'win' ? U.devWon : U.devLost, { name: m.text.title }));
+      games(fill(m.result === 'win' ? U.gamesWon : U.gamesLost, { name: m.text.title }));
       return;
     }
-    const n = g.npc;
-    n.state = 'done';
-    g.npc = null;
     if (m.result === 'win') {
       SD.audio.play('win');
-      g.won++;
+      g.cleared.add(m.family);
       g.mini = null;
-      afterMini();
+      Object.assign(g.player, { vx: 0, buffer: 0 });
+      setState('run');
       showToast(m.text.win);
       return;
     }
     // Lost: the clock races ahead while you stay, then you carry on from here.
+    // The event is over for the night, so it can't catch you again.
     SD.audio.play('lose');
-    g.lost++;
-    g.lostTo.add(n.i);
-    g.lapse = { id: m.id, text: m.loseText, from: g.minutes, nextTick: 0.5 };
+    g.lapse = { id: m.id, fam: m.family, text: m.loseText, from: g.minutes, nextTick: 0.5 };
     g.mini = null;
     setState('lapse');
   }
@@ -267,12 +271,15 @@ globalThis.SD = globalThis.SD || {};
     const l = g.lapse, k = Math.min(1, g.stateT / T.lapseSeconds);
     g.minutes = l.from + T.lapseMinutes * k * k * (3 - 2 * k); // slow, fast, slow
     if (g.stateT >= l.nextTick) {
-      l.nextTick += l.id.startsWith('dance') ? 0.4 : 0.2;
-      SD.audio.play(l.id.startsWith('dance') ? 'beat' : 'tick');
+      l.nextTick += l.fam === 'dance' ? 0.4 : 0.2;
+      SD.audio.play(l.fam === 'dance' ? 'beat' : 'tick');
     }
     if (k < 1) return;
+    g.cleared.add(l.fam);
+    g.lost.add(l.fam);
     g.lapse = null;
-    afterMini();
+    Object.assign(g.player, { vx: 0, buffer: 0 });
+    setState('run');
     showToast(fill(U.keepGoing, { time: fmt(g.minutes) }));
   }
 
@@ -285,27 +292,27 @@ globalThis.SD = globalThis.SD || {};
     setState('end');
     SD.audio.play('end');
     const best = getBest();
-    const counts = !g.ghost;
-    const isBest = counts && (best === null || g.minutes < best);
-    if (isBest) { try { localStorage.setItem('sd-best-v4', String(g.minutes)); } catch { /* storage unavailable */ } }
+    const isBest = best === null || g.minutes < best;
+    if (isBest) { try { localStorage.setItem('sd-best-v2', String(g.minutes)); } catch { /* storage unavailable */ } }
     const ending = endingFor(g.minutes);
+    const lost = g.lost.size, won = g.cleared.size - lost, dodged = L.events.length - g.cleared.size;
     showOverlay('end', [
       ['p', U.exitAt, 'small'],
       ['h1', fmt(g.minutes), 'time'],
       ['h2', ending.title],
       ['p', ending.text],
-      ['p', fill(U.stats, { dodged: g.track.things.filter((o) => o.state === 'passed').length, won: g.won, lost: g.lost, bumps: g.bumps }), 'small'],
-      ['p', isBest ? U.newBest : best !== null ? fill(U.best, { time: fmt(best) }) : '', 'best'],
-    ], [[U.again, () => start()], [U.share, (b) => share(b, ending)]]);
+      ['p', fill(U.stats, { dodged, won, lost }), 'small'],
+      ['p', isBest ? U.newBest : fill(U.best, { time: fmt(best) }), 'best'],
+    ], [[U.again, start], [U.share, (b) => share(b, ending)]]);
   }
 
-  async function share(btn, ending) {
+  async function share(button, ending) {
     let str = fill(C.share, { time: fmt(g.minutes), ending: ending.title });
     if (location.protocol.startsWith('http')) str += ' ' + location.href;
     try {
       if (navigator.share && document.body.classList.contains('touch')) { await navigator.share({ text: str }); return; }
       await navigator.clipboard.writeText(str);
-      btn.textContent = U.copied;
+      button.textContent = U.copied;
     } catch (err) {
       if (err && err.name === 'AbortError') return;
       prompt(U.copyPrompt, str);
@@ -317,10 +324,12 @@ globalThis.SD = globalThis.SD || {};
     if (on === g.paused || (on && !['run', 'mini', 'lapse'].includes(g.state))) return;
     g.paused = on;
     releaseAll();
+    touching.clear();
     if (on) {
-      const back = g.dev && !g.npc && g.state === 'mini';
       showOverlay('pause', [['h2', U.pause], ['p', fill(U.pausedAt, { time: fmt(g.minutes) })]],
-        [[U.resume, () => setPaused(false)], [back ? U.devBack : U.restart, () => { g.paused = false; if (back) devMenu(); else start(g.ghost); }]]);
+        [[U.resume, () => setPaused(false)], g.free
+          ? [U.gamesBack, () => { g.paused = false; games(); }]
+          : [U.restart, () => { g.paused = false; start(); }]]);
     } else hideOverlay();
   }
 
@@ -328,32 +337,26 @@ globalThis.SD = globalThis.SD || {};
   $('mute').textContent = SD.audio.muted ? U.soundOff : U.soundOn;
   $('pause').textContent = U.pause;
   $('taphere').textContent = U.tapHere;
-    $('mute').addEventListener('click', (e) => { toggleMute(); e.currentTarget.blur(); });
+  controls.querySelector('[data-act=jump]').textContent = U.jump;
+  controls.querySelector('[data-act=left]').setAttribute('aria-label', U.left);
+  controls.querySelector('[data-act=right]').setAttribute('aria-label', U.right);
+  $('mute').addEventListener('click', (e) => { toggleMute(); e.currentTarget.blur(); });
   $('pause').addEventListener('click', (e) => { setPaused(!g.paused); e.currentTarget.blur(); });
 
   // ── Loop ─────────────────────────────────────────────────────
   function step(dt) {
     g.stateT += dt;
-    g.t += dt;
-    if (g.state === 'title') return;
+    if (g.state === 'title' || g.state === 'end' || g.state === 'games') { g.t += dt; return; }
     if (g.state === 'run') {
+      g.t += dt;
       g.minutes += dt * T.minutesPerSecond;
-      g.grace = Math.max(0, g.grace - dt);
-      g.roomT += dt;
-      const R = T.runner;
-      for (const ev of Rn.step(g.player, g.track, dt, g.grace > 0 || g.ghost)) {
-        if (ev.room !== undefined) g.roomT = 0;
-        if (ev.turned) { g.turnedOnce = true; SD.audio.play('good'); }
-        if (ev.bump) {
-          const extra = ev.bump === 'wall' ? R.wallMinutes : R.stumbleMinutes;
-          g.minutes += extra;
-          g.bumps++;
-          SD.audio.play('bad');
-          showToast(fill(C.runner.bump[ev.bump], { min: extra }));
-        }
-        if (ev.hit) { caught(ev.hit); return; }
-        if (ev.bed) { setState('exit'); SD.audio.play('win'); return; }
-      }
+      const p = g.player;
+      const input = { left: held.left.size > 0, right: held.right.size > 0, jump: held.jump.size > 0, jumpPressed };
+      jumpPressed = false;
+      if (L.stepPlayer(p, input, dt)) SD.audio.play('jump');
+      if (p.x >= L.DOOR_X + 30) { p.vx = 0; setState('exit'); SD.audio.play('win'); return; }
+      const e = L.caughtBy(p, g.t, g.cleared);
+      if (e) caught(e);
     } else if (g.state === 'mini') {
       g.minutes += dt * T.minutesPerSecond;
       const m = g.mini;
@@ -362,7 +365,7 @@ globalThis.SD = globalThis.SD || {};
       if (m.sound) { SD.audio.play(m.sound); m.sound = null; }
       if (m.result) miniDone();
     } else if (g.state === 'lapse') stepLapse();
-    else if (g.state === 'exit' && g.stateT > 1.6) finish();
+    else if (g.state === 'exit' && g.stateT > 1.4) finish();
   }
 
   let last = 0, acc = 0;
@@ -370,9 +373,9 @@ globalThis.SD = globalThis.SD || {};
     requestAnimationFrame(loop);
     acc += Math.min(0.1, (now - last) / 1000);
     last = now;
-    while (acc >= Rn.STEP) {
-      acc -= Rn.STEP;
-      if (!g.paused) step(Rn.STEP);
+    while (acc >= L.STEP) {
+      acc -= L.STEP;
+      if (!g.paused) step(L.STEP);
     }
     draw();
   }
@@ -381,7 +384,7 @@ globalThis.SD = globalThis.SD || {};
     SD.render.frame(ctx, g);
   }
 
-  // Landscape fills the screen. Portrait puts the scene on top and leaves room below for your thumb.
+  // Landscape fills the screen. Portrait puts the scene on top and the buttons below.
   function resize() {
     const cs = getComputedStyle(app);
     const w = app.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
@@ -404,12 +407,12 @@ globalThis.SD = globalThis.SD || {};
   addEventListener('resize', resize);
   if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
 
-  SD.game = { g, start, caught, miniDone, finish, step, draw, resize, devMenu, playMini };
+  SD.game = { g, start, caught, miniDone, finish, step, draw, resize, games, playMini };
   title();
   resize();
-  if (new URLSearchParams(location.search).has('dev')) devMenu();
+  if (new URLSearchParams(location.search).has('games')) games();
   if (document.fonts) {
-    document.fonts.load('20px "Jersey 20"', 'Aő').then(draw, () => {});
+    document.fonts.load('20px "Jersey 20"', 'A\u0151').then(draw, () => {});
   }
   requestAnimationFrame((now) => { last = now; loop(now); });
 })();

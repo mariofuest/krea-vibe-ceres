@@ -486,12 +486,11 @@ globalThis.SD = globalThis.SD || {};
     if (g.state === 'lapse') { lapse(g); return; }
     if (g.mini && g.state === 'mini') { minigame(g); hud(g); return; }
     if (g.state === 'end') { courtyard(g); return; }
-    SD.drawRun(g);
-    if (g.state === 'exit') { c.globalAlpha = Math.min(1, g.stateT / 1.2); R(0, 0, view.W, H, '#141a45'); c.globalAlpha = 1; }
+    SD.drawLevel(g);
   }
 
   SD.render = { view, frame, clockText };
-  // Shared drawing helpers for drawworld.js and drawmini.js
+  // Shared drawing helpers for drawlevel.js and drawmini.js
   SD.draw = {
     get c() { return c; }, R, text, wrapped, panel, bar, person, PLAYER, CAST, beer, seated, speech, mix, dawn, cloud,
     arrow, feeling, pips, wallClock, windowAt, THEMES, DRAW, LAPSE, H, FONT, INK, CREAM, AMBER, GREEN, RED, BLUE, view,
