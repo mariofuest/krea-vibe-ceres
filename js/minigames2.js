@@ -388,64 +388,31 @@ globalThis.SD = globalThis.SD || {};
     }
   }
 
-  // ── Clock: night phase. Spot who opens their eyes ──
-  class Night extends Score {
-    constructor() { super('clock'); this.round(); }
-    round() {
-      this.demon = Math.floor(Math.random() * 3);
-      this.phase = 'night'; this.phaseT = 0;
-      this.nightTime = rnd(2.6, 3.4);
-      const at = rnd(0.7, this.nightTime - 0.8);
-      this.peeks = [{ who: this.demon, at, eyes: true }];
-      if (Math.random() < 0.6) this.peeks.push({ who: (this.demon + 1 + Math.floor(Math.random() * 2)) % 3, at: rnd(0.5, this.nightTime - 0.5), eyes: false });
-      this.answer = null;
-    }
-    // Who has their eyes open or is twitching right now
-    look(who) {
-      if (this.phase !== 'night') return null;
-      const p = this.peeks.find((k) => k.who === who && this.phaseT >= k.at && this.phaseT < k.at + this.cfg.peek);
-      return p ? (p.eyes ? 'eyes' : 'twitch') : null;
+  // ── Clock: your defence speech. Annika accuses you: pick the one good defence out of three ──
+  class Defence extends Score {
+    constructor() { super('clock'); this.deck = shuffle(this.text.rounds); this.next(); }
+    next() {
+      if (!this.deck.length) this.deck = shuffle(this.text.rounds);
+      const r = this.deck.pop();
+      this.say = r.say; this.best = r.good;
+      this.options = shuffle([r.good, ...shuffle(r.bad).slice(0, 2)]);
+      this.roundT = 0; this.answer = null;
     }
     press(side, choice) {
-      if (this.result || this.phase !== 'day' || choice == null) return;
+      // Too early to have read anything: that tap was meant for the round before
+      if (this.result || this.answer || choice == null || this.roundT < 0.3) return;
       this.reply(choice);
     }
     reply(choice) {
-      const ok = choice === this.demon;
-      this.answer = { choice, ok };
-      this.phase = 'reveal'; this.phaseT = 0;
+      const ok = choice != null && this.options[choice] === this.best;
+      this.answer = { choice, ok, crowd: choice == null ? this.text.tooSlow : pick(ok ? this.text.believe : this.text.doubt) };
+      this.roundT = 0;
       if (ok) this.good(); else this.bad();
     }
     tick(dt) {
-      this.phaseT += dt;
-      if (this.phase === 'night' && this.phaseT > this.nightTime) { this.phase = 'day'; this.phaseT = 0; this.sound = 'warn'; }
-      else if (this.phase === 'day' && this.phaseT > this.cfg.chooseTime) this.reply(null);
-      else if (this.phase === 'reveal' && this.phaseT > 1.2 && !this.result) this.round();
-    }
-  }
-
-  // ── Clock 2: vote. Tap when the clock hand points at you ──
-  class Vote extends Score {
-    constructor() { super('clock2'); this.a = Math.PI; this.lap = 0; this.tapped = false; this.speed = this.cfg.speed; }
-    // 0 = pointing at you (bottom), distance in seconds
-    get away() {
-      const d = Math.atan2(Math.sin(this.a - Math.PI / 2), Math.cos(this.a - Math.PI / 2));
-      return d / this.speed;
-    }
-    press() {
-      if (this.result) return;
-      if (Math.abs(this.away) <= this.cfg.window && !this.tapped) { this.tapped = true; this.speed += 0.35; this.good(); }
-      else this.bad();
-    }
-    tick(dt) {
-      const before = this.away;
-      this.a += this.speed * dt;
-      // The hand just passed you without a tap
-      if (before < this.cfg.window && this.away > this.cfg.window) {
-        if (!this.tapped) this.bad();
-        this.tapped = false;
-      }
-      if (Math.floor(this.a / (Math.PI / 4)) !== Math.floor((this.a - this.speed * dt) / (Math.PI / 4))) this.sound = this.sound || 'tick';
+      this.roundT += dt;
+      if (!this.answer) { if (this.roundT > this.cfg.roundTime) this.reply(null); return; }
+      if (this.roundT > 1.5) this.next();
     }
   }
 
@@ -518,8 +485,7 @@ globalThis.SD = globalThis.SD || {};
     stars: () => new Yawn(),
     stars2: () => new Blanket(),
     stars3: () => new Constellation(),
-    clock: () => new Night(),
-    clock2: () => new Vote(),
+    clock: () => new Defence(),
     cuddle: () => new Sneak(),
     cuddle2: () => new Breathe(),
   });

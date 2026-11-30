@@ -255,24 +255,31 @@ SD.content = {
       ],
     },
     clock: {
-      title: 'Blood on the Clocktower',
-      invites: ['Wir brauchen noch einen Spieler! Du wirst die Wäscherin.', 'Nur ein Skript, versprochen!', 'Du darfst auch Erzähler sein!'],
-      how: 'Nachtphase: Alle schließen die Augen. Wer heimlich blinzelt, ist der Dämon. Tippe am Tag auf ihn. Zucken zählt nicht!',
+      title: 'Annikas Anklage',
+      invites: ['Annika hat dich angeklagt!', 'Annika klagt dich an. Einfach so. Was sagst du dazu?', 'Halt! Erst deine Verteidigungsrede!'],
+      how: 'Blood on the Clocktower: Annika klagt dich an! Wähle 3-mal die beste Verteidigung. Bei 2 schlechten wirst du hingerichtet.',
       keys: 'Tasten: ←, ↑ und → oder 1, 2 und 3',
-      win: 'Der Dämon ist tot. Das Gute siegt, und du gehst schlafen.',
-      lose: ['Falsch geraten. Du wirst hingerichtet und bist jetzt ein Geist. Geister bleiben bis zum Ende.', 'Der Dämon gewinnt. Revanche!'],
-      night: 'Nacht',
-      day: 'Tag: Wer ist der Dämon?',
-      roles: ['Wäscherin', 'Empath', 'Mönch'],
-    },
-    clock2: {
-      title: 'Die Abstimmung',
-      invites: ['Wir brauchen noch einen Spieler! Du wirst die Wäscherin.', 'Nur ein Skript, versprochen!'],
-      how: 'Der Zeiger geht reihum. Tippe genau, wenn er auf dich zeigt, und heb die Hand. 3-mal!',
-      keys: 'Tippen: Leertaste',
-      win: 'Hingerichtet! Leider dich selbst. Dafür darfst du jetzt ins Bett.',
-      lose: ['Falsch abgestimmt. Jetzt diskutiert ihr bis zum Morgengrauen.'],
-      you: 'Du',
+      win: 'Das Dorf glaubt dir. Annika klagt jetzt jemand anderen an. Einfach so.',
+      lose: ['Hingerichtet! Du warst unschuldig. Geister müssen leider bis zum Ende bleiben.', 'Das ganze Dorf stimmt gegen dich. Annika sogar mit beiden Händen. Als Geist bleibst du bis zum Ende.'],
+      accuser: 'Annika',
+      // What the village says about your defence
+      believe: ['Klingt logisch.', 'Da ist was dran.', 'Okay, guter Punkt.'],
+      doubt: ['Hinrichten!', 'Sehr verdächtig!', 'Ich hebe die Hand!'],
+      tooSlow: 'Schweigen ist verdächtig!',
+      // say = what Annika says, good = the one good defence, bad = at least two bad ones (the game picks two).
+      // Keep every defence under about 55 characters.
+      rounds: [
+        { say: 'Ich klage dich an! Einfach so. Bauchgefühl.', good: 'Dein Bauch wollte gestern schon den Mönch hinrichten.', bad: ['Mein Bauch sagt auch, dass ich es bin.', 'Mist. Wie hast du das gemerkt?', 'Respekt. Dein Bauch ist echt gut.'] },
+        { say: 'Du hast verdächtig gegähnt!', good: 'Es ist mitten in der Nacht. Hier gähnen alle.', bad: ['Töten macht eben müde.', 'Das war kein Gähnen. Das war mein Dämonenlachen.'] },
+        { say: 'Was ist überhaupt deine Rolle?', good: 'Wäscherin. Ich sag euch gern, was ich weiß.', bad: ['Welche Rolle ist denn noch frei?', 'Dämon. Äh, ich meine natürlich: Mönch!', 'Moment, ich frag kurz meine Komplizen.'] },
+        { say: 'Wo warst du letzte Nacht?', good: 'Hier im Kreis. Augen zu, wie alle anderen.', bad: ['Nur kurz jemanden umbringen.', 'Kommt drauf an. Wer ist denn gestorben?', 'Das steht alles in meinem Mordtagebuch.'] },
+        { say: 'Warum lebst du eigentlich noch?', good: 'Damit ihr mich verdächtigt! Das ist der Plan des Dämons.', bad: ['Ich greife mich doch nicht selbst an!', 'Weil ich die Opfer aussuche.'] },
+        { say: 'Du warst die ganze Zeit so still!', good: 'Ich habe zugehört. Soll ich alles zusammenfassen?', bad: ['Ich musste mir erst eine gute Lüge ausdenken.', 'Pssst! Ich plane gerade die nächste Nacht.'] },
+        { say: 'Du redest viel zu viel!', good: 'Klar! Das Dorf braucht meine Infos.', bad: ['Ja, damit niemand nach dem Dämon sucht.', 'Dabei hab ich die Leichen noch gar nicht erwähnt!'] },
+        { say: 'Der Empath hat eine 1. Und du sitzt daneben!', good: 'Daneben sitzen zwei. Prüft auch die andere Seite!', bad: ['Nur eine 1? Dann fehlt da noch jemand von uns.', 'Okay, dann setze ich mich eben um.'] },
+        { say: 'Gib es zu: Du bist der Dämon!', good: 'Vergleicht erst mal meine Infos mit euren.', bad: ['Nur beruflich. Privat bin ich sehr nett.', 'Ja, aber nur ein ganz kleiner.', 'Das wollte ich eigentlich erst am Ende verraten.'] },
+        { say: 'Du willst doch nur ins Bett!', good: 'Klar! Aber vorher finden wir noch den Dämon.', bad: ['Nein, erst muss ich noch zwei Leute töten.', 'Quatsch, Dämonen schlafen nie. Ups.'] },
+      ],
     },
     cuddle: {
       title: 'Rausschleichen',
@@ -386,8 +393,7 @@ SD.tuning = {
   // Sternbild oder nicht: right = constellations to tap, wrong = mistakes (tapped a random word or missed a constellation).
   // Each word stays for wordFrom (at the start) to wordTo (at the end) seconds. real = chance of a constellation.
   stars3: { right: 5, wrong: 3, wordFrom: 2.1, wordTo: 1.5, real: 0.5 },
-  clock: { right: 2, wrong: 2, peek: 0.45, chooseTime: 4 },
-  clock2: { right: 3, wrong: 2, speed: 2.4, window: 0.16 },
+  clock: { right: 3, wrong: 2, roundTime: 11 }, // Annikas Anklage: roundTime = seconds to read and pick a defence
   // Rausschleichen: distance to crawl, speed while holding, noise per second = noiseBase + noiseRamp * seconds held,
   // calm = how fast noise drops when you let go. Someone twitches every watchFrom to watchTo s, looks lookFrom to lookTo s after warn s.
   cuddle: { distance: 100, speed: 18, noiseBase: 0.25, noiseRamp: 0.6, calm: 0.55, watchFrom: 2, watchTo: 3.4, warn: 0.55, lookFrom: 0.8, lookTo: 1.3, grace: 0.15, pullBack: 20, wrong: 2, timeLimit: 25 },

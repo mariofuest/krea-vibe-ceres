@@ -66,19 +66,6 @@ globalThis.SD = globalThis.SD || {};
     }
   }
 
-  // Simple big head for the clocktower players. look: null | 'eyes' | 'twitch'
-  function head(x, y, o, look, demon) {
-    const dx = look === 'twitch' ? Math.sin(Date.now() / 30) * 4 : 0;
-    x += dx;
-    R(x - 52, y + 40, 104, 70, INK); R(x - 48, y + 44, 96, 66, o.shirt);
-    panel(x - 38, y - 38, 76, 78, o.skin, INK, 5);
-    R(x - 38, y - 38, 76, 20, o.hair); R(x - 38, y - 18, 10, 20, o.hair); R(x + 28, y - 18, 10, 20, o.hair);
-    if (look === 'eyes') { R(x - 22, y - 6, 14, 12, CREAM); R(x + 8, y - 6, 14, 12, CREAM); R(x - 18, y - 3, 7, 7, RED); R(x + 12, y - 3, 7, 7, RED); }
-    else { R(x - 22, y, 14, 4, INK); R(x + 8, y, 14, 4, INK); }
-    R(x - 10, y + 20, 20, 4, INK);
-    if (demon) { R(x - 36, y - 56, 12, 20, RED); R(x + 24, y - 56, 12, 20, RED); R(x - 32, y - 64, 6, 10, RED); R(x + 26, y - 64, 6, 10, RED); }
-  }
-
   function unoCard(x, y, w, h, card, edge = INK, lift = 0) {
     panel(x, y - lift, w, h, CARD_COLORS[card.color], edge, 6);
     panel(x + 12, y + 14 - lift, w - 24, h - 28, CREAM, INK, 4);
@@ -312,40 +299,25 @@ globalThis.SD = globalThis.SD || {};
       person(m, 470, { ...PLAYER, scale: 1.8, back: true, pose: a && a.tapped ? 'up' : undefined });
     },
     clock(g, W) {
-      const night = g.phase === 'night';
-      R(0, 0, W, H, night ? '#1a1430' : '#5c4b63');
-      c.fillStyle = night ? '#f7ecc0' : '#ffd98a'; c.beginPath(); c.arc(W - 110, 100, 30, 0, Math.PI * 2); c.fill();
-      if (night) { c.fillStyle = '#1a1430'; c.beginPath(); c.arc(W - 96, 92, 28, 0, Math.PI * 2); c.fill(); }
+      R(0, 0, W, H, '#4a1f2f'); R(0, 280, W, 210, '#351522'); R(0, 280, W, 4, INK);
       scoreRow(g, W);
-      text(night ? g.text.night : g.text.day, W / 2, 140, 34, night ? '#8e9ad6' : AMBER, { bold: true, maxW: W - 60 });
-      const xs = [W * 0.2, W * 0.5, W * 0.8];
-      xs.forEach((x, i) => {
-        const look = g.look(i), shown = g.phase === 'reveal' && i === g.demon;
-        head(x, 280, CAST[i], look, shown);
-        const a = g.answer, col = a && (a.choice === i || shown) ? (i === g.demon ? GREEN : RED) : CREAM;
-        panel(x - 70, 410, 140, 34, col, INK, 4);
-        text(g.text.roles[i], x, 427, 22, INK, { bold: true, maxW: 130 });
+      const a = g.answer, bx = W * 0.23, bw = W * 0.54, m = W / 2;
+      // Annika on the left, you on the right, the village in between.
+      // The more bad defences, the more hands go up.
+      person(W * 0.11, 280, { ...CAST[1], scale: 2, pose: 'reach' });
+      person(W * 0.89, 280, { ...PLAYER, scale: 2, face: -1, pose: a && a.choice != null ? 'up' : undefined });
+      for (let i = 0; i < 4; i++) person(m + (i - 1.5) * 64, 280, { ...CAST[[2, 0, 3, 2][i]], scale: 0.8, face: i < 2 ? 1 : -1, pose: i < g.wrong * 2 ? 'up' : undefined });
+      panel(bx, 92, bw, 94, CREAM, INK, 5);
+      text(g.text.accuser, m, 108, 20, RED, { bold: true });
+      wrapped(g.say, m, 148, 25, INK, bw - 20, true);
+      if (a) text(a.crowd, m, 209, 26, a.ok ? GREEN : RED, { bold: true, maxW: bw });
+      else bar(bx, 202, bw, 8, 1 - g.roundT / g.cfg.roundTime, AMBER);
+      g.options.forEach((opt, i) => {
+        const w = W / 3 - 20, x = (W / 3) * i + 10;
+        const col = a ? (opt === g.best ? GREEN : a.choice === i ? RED : '#8a6070') : '#e8c4ce';
+        panel(x, 300, w, 176, col, INK, 5);
+        wrapped(opt, x + w / 2, 388, 25, INK, w - 16, true);
       });
-      if (g.phase === 'day') bar(W / 2 - 120, 462, 240, 8, 1 - g.phaseT / g.cfg.chooseTime, AMBER);
-    },
-    clock2(g, W) {
-      R(0, 0, W, H, '#5c2340');
-      scoreRow(g, W);
-      const cx = W / 2, cy = 268, r = 128;
-      c.fillStyle = INK; c.beginPath(); c.arc(cx, cy, r + 14, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#f6ead0'; c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
-      // Your window at the bottom
-      const win = g.cfg.window * g.speed;
-      c.fillStyle = 'rgba(123,216,143,.55)'; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, r, Math.PI / 2 - win, Math.PI / 2 + win); c.closePath(); c.fill();
-      for (let k = 0; k < 8; k++) {
-        const a = (k / 8) * Math.PI * 2 + Math.PI / 2, x = cx + Math.cos(a) * (r + 46), y = cy + Math.sin(a) * (r + 40);
-        if (k === 0) { panel(x - 30, y - 20, 60, 40, AMBER, INK, 4); text(g.text.you, x, y, 24, INK, { bold: true }); }
-        else { R(x - 14, y - 14, 28, 28, INK); R(x - 11, y - 11, 22, 22, CAST[k % 4].skin); R(x - 11, y - 11, 22, 7, CAST[k % 4].hair); }
-      }
-      c.save(); c.translate(cx, cy); c.rotate(g.a - Math.PI / 2);
-      R(-5, -10, 10, r - 10, INK); R(-12, r - 30, 24, 20, RED);
-      c.restore();
-      R(cx - 12, cy - 12, 24, 24, INK);
     },
     cuddle(g, W) {
       R(0, 0, W, H, '#3a3f63');

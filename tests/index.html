@@ -187,11 +187,7 @@ const bots = {
   stars: (g) => { const i = g.who.findIndex((p) => p.state === 'look' && g.t - p.at > 0.3); if (i >= 0) g.press(null, i); },
   stars2: (g) => { for (const u of g.active) if (g.t - u.at > 0.3) g.press(u.side); },
   stars3: (g) => { if (!g.answer && g.real && g.wordT > 0.9) g.press(); },
-  clock: (g) => {
-    for (let i = 0; i < 3; i++) if (g.look(i) === 'eyes') g.botSeen = i;
-    if (g.phase === 'day' && g.phaseT > 0.8) { g.press(null, g.botSeen); g.botSeen = null; }
-  },
-  clock2: (g) => { if (Math.abs(g.away) < g.cfg.window * 0.6 && !g.tapped) g.press(); },
+  clock: (g) => { if (!g.answer && g.roundT > 3) g.press(null, g.options.indexOf(g.best)); },
   // Crawls in short bursts, stops when someone twitches
   cuddle: (g) => { g.held = g.phase === 'calm' && (g.held ? g.holdT < 0.8 && g.noise < 0.75 : g.noise < 0.25); },
   cuddle2: (g) => { g.held = g.t - g.phaseAt > 0.2 ? g.inhale : !g.inhale; },

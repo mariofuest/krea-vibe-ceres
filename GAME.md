@@ -12,10 +12,10 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - Room order changes every game, with rules (`PLACES` in `js/level.js`): Aufenthaltsraum 1st or 2nd, Besinnungsraum not before 3rd, Küche 5th or 6th, exit always last. 72 orders, never the same twice in a row.
 - Every room has 3 versions, picked at random per room. Same length; the event and the furniture move a bit and the people's routine is shifted in time (`VERSIONS` in `js/level.js`). Colours, floor, lights and wall decoration differ (`LOOKS` in `js/drawlevel.js`). Never hardcode world positions in drawing code.
 - Forks: every game has 1–2 forks at doorways between rooms (random): two small rooms stacked on top of each other, each with its own look and name. Walk through the lower one = its minigame; jump onto the floor between them and walk through the upper one = the other minigame. You can't avoid both. Every fork has at least one of the kinds without a room (stars, clock, cuddle); the other may be a room's kind, and choosing it clears that room for the night. (`makeForks`/`FORK` in `js/level.js`, `drawFork` in `js/drawlevel.js`, names in `forkRooms` in `js/content.js`.)
-- Getting caught starts one of that event's minigame versions (random; 2 each, stars has 3). Win: carry on, and that event is over for the night. Lose: an animation plays while the clock jumps ahead one hour, then you carry on from the same spot. No game over.
+- Getting caught starts one of that event's minigame versions (random; 2 each, but stars has 3 and clock has 1). Win: carry on, and that event is over for the night. Lose: an animation plays while the clock jumps ahead one hour, then you carry on from the same spot. No game over.
 - The clock runs while you move and during minigames. It stops while you read instructions.
 - Green puddles slow you down. The ending depends on your exit time.
-- Minigame mode ("Minispiele" on the title screen, or `?games` in the address): play any of the 19 minigames directly, or a random one.
+- Minigame mode ("Minispiele" on the title screen, or `?games` in the address): play any of the 18 minigames directly, or a random one.
 - All text in the game is German ("du", gender-neutral). It's an inside joke for the academy; more jokes will be added.
 
 ## Minigames (id: name)
@@ -26,7 +26,7 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - talk: pick the reaction / talk2: nod in the pauses, don't interrupt
 - fryer: catch toothbrushes / fryer2: pass the plates
 - (only at forks and in the minigame mode:) stars: Ansteckendes Gähnen (yawn at whoever turns round to you, not at those pointing at the sky) / stars2: Deckenklau (pull back the shared blanket on the side that shivers, once) / stars3: Sternbild oder nicht? (words appear, tap only the real constellations; word lists in `js/content.js`, official 88 only)
-- clock: night phase, spot who opens their eyes / clock2: tap when the clock hand points at you
+- clock: Annikas Anklage (Blood on the Clocktower: Annika accuses you, pick the one good defence out of three; accusations in `js/content.js`)
 - cuddle: Rausschleichen (hold to crawl out of the heap quietly, freeze when someone looks) / cuddle2: fake sleeping, breathe with the circle
 
 ## Controls
