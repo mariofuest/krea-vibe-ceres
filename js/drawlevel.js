@@ -33,7 +33,7 @@ globalThis.SD = globalThis.SD || {};
       { wall: '#6a3f3a', low: '#52302c', floor: '#5f4a3a', line: '#4a392d', floor2: 'carpet', lights: 'string', decor: ['lamp', 'window', 'plant'] },
       { wall: '#3f5a3f', low: '#304630', floor: '#8a6a4a', line: '#70553a', floor2: 'planks', lights: 'bunting', decor: ['window', 'poster', 'lamp'] },
     ],
-    [ // Ruhige Ecke
+    [ // Besinnungsraum
       { ...THEMES[4], floor2: 'planks', lights: 'string', decor: ['window', 'poster'] },
       { wall: '#3a3f5c', low: '#2c3047', floor: '#5a4f6a', line: '#463d54', floor2: 'carpet', lights: 'lamps', decor: ['plant', 'window', 'clock'] },
       { wall: '#5f5a7a', low: '#4a4661', floor: '#6a5a4a', line: '#56483a', floor2: 'carpet', lights: 'none', decor: ['window', 'shelf', 'plant'] },
@@ -133,7 +133,7 @@ globalThis.SD = globalThis.SD || {};
 
     // Doorway and room sign
     if (x0 > 0) { R(x0 - 14, 110, 28, G - 110, INK); R(x0 - 8, 110, 16, G - 110, '#b07a4f'); }
-    const sx = x0 + [60, 140, 90][v];
+    const sx = x0 + [190, 260, 220][v]; // right of a fork's little house in the doorway
     panel(sx, 122, 190, 34, CREAM, INK, 4);
     text(SD.content.rooms[i] || '', sx + 95, 139, 22, INK, { maxW: 180, bold: true });
   }
@@ -365,9 +365,10 @@ globalThis.SD = globalThis.SD || {};
     }
   }
 
+  const mix2 = (minutes) => D.mix('#141a45', '#ffb37a', D.dawn(minutes));
   function drawFork(f, g) {
     const F = L.FORK, x0 = f.x - F.half, x1 = f.x + F.half, names = SD.content.forkRooms;
-    const top = G - F.ceiling - 14, roof = top - 24;
+    const top = G - F.ceiling - 14;
     const off = (fam) => g.cleared.has(fam); // already had that minigame: its person waves you through
     // Rooms: [family, top, bottom]
     const rooms = [[f.high, G - F.ceiling, G - F.floor], [f.low, G - F.under, G]];
@@ -379,11 +380,13 @@ globalThis.SD = globalThis.SD || {};
       panel(x0 + 8, t0 + 4, 112, 20, CREAM, INK, 2);
       text(names[fam], x0 + 64, t0 + 14, 16, INK, { bold: true, maxW: 106 });
     }
-    // Floor between them, ceiling, roof with a sign
+    // Floor between them and the ceiling above the upper room
     R(x0 - 4, G - F.floor, x1 - x0 + 8, F.floor - F.under, INK); R(x0, G - F.floor + 3, x1 - x0, F.floor - F.under - 6, '#b07a4f');
     R(x0 - 4, top, x1 - x0 + 8, 14, INK); R(x0, top + 3, x1 - x0, 8, '#b07a4f');
-    c.fillStyle = INK; c.beginPath(); c.moveTo(x0 - 16, top); c.lineTo(f.x, roof - 26); c.lineTo(x1 + 16, top); c.fill();
-    c.fillStyle = '#8a4b3a'; c.beginPath(); c.moveTo(x0 - 6, top - 3); c.lineTo(f.x, roof - 20); c.lineTo(x1 + 6, top - 3); c.fill();
+    // Above: the little house's wall goes up to the ceiling, with a window and a lamp
+    R(x0 - 4, 0, x1 - x0 + 8, top, INK); R(x0, 0, x1 - x0, top - 3, '#6a4a5a');
+    for (let y = 18; y < top - 10; y += 22) for (let x = x0 + ((y / 22) % 2 ? 0 : 22); x < x1 - 10; x += 44) R(x + 2, y, 40, 3, '#5a3d4c');
+    panel(f.x - 30, top - 110, 60, 70, mix2(g.minutes), INK, 4); R(f.x - 2, top - 110, 4, 70, INK); R(f.x - 30, top - 77, 60, 4, INK);
     // Who's calling you
     if (!f.done && Math.floor(g.t / 2) % 2 === 0 && Math.abs(g.player.x - f.x) < 560) {
       const [fam, , t1] = rooms[Math.floor(g.t / 4) % 2];

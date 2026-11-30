@@ -12,7 +12,7 @@ SD.content = {
   intro: 'Weich allen aus, die dich wach halten wollen. Wirst du erwischt, kommt ein Minispiel. Gewinnst du, kommst du schnell davon. Verlierst du, bleibst du eine Stunde hängen. Die Räume sind jedes Mal anders angeordnet.',
 
   // Room signs, in the standard order (the game shuffles them)
-  rooms: ['Aufenthaltsraum', 'Tanzfläche', 'Lounge', 'Sitzecke', 'Ruhige Ecke', 'Küche', 'Ausgang'],
+  rooms: ['Aufenthaltsraum', 'Tanzfläche', 'Lounge', 'Sitzecke', 'Besinnungsraum', 'Küche', 'Ausgang'],
   exitSign: 'Zu deinem Bett',
   // The two small rooms at a fork, one per kind of minigame
   forkRooms: { cards: 'Kartenecke', dance: 'Mini-Disco', ai: 'Denkerstube', drink: 'Bierkeller', talk: 'Sofaecke', fryer: 'Teeküche', stars: 'Sternwarte', clock: 'Spieleecke', cuddle: 'Kuschelecke' },

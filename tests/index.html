@@ -138,6 +138,17 @@ for (const gap of L.KITCHEN.gaps) {
     }
     if (good) ok++;
   }
+  // Falling from very high up (e.g. a jump off a bookshelf) you can't get over a fork
+  let over = 0;
+  for (const f of L.forks) for (const h of [120, 180, 240, 320]) {
+    const p = { ...L.newPlayer(), x: f.x - L.FORK.half - 60, y: L.GROUND - h, ground: false };
+    for (let s = 0; s < 3 / L.STEP; s++) {
+      const x0 = p.x;
+      L.stepPlayer(p, { right: true, jump: s < 30, jumpPressed: s === 0 }, L.STEP);
+      if (L.forkCrossed(p, x0, p.x)) { if (L.GROUND - p.y > L.FORK.ceiling - p.h) over++; break; }
+    }
+  }
+  check(over === 0, `forks: nobody gets over the top (${over} times)`);
   L.forks.length = 0;
   check(ok === 40 && sides.low === 40 && sides.high === 40, `forks: valid in ${ok}/40 games, walking takes the low side ${sides.low}/40, jumping the high side ${sides.high}/40`);
 }

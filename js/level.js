@@ -268,10 +268,10 @@ globalThis.SD = globalThis.SD || {};
 
   // Rules for the room order: which places (0 = first) a room may take.
   // Rooms not listed can go anywhere. The exit is always last.
-  // 0 Aufenthaltsraum, 1 Tanzfläche, 2 Lounge, 3 Sitzecke, 4 Ruhige Ecke, 5 Küche
+  // 0 Aufenthaltsraum, 1 Tanzfläche, 2 Lounge, 3 Sitzecke, 4 Besinnungsraum, 5 Küche
   const PLACES = {
     0: [0, 1],    // the evening starts in the Aufenthaltsraum
-    4: [2, 3, 4, 5], // the quiet corner comes later
+    4: [2, 3, 4, 5], // the Besinnungsraum comes later
     5: [4, 5],    // the air fryer is a midnight thing
   };
   const orders = [];
@@ -292,7 +292,7 @@ globalThis.SD = globalThis.SD || {};
     [{ ev: 0, loose: 0, off: 0 }, { ev: 100, loose: 60, off: 0.9 }, { ev: -120, loose: 0, off: 0.4 }],   // Tanzfläche
     [{ ev: 0, loose: 0, off: 0 }, { ev: -120, loose: 60, off: 3 }, { ev: 100, loose: 80, off: 5.5 }],    // Lounge
     [{ ev: 0, loose: 0, off: 0 }, { ev: 150, loose: 30, off: 1.3 }, { ev: -160, loose: -90, off: 2.2 }], // Sitzecke
-    [{ ev: 0, loose: 0, off: 0 }, { ev: 90, loose: 5, off: 2.1 }, { ev: -100, loose: -40, off: 4.3 }],   // Ruhige Ecke
+    [{ ev: 0, loose: 0, off: 0 }, { ev: 90, loose: 5, off: 2.1 }, { ev: -100, loose: -40, off: 4.3 }],   // Besinnungsraum
     [{ ev: 0, loose: 0, off: 0 }, { ev: 140, loose: -100, off: 0.9 }, { ev: -160, loose: 0, off: 1.9 }], // Küche
     [{ ev: 0, loose: 0, off: 0 }, { ev: 0, loose: -60, off: 0 }, { ev: 0, loose: 70, off: 0 }],         // Ausgang
   ];
@@ -346,12 +346,13 @@ globalThis.SD = globalThis.SD || {};
       const [low, high] = Math.random() < 0.5 ? [a, b] : [b, a];
       forks.push({ x: ROOMS[k].x0, low, high, done: false });
     }
-    // Floor between the rooms, and the upper room's ceiling (you can't jump over it)
+    // Floor between the rooms, and above the upper room a wall up to the top of the screen,
+    // so nobody gets over it (not even jumping off a bookshelf)
     blocks.length = 0;
     blocks.push(...solids);
     for (const f of forks) {
       blocks.push({ kind: 'forkfloor', x: f.x - FORK.half, y: GROUND - FORK.floor, w: FORK.half * 2, h: FORK.floor - FORK.under });
-      blocks.push({ kind: 'forkceiling', x: f.x - FORK.half, y: GROUND - FORK.ceiling - 14, w: FORK.half * 2, h: 14 });
+      blocks.push({ kind: 'forkceiling', x: f.x - FORK.half, y: -1000, w: FORK.half * 2, h: GROUND - FORK.ceiling + 1000 });
     }
   }
   // Which side you pass a fork on, from where your feet are
