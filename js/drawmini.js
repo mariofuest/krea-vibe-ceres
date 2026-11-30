@@ -308,27 +308,33 @@ globalThis.SD = globalThis.SD || {};
     },
     cuddle(g, W) {
       R(0, 0, W, H, '#3a3f63');
-      const edge = 450, top = 110;
-      panel(40, top, W - 80, edge - top, '#f7a1c4', INK, 6);
-      R(40, edge - 16, W - 80, 16, '#e77aa8');
-      for (let k = 0; k < 5; k++) R(70 + k * (W - 180) / 4, top + 14, 60, 26, CREAM);
-      pips(g.pos, g.cfg.goal, 30, 70, GREEN);
-      pips(g.hugs, g.cfg.hugs, W - 30 - g.cfg.hugs * 32 + 14, 70, RED);
-      const py = top + 90 + ((edge - top - 150) * g.pos) / g.cfg.goal;
-      // Cuddlers on both sides
-      person(W * 0.16, top + 230, { ...CAST[0], rot: -Math.PI / 2, scale: 2, sleepy: true });
-      person(W * 0.84, top + 230, { ...CAST[2], rot: Math.PI / 2, scale: 2, face: -1, sleepy: true });
-      person(W / 2, py + 60, { ...PLAYER, scale: 1.6 });
-      const a = g.arm;
-      if (a && (!a.done || g.t - a.doneT < 0.3)) {
-        const k = a.done === 'dodged' ? Math.max(0, 1 - (g.t - a.doneT) * 4) : Math.min(1, (g.t - a.from) / a.reach);
-        const from = a.side === 'left' ? W * 0.2 : W * 0.8, to = W / 2 + (a.side === 'left' ? -30 : 30);
-        const x = from + (to - from) * k, y0 = py + 20;
-        const x0 = Math.min(from, x), w = Math.abs(x - from);
-        R(x0, y0 - 9, w, 18, INK); R(x0, y0 - 6, w, 12, CAST[a.side === 'left' ? 0 : 2].shirt);
-        R(x - 12, y0 - 12, 24, 24, INK); R(x - 9, y0 - 9, 18, 18, CAST[a.side === 'left' ? 0 : 2].skin);
-        if (!a.done) D.arrow(a.side === 'left' ? 50 : W - 50, 300, a.side, AMBER);
-      }
+      const edge = 450, top = 140, x0 = 40, x1 = W - 160;
+      // The mattress heap and the floor you want to reach
+      panel(x0, top, x1 - x0, edge - top, '#f7a1c4', INK, 6);
+      R(x0, edge - 16, x1 - x0, 16, '#e77aa8');
+      for (let k = 0; k < 4; k++) R(x0 + 30 + k * (x1 - x0 - 120) / 3, top + 14, 60, 26, CREAM);
+      R(x1 + 6, edge - 10, W - x1 - 6, 10, '#2a2e57');
+      text(g.text.goal, (x1 + W) / 2, edge - 40, 22, CREAM, { bold: true, maxW: W - x1 - 20 });
+      // Noise meter
+      text(g.text.noise, 30, 92, 20, CREAM, { align: 'left' });
+      bar(30, 106, Math.min(260, W * 0.35), 12, g.noise, g.noise > 0.7 ? RED : g.noise > 0.4 ? AMBER : GREEN);
+      pips(g.wrong, g.cfg.wrong, W - 30 - g.cfg.wrong * 32 + 14, 106, RED);
+      // Sleepers. The one who twitches (warn) and then looks (watch)
+      const spots = [[0.16, 0.42, 0], [0.42, 0.3, 1], [0.3, 0.75, 2], [0.62, 0.62, 3]];
+      spots.forEach(([fx, fy, k]) => {
+        const x = x0 + (x1 - x0) * fx, y = top + (edge - top) * fy;
+        const me = g.who === k, warn = me && g.phase === 'warn', look = me && g.phase === 'watch';
+        const jig = warn ? Math.sin(g.t * 40) * 3 : 0;
+        person(x + jig, y + 50, { ...CAST[k], rot: k % 2 ? Math.PI / 2 : -Math.PI / 2, scale: 1.4, sleepy: !look, face: k % 2 ? -1 : 1 });
+        if (warn) text('?', x, y - 40, 30, AMBER, { bold: true });
+        if (look) text('!', x, y - 44, 40, RED, { bold: true });
+        else if (!warn) text('z', x + 30, y - 30 - ((g.t * 12 + k * 7) % 14), 20, CREAM, { bold: true });
+      });
+      // You, crawling to the edge
+      const px = x0 + 60 + (x1 + 50 - x0 - 60) * Math.min(1, g.pos / g.cfg.distance), py = top + (edge - top) * 0.52;
+      const caught = g.t - g.strikeAt < 0.9;
+      person(px, py + 50 + (g.held ? Math.sin(g.t * 14) * 2 : 0), { ...PLAYER, rot: -Math.PI / 2, scale: 1.4, walk: g.held, t: g.t });
+      if (caught) D.speech(g.strikeKind === 'seen' ? g.text.seen : g.text.heard, px, py - 40, 230);
     },
     cuddle2(g, W) {
       R(0, 0, W, H, '#1f2244');

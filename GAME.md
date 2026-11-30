@@ -11,7 +11,7 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - 6 rooms, each with one event: Aufenthaltsraum (cards), Tanzfläche (dance), Lounge (AI doom talk), Sitzecke (beer), Ruhige Ecke (deep talk), Küche (air fryer). Then the exit.
 - Room order changes every game, with rules (`PLACES` in `js/level.js`): Aufenthaltsraum 1st or 2nd, Ruhige Ecke not before 3rd, Küche 5th or 6th, exit always last. 72 orders, never the same twice in a row.
 - Every room has 3 versions, picked at random per room. Same length; the event and the furniture move a bit and the people's routine is shifted in time (`VERSIONS` in `js/level.js`). Colours, floor, lights and wall decoration differ (`LOOKS` in `js/drawlevel.js`). Never hardcode world positions in drawing code.
-- Forks: every game has 1–2 forks in doorways between rooms (random). Someone sits on a low beam, someone stands below; a signpost shows both. Walk through = the low one's minigame, jump = the high one's. Every fork has at least one of the kinds without a room (stars, clock, cuddle); the other side may be a room's kind, and choosing it clears that room for the night. (`makeForks` in `js/level.js`, `drawFork` in `js/drawlevel.js`, names in `forkNames` in `js/content.js`.)
+- Forks: every game has 1–2 forks at doorways between rooms (random): two small rooms stacked on top of each other, each with its own look and name. Walk through the lower one = its minigame; jump onto the floor between them and walk through the upper one = the other minigame. You can't avoid both. Every fork has at least one of the kinds without a room (stars, clock, cuddle); the other may be a room's kind, and choosing it clears that room for the night. (`makeForks`/`FORK` in `js/level.js`, `drawFork` in `js/drawlevel.js`, names in `forkRooms` in `js/content.js`.)
 - Getting caught starts one of that event's 2 minigame versions (random). Win: carry on, and that event is over for the night. Lose: an animation plays while the clock jumps ahead one hour, then you carry on from the same spot. No game over.
 - The clock runs while you move and during minigames. It stops while you read instructions.
 - Green puddles slow you down. The ending depends on your exit time.
@@ -27,7 +27,7 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - fryer: catch toothbrushes / fryer2: pass the plates
 - (only at forks and in the minigame mode:) stars: tap shooting stars, not planes / stars2: repeat the star order (memory)
 - clock: night phase, spot who opens their eyes / clock2: tap when the clock hand points at you
-- cuddle: wriggle away from arms / cuddle2: fake sleeping, breathe with the circle
+- cuddle: Rausschleichen (hold to crawl out of the heap quietly, freeze when someone looks) / cuddle2: fake sleeping, breathe with the circle
 
 ## Controls
 - Move: ← → or A D. Jump: Space, ↑ or W (hold for higher). Pause: P or Esc. Sound: M.

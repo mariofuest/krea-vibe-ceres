@@ -207,7 +207,7 @@ globalThis.SD = globalThis.SD || {};
 
     // Horizontal move
     p.x += p.vx * dt;
-    for (const s of solids) {
+    for (const s of blocks) {
       if (overlap(p.x, p.y - p.h, p.w, p.h, s)) {
         if (p.vx > 0) p.x = s.x - p.w;
         else if (p.vx < 0) p.x = s.x + s.w;
@@ -220,7 +220,7 @@ globalThis.SD = globalThis.SD || {};
     p.vy = Math.min(1100, p.vy + PHYS.gravity * dt);
     p.y += p.vy * dt;
     p.ground = false;
-    for (const s of solids) {
+    for (const s of blocks) {
       if (overlap(p.x, p.y - p.h, p.w, p.h, s)) {
         if (p.vy > 0) { p.y = s.y; p.ground = true; } else p.y = s.y + s.h + p.h;
         p.vy = 0;
@@ -324,13 +324,17 @@ globalThis.SD = globalThis.SD || {};
     makeForks();
   }
 
-  // ---- Forks: in some doorways two people wait, one above the other. ----
-  // Walk through: the low one's minigame. Jump: the high one's. You can't avoid both.
+  // ---- Forks: in some doorways there are two small rooms, one above the other. ----
+  // Walk through the lower room: its minigame. Jump up onto the floor between them and
+  // walk through the upper room: its minigame. Someone waits in the middle of each.
+  // FORK: half width, height of the upper floor's top, of its bottom, and of the upper ceiling.
+  const FORK = { half: 170, floor: 80, under: 68, ceiling: 186 };
   // Every fork has at least one kind of minigame that has no room of its own.
   const EXTRA = ['stars', 'clock', 'cuddle'];
-  const FORK_JUMP = 50;  // feet this high above the floor (or more) when you pass = high
+  const FORK_JUMP = 50;  // feet this high above the floor (or more) when you pass the middle = upper room
   const FORK_COUNT = [1, 2]; // how many forks a game can have (picked at random)
   const forks = [];
+  const blocks = [...solids]; // everything you bump into: furniture and the forks' floors
   function makeForks(count = FORK_COUNT[Math.floor(Math.random() * FORK_COUNT.length)]) {
     forks.length = 0;
     const mix = (list) => [...list].sort(() => Math.random() - 0.5);
@@ -342,6 +346,13 @@ globalThis.SD = globalThis.SD || {};
       const [low, high] = Math.random() < 0.5 ? [a, b] : [b, a];
       forks.push({ x: ROOMS[k].x0, low, high, done: false });
     }
+    // Floor between the rooms, and the upper room's ceiling (you can't jump over it)
+    blocks.length = 0;
+    blocks.push(...solids);
+    for (const f of forks) {
+      blocks.push({ kind: 'forkfloor', x: f.x - FORK.half, y: GROUND - FORK.floor, w: FORK.half * 2, h: FORK.floor - FORK.under });
+      blocks.push({ kind: 'forkceiling', x: f.x - FORK.half, y: GROUND - FORK.ceiling - 14, w: FORK.half * 2, h: 14 });
+    }
   }
   // Which side you pass a fork on, from where your feet are
   const forkSide = (p) => (GROUND - p.y >= FORK_JUMP ? 'high' : 'low');
@@ -352,6 +363,6 @@ globalThis.SD = globalThis.SD || {};
 
   SD.level = {
     GROUND, STEP, PHYS, START_X, DOOR_X, END_X, ROOMS, CARD, DANCERS, DOOM, BEER, TALK, KITCHEN, talker, beerPhase,
-    solids, puddles, events, orders, PLACES, VERSIONS, setOrder, shuffleRooms, forks, makeForks, forkSide, forkCrossed, FORK_JUMP, newPlayer, stepPlayer, caughtBy, cardPhase, mod,
+    solids, puddles, events, orders, PLACES, VERSIONS, setOrder, shuffleRooms, forks, makeForks, forkSide, forkCrossed, FORK_JUMP, FORK, blocks, newPlayer, stepPlayer, caughtBy, cardPhase, mod,
   };
 })();

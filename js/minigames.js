@@ -133,6 +133,7 @@ globalThis.SD = globalThis.SD || {};
   }
 
   const FEELINGS = ['surprised', 'sad', 'excited'];
+  const talkDeck = [], talkRecent = [];
   class Talk extends Base {
     constructor() {
       super('talk');
@@ -141,9 +142,15 @@ globalThis.SD = globalThis.SD || {};
       this.deck = [];
       this.next();
     }
+    // The deck is shared by all games, so lines only repeat once all were used.
+    // The same reaction never comes 3 times in a row.
     next() {
-      if (!this.deck.length) this.deck = [...this.text.lines].sort(() => Math.random() - 0.5);
-      this.line = this.deck.pop();
+      if (!talkDeck.length) talkDeck.push(...[...this.text.lines].sort(() => Math.random() - 0.5));
+      const [a, b] = talkRecent.slice(-2);
+      let i = talkDeck.length - 1;
+      if (a && a === b) { const k = talkDeck.findLastIndex((l) => l.feel !== a); if (k >= 0) i = k; }
+      this.line = talkDeck.splice(i, 1)[0];
+      talkRecent.push(this.line.feel);
       this.lineT = 0;
       this.answer = null; // { choice, good } while showing feedback
     }

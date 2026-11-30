@@ -400,34 +400,42 @@ globalThis.SD = globalThis.SD || {};
     }
   }
 
-  // ── Cuddle: wriggle away from arms coming from the left or right ──
-  class Wriggle extends Base {
-    constructor() { super('cuddle'); this.pos = 0; this.hugs = 0; this.arm = null; this.next = 0.8; }
-    press(side) {
-      if (this.result || !side) return;
-      if (this.arm && !this.arm.done && side === this.arm.side && this.t >= this.arm.from) {
-        this.arm.done = 'dodged';
-        this.arm.doneT = this.t;
-        this.pos++;
-        this.mark(true);
-        if (this.pos >= this.cfg.goal) this.win();
-      } else if (!this.arm || this.arm.done) {
-        // Wriggling for no reason wakes them up a bit
-        this.restless = (this.restless || 0) + 1;
-        if (this.restless >= 3) { this.restless = 0; this.hug(); }
-      } else { this.hug(); this.arm.done = 'hug'; this.arm.doneT = this.t; }
+  // ── Cuddle: sneak out of the cuddle heap. Hold to crawl towards the edge.
+  // Crawling makes noise, more the longer you crawl without a break: let go to calm down.
+  // Sometimes someone twitches and then opens their eyes: don't move while they look.
+  class Sneak extends Base {
+    constructor() {
+      super('cuddle');
+      this.pos = 0; this.noise = 0; this.holdT = 0; this.wrong = 0;
+      this.phase = 'calm'; this.phaseAt = 0; this.nextWatch = rnd(1.6, 2.6); this.who = 0;
+      this.strikeAt = -9; this.strikeKind = null;
     }
-    hug() { this.hugs++; this.mark(false); if (this.hugs >= this.cfg.hugs) this.lose(); }
-    tick() {
-      const a = this.arm;
-      if (a && !a.done && this.t > a.from + a.reach) { a.done = 'hug'; a.doneT = this.t; this.hug(); }
-      if (this.result) return;
-      if ((!a || (a.done && this.t - a.doneT > 0.35)) && this.t >= this.next) {
-        const reach = Math.max(this.cfg.reachTo, this.cfg.reachFrom - 0.07 * this.pos);
-        this.arm = { side: Math.random() < 0.5 ? 'left' : 'right', from: this.t, reach, done: null };
-        this.next = this.t + reach + rnd(0.35, 0.8);
-        this.sound = 'warn';
+    strike(kind) {
+      const cfg = this.cfg;
+      this.wrong++; this.mark(false); this.strikeAt = this.t; this.strikeKind = kind;
+      this.pos = Math.max(0, this.pos - cfg.pullBack);
+      this.noise = 0; this.holdT = 0;
+      this.phase = 'calm'; this.nextWatch = this.t + rnd(cfg.watchFrom, cfg.watchTo);
+      if (this.wrong >= cfg.wrong) this.lose(pick(kind === 'seen' ? this.text.loseSeen : this.text.loseNoise));
+    }
+    tick(dt) {
+      const cfg = this.cfg;
+      // Who's watching
+      if (this.phase === 'calm' && this.t >= this.nextWatch) { this.phase = 'warn'; this.phaseAt = this.t; this.who = Math.floor(Math.random() * 4); }
+      else if (this.phase === 'warn' && this.t - this.phaseAt >= cfg.warn) { this.phase = 'watch'; this.phaseAt = this.t; this.watchLen = rnd(cfg.lookFrom, cfg.lookTo); }
+      else if (this.phase === 'watch' && this.t - this.phaseAt >= this.watchLen) { this.phase = 'calm'; this.nextWatch = this.t + rnd(cfg.watchFrom, cfg.watchTo); }
+      // Crawling
+      if (this.held) {
+        this.holdT += dt;
+        this.pos += cfg.speed * dt;
+        this.noise += dt * (cfg.noiseBase + cfg.noiseRamp * this.holdT);
+      } else {
+        this.holdT = 0;
+        this.noise = Math.max(0, this.noise - cfg.calm * dt);
       }
+      if (this.pos >= cfg.distance) { this.mark(true); this.win(); return; }
+      if (this.noise >= 1) { this.strike('noise'); return; }
+      if (this.phase === 'watch' && this.held && this.t - this.phaseAt > cfg.grace) this.strike('seen');
     }
   }
 
@@ -462,7 +470,7 @@ globalThis.SD = globalThis.SD || {};
     stars2: () => new Simon(),
     clock: () => new Night(),
     clock2: () => new Vote(),
-    cuddle: () => new Wriggle(),
+    cuddle: () => new Sneak(),
     cuddle2: () => new Breathe(),
   });
 

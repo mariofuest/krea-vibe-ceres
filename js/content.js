@@ -14,10 +14,8 @@ SD.content = {
   // Room signs, in the standard order (the game shuffles them)
   rooms: ['Aufenthaltsraum', 'Tanzfläche', 'Lounge', 'Sitzecke', 'Ruhige Ecke', 'Küche', 'Ausgang'],
   exitSign: 'Zu deinem Bett',
-  // Signs at the forks: ↑ = jump, → = walk through. One short name per kind of minigame.
-  forkNames: { cards: 'Karten', dance: 'Tanzen', ai: 'KI-Talk', drink: 'Bier', talk: 'Deeptalk', fryer: 'Airfryer', stars: 'Sterne', clock: 'Clocktower', cuddle: 'Kuscheln' },
-  forkUp: '↑ springen:',
-  forkOn: '→ durchgehen:',
+  // The two small rooms at a fork, one per kind of minigame
+  forkRooms: { cards: 'Kartenecke', dance: 'Mini-Disco', ai: 'Denkerstube', drink: 'Bierkeller', talk: 'Sofaecke', fryer: 'Teeküche', stars: 'Sternwarte', clock: 'Spieleecke', cuddle: 'Kuschelecke' },
 
   events: {
     cards: {
@@ -95,19 +93,35 @@ SD.content = {
       lose: ['Falsche Reaktion. Darüber müsst ihr jetzt reden.', 'Es fällt auf, dass du nur halb zuhörst.'],
       reactions: { surprised: 'Überrascht', sad: 'Mitfühlend', excited: 'Begeistert' },
       // feel must be 'surprised', 'sad' or 'excited'
+      // More 'sad' and 'excited' lines than 'surprised': they are the funniest.
       lines: [
         { say: 'Letzte Woche ist mein Goldfisch gestorben.', feel: 'sad' },
         { say: 'Manchmal habe ich richtig Heimweh.', feel: 'sad' },
-        { say: 'Zu meinem Geburtstag ist niemand gekommen.', feel: 'sad' },
+        { say: 'Mein Sauerteig ist eingegangen. Er hieß Bernd.', feel: 'sad' },
+        { say: 'Ich habe mein Ladekabel zu Hause vergessen.', feel: 'sad' },
+        { say: 'Meine Zimmerpflanze redet nicht mehr mit mir.', feel: 'sad' },
+        { say: 'Mein Beweis hatte eine Lücke. Auf Seite eins.', feel: 'sad' },
+        { say: 'Beim Abendessen war der Nachtisch schon alle.', feel: 'sad' },
+        { say: 'Beim Wichteln habe ich wieder Socken bekommen.', feel: 'sad' },
+        { say: 'Der Automat hat mein letztes Kleingeld gefressen.', feel: 'sad' },
+        { say: 'Jemand hat mir das Ende der Serie gespoilert.', feel: 'sad' },
         { say: 'Ich habe das Gefühl, nicht dazuzugehören.', feel: 'sad' },
         { say: 'Ich habe meinen Traumjob bekommen!', feel: 'excited' },
         { say: 'Wir bekommen einen Welpen!', feel: 'excited' },
+        { say: 'Morgen gibt es Waffeln zum Frühstück!', feel: 'excited' },
+        { say: 'Mein Code lief beim ersten Versuch!', feel: 'excited' },
+        { say: 'Ich habe heute einen Beweis ganz alleine verstanden!', feel: 'excited' },
+        { say: 'Ich habe beim Kickern gegen die Betreuung gewonnen!', feel: 'excited' },
+        { say: 'Ich kann jetzt endlich pfeifen!', feel: 'excited' },
+        { say: 'Meine Oma hat jetzt Instagram!', feel: 'excited' },
+        { say: 'Ich habe ein Eichhörnchen gestreichelt!', feel: 'excited' },
         { say: 'Endlich mache ich meine Weltreise!', feel: 'excited' },
-        { say: 'Morgen kommt mich mein Lieblingsmensch besuchen!', feel: 'excited' },
         { say: 'Ich habe anscheinend einen geheimen Zwilling.', feel: 'surprised' },
         { say: 'Ich bin früher als Zauberclown aufgetreten.', feel: 'surprised' },
         { say: 'Ich habe noch nie eine Kartoffel gegessen.', feel: 'surprised' },
         { say: 'Ich war mal eine Nacht im Zoo eingesperrt.', feel: 'surprised' },
+        { say: 'Ich kann mit den Ohren wackeln. Nur mit dem linken.', feel: 'surprised' },
+        { say: 'Ich habe noch nie einen Film zu Ende geschaut.', feel: 'surprised' },
       ],
     },
     fryer: {
@@ -224,12 +238,19 @@ SD.content = {
       you: 'Du',
     },
     cuddle: {
-      title: 'Kuschelhaufen',
+      title: 'Rausschleichen',
       invites: ['Kuschelpause! Komm her!', 'Nur fünf Minuten kuscheln!', 'Hier ist noch Platz!'],
-      how: 'Arme greifen nach dir. Tippe auf die Seite, von der ein Arm kommt, und rutsch so zum Bettrand. 6-mal!',
-      keys: 'Tasten: ← und →',
-      win: 'Du rollst vom Kuschelhaufen und bist frei.',
-      lose: ['Zu gemütlich. Du schläfst hier ein, zwischen drei fremden Füßen.', 'Festgekuschelt. Für eine Stunde.'],
+      how: 'Halten = leise wegkrabbeln. Nicht zu lange am Stück, sonst wird es laut. Zuckt jemand, sofort loslassen: Wer guckt, darf nichts merken!',
+      keys: 'Halten: Leertaste',
+      win: 'Unbemerkt vom Kuschelhaufen gerollt. Niemand vermisst dich. Fast schade.',
+      lose: ['Festgekuschelt. Für eine Stunde.'],
+      loseSeen: ['Erwischt! „Du wolltest doch nicht etwa gehen?“ Jetzt liegst du in der Mitte.', 'Alle haben es gesehen. Zur Strafe: Gruppenkuscheln.'],
+      loseNoise: ['Zu laut gekrabbelt. Jetzt sind alle wach und wollen reden.', 'Das Rascheln hat alle geweckt. Kuscheln 2.0 beginnt.'],
+      noise: 'Lautstärke',
+      goal: 'Freiheit',
+      seen: 'Wo willst du denn hin?',
+      heard: 'Was raschelt da?',
+      timeLose: ['Zu gemütlich. Du schläfst hier ein, zwischen drei fremden Füßen.'],
     },
     cuddle2: {
       title: 'Einschlafen vortäuschen',
@@ -323,6 +344,8 @@ SD.tuning = {
   stars2: { right: 3, wrong: 2, start: 3, showTime: 0.6, inputTime: 3 },
   clock: { right: 2, wrong: 2, peek: 0.45, chooseTime: 4 },
   clock2: { right: 3, wrong: 2, speed: 2.4, window: 0.16 },
-  cuddle: { goal: 6, hugs: 3, reachFrom: 1.25, reachTo: 0.8 },
+  // Rausschleichen: distance to crawl, speed while holding, noise per second = noiseBase + noiseRamp * seconds held,
+  // calm = how fast noise drops when you let go. Someone twitches every watchFrom to watchTo s, looks lookFrom to lookTo s after warn s.
+  cuddle: { distance: 100, speed: 18, noiseBase: 0.25, noiseRamp: 0.6, calm: 0.55, watchFrom: 2, watchTo: 3.4, warn: 0.55, lookFrom: 0.8, lookTo: 1.3, grace: 0.15, pullBack: 20, wrong: 2, timeLimit: 25 },
   cuddle2: { breath: 1.7, need: 6, doubt: 1.6, react: 0.35 },
 };

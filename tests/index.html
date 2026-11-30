@@ -125,11 +125,13 @@ for (const gap of L.KITCHEN.gaps) {
     const good = L.forks.length >= 1 && L.forks.every((f) => SD.families[f.low] && SD.families[f.high] && f.low !== f.high && (['stars', 'clock', 'cuddle'].includes(f.low) || ['stars', 'clock', 'cuddle'].includes(f.high)));
     const f = L.forks[0];
     for (const jump of [false, true]) {
-      const p = { ...L.newPlayer(), x: f.x - 200 };
+      // Start on the floor just before the fork. Furniture there: walk from after it, jump from before it.
+      const p = { ...L.newPlayer(), x: f.x - 210 };
+      while (L.blocks.some((b) => p.x < b.x + b.w && p.x + p.w > b.x && b.y + b.h > L.GROUND - p.h)) p.x += jump ? -8 : 8;
       let side = null;
       for (let s = 0; s < 3 / L.STEP && !side; s++) {
         const d = f.x - (p.x + p.w / 2), x0 = p.x;
-        L.stepPlayer(p, { right: true, jump: jump && d < 140, jumpPressed: jump && d < 140 && d > 125 }, L.STEP);
+        L.stepPlayer(p, { right: true, jump, jumpPressed: jump && s === 0 }, L.STEP); // jump right away, short run-up
         if (L.forkCrossed(p, x0, p.x)) side = L.forkSide(p);
       }
       if (side === (jump ? 'high' : 'low')) sides[side]++;
@@ -178,7 +180,8 @@ const bots = {
     if (g.phase === 'day' && g.phaseT > 0.8) { g.press(null, g.botSeen); g.botSeen = null; }
   },
   clock2: (g) => { if (Math.abs(g.away) < g.cfg.window * 0.6 && !g.tapped) g.press(); },
-  cuddle: (g) => { if (g.arm && !g.arm.done && g.t - g.arm.from > 0.3) g.press(g.arm.side); },
+  // Crawls in short bursts, stops when someone twitches
+  cuddle: (g) => { g.held = g.phase === 'calm' && (g.held ? g.holdT < 0.8 && g.noise < 0.75 : g.noise < 0.25); },
   cuddle2: (g) => { g.held = g.t - g.phaseAt > 0.2 ? g.inhale : !g.inhale; },
 };
 check(Object.keys(bots).length === Object.keys(SD.minigames).length, `every minigame has a bot (${Object.keys(SD.minigames).length})`);

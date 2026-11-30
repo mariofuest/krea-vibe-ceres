@@ -305,7 +305,7 @@ globalThis.SD = globalThis.SD || {};
     const talk = L.events.find((e) => e.id === 'talk');
     if (!g.cleared.has('talk') && seen(talk.x0, talk.x1)) drawTalker(talk, g.t);
 
-    for (const f of L.forks) if (seen(f.x - 260, f.x + 80)) drawFork(f, g);
+    for (const f of L.forks) if (seen(f.x - 200, f.x + 200)) drawFork(f, g);
 
     const p = g.player;
     if (g.state === 'exit') c.globalAlpha = Math.max(0, 1 - g.stateT / 0.9);
@@ -314,7 +314,7 @@ globalThis.SD = globalThis.SD || {};
     c.restore();
   }
 
-  // ── Forks: one person sits on a low beam in the doorway, one stands below ──
+  // ── Forks: two small rooms, one above the other, each with its own look ──
   const FORK_LOOK = {
     cards: { shirt: '#e4572e', hair: '#231815', skin: '#c98d62', pants: '#2c3e63' },
     clock: { shirt: '#8b1e3f', hair: '#171320', skin: '#f0c5a0', pants: '#2a2148' },
@@ -326,27 +326,68 @@ globalThis.SD = globalThis.SD || {};
     stars: { shirt: '#3d5a99', hair: '#d9a441', skin: '#f2c9a5', pants: '#1f2a4d' },
     cuddle: { shirt: '#f5a3b5', stripes: '#e77aa8', hair: '#4a2c1a', skin: '#c98d62', pants: '#f5a3b5' },
   };
-  function drawFork(f, g) {
-    const x = f.x, beam = G - L.FORK_JUMP - 62, names = SD.content.forkNames;
-    const off = (fam) => g.cleared.has(fam); // already had that minigame: that side is free
-    // Signpost before the doorway
-    const sx = x - 190;
-    R(sx - 3, G - 190, 6, 190, INK);
-    for (const [side, y] of [['high', G - 188], ['low', G - 140]]) {
-      const fam = f[side], free = off(fam) || (f.done && f.took !== side);
-      panel(sx - 62, y, 124, 40, free ? '#a39bc4' : side === 'high' ? AMBER : CREAM, INK, 3);
-      text(side === 'high' ? SD.content.forkUp : SD.content.forkOn, sx, y + 11, 15, INK, { maxW: 116 });
-      text(names[fam], sx, y + 28, 20, INK, { bold: true, maxW: 116 });
-      if (free) R(sx - 58, y + 19, 116, 3, INK);
+  // Back wall colour of each little room
+  const FORK_WALL = {
+    cards: '#2f5a43', clock: '#4a1f2f', dance: '#33245f', drink: '#7a5230', fryer: '#b8c4b0',
+    ai: '#2f4c54', talk: '#46527c', stars: '#141a45', cuddle: '#b8607f',
+  };
+  // Things in each little room. x0..x1 is the room, top..bottom its height (bottom = its floor)
+  function forkProps(fam, x0, x1, top, bottom, t) {
+    const w = x1 - x0;
+    switch (fam) {
+      case 'stars':
+        for (let k = 0; k < 14; k++) R(x0 + ((k * 53) % w), top + 6 + ((k * 31) % (bottom - top - 30)), 3, 3, Math.sin(t * 2 + k) > -0.5 ? CREAM : '#4a528f');
+        R(x0 + 40, bottom - 40, 26, 8, INK); R(x0 + 50, bottom - 34, 4, 34, INK); R(x0 + 30, bottom - 52, 34, 10, '#c5bfe0'); break;
+      case 'cuddle':
+        R(x0 + 10, bottom - 18, w - 20, 18, '#f7a1c4'); R(x0 + 20, bottom - 28, 40, 14, CREAM); R(x1 - 70, bottom - 28, 40, 14, CREAM);
+        for (let k = 0; k < 6; k++) R(x0 + 24 + k * (w - 50) / 5, top + 14 + (k % 2) * 8, 8, 8, '#ffd0e0'); break;
+      case 'clock':
+        R(x0 + 30, bottom - 30, 70, 8, INK); R(x0 + 60, bottom - 22, 8, 22, INK); R(x0 + 50, bottom - 46, 6, 16, CREAM); R(x0 + 51, bottom - 52, 4, 6, AMBER);
+        panel(x1 - 70, top + 14, 44, 44, CREAM, INK, 3); R(x1 - 49, top + 22, 3, 16, INK); break;
+      case 'cards':
+        R(x0 + 30, bottom - 30, 80, 8, INK); R(x0 + 34, bottom - 29, 72, 5, '#3f9b63'); R(x0 + 40, bottom - 22, 6, 22, '#8a5a44'); R(x0 + 94, bottom - 22, 6, 22, '#8a5a44');
+        R(x0 + 50, bottom - 36, 10, 6, CREAM); R(x0 + 70, bottom - 37, 10, 7, RED); break;
+      case 'dance':
+        for (let k = 0; k < 4; k++) { c.globalAlpha = 0.25; R(x0 + 20 + k * (w - 40) / 4 + Math.sin(t * 2 + k) * 14, top, 24, bottom - top, [RED, AMBER, GREEN, BLUE][k]); }
+        c.globalAlpha = 1; R(x0 + w / 2 - 2, top, 4, 14, INK); R(x0 + w / 2 - 10, top + 14, 20, 20, '#c5bfe0'); break;
+      case 'ai':
+        panel(x0 + 24, top + 12, 90, 50, CREAM, INK, 3); text('p(doom)', x0 + 69, top + 37, 18, INK, { bold: true });
+        R(x1 - 80, bottom - 24, 44, 6, INK); R(x1 - 74, bottom - 42, 32, 18, '#7cc6fe'); break;
+      case 'drink':
+        for (let k = 0; k < 3; k++) { R(x0 + 20 + k * 40, bottom - 30, 34, 30, '#c98d52'); R(x0 + 20 + k * 40, bottom - 30, 34, 4, INK); }
+        beer(x1 - 50, bottom, 0.8); beer(x1 - 30, bottom, 0.8, 0.4); break;
+      case 'talk':
+        R(x0 + 20, bottom - 30, 110, 30, INK); R(x0 + 24, bottom - 26, 102, 14, '#4f9d8a'); R(x0 + 24, bottom - 12, 102, 8, '#6cc2ad');
+        R(x1 - 40, bottom - 70, 4, 70, INK); R(x1 - 54, bottom - 82, 32, 16, AMBER); break;
+      case 'fryer':
+        R(x0 + 10, bottom - 34, 120, 34, '#b8664b'); R(x0 + 10, bottom - 38, 120, 6, '#f1ead8');
+        panel(x0 + 50, bottom - 72, 40, 32, '#3b3358', INK, 3); R(x0 + 58, bottom - 60, 24, 12, AMBER); break;
     }
-    // Beam across the doorway, the upper person sits on it, legs dangling
-    R(x - 46, beam, 92, 12, INK); R(x - 42, beam + 2, 84, 7, '#b07a4f');
-    const wave = (fam) => (f.done || off(fam) ? 'up' : 'reach');
-    person(x, beam, { ...FORK_LOOK[f.high], sit: true, face: -1, pose: wave(f.high) });
-    person(x + 4, G, { ...FORK_LOOK[f.low], face: -1, pose: wave(f.low) });
-    if (!f.done && Math.floor(g.t / 2) % 2 === 0 && Math.abs(g.player.x - x) < 520) {
-      const fam = Math.floor(g.t / 4) % 2 ? f.low : f.high;
-      if (!off(fam)) speech(SD.content.events[fam].invites[0], x, fam === f.high ? beam - 78 : G - 82, 230);
+  }
+
+  function drawFork(f, g) {
+    const F = L.FORK, x0 = f.x - F.half, x1 = f.x + F.half, names = SD.content.forkRooms;
+    const top = G - F.ceiling - 14, roof = top - 24;
+    const off = (fam) => g.cleared.has(fam); // already had that minigame: its person waves you through
+    // Rooms: [family, top, bottom]
+    const rooms = [[f.high, G - F.ceiling, G - F.floor], [f.low, G - F.under, G]];
+    for (const [fam, t0, t1] of rooms) {
+      R(x0, t0, x1 - x0, t1 - t0, FORK_WALL[fam]);
+      forkProps(fam, x0, x1, t0, t1, g.t);
+      const busy = !f.done && !off(fam);
+      person(f.x + 6, t1, { ...FORK_LOOK[fam], face: -1, pose: busy ? 'reach' : 'up' });
+      panel(x0 + 8, t0 + 4, 112, 20, CREAM, INK, 2);
+      text(names[fam], x0 + 64, t0 + 14, 16, INK, { bold: true, maxW: 106 });
+    }
+    // Floor between them, ceiling, roof with a sign
+    R(x0 - 4, G - F.floor, x1 - x0 + 8, F.floor - F.under, INK); R(x0, G - F.floor + 3, x1 - x0, F.floor - F.under - 6, '#b07a4f');
+    R(x0 - 4, top, x1 - x0 + 8, 14, INK); R(x0, top + 3, x1 - x0, 8, '#b07a4f');
+    c.fillStyle = INK; c.beginPath(); c.moveTo(x0 - 16, top); c.lineTo(f.x, roof - 26); c.lineTo(x1 + 16, top); c.fill();
+    c.fillStyle = '#8a4b3a'; c.beginPath(); c.moveTo(x0 - 6, top - 3); c.lineTo(f.x, roof - 20); c.lineTo(x1 + 6, top - 3); c.fill();
+    // Who's calling you
+    if (!f.done && Math.floor(g.t / 2) % 2 === 0 && Math.abs(g.player.x - f.x) < 560) {
+      const [fam, , t1] = rooms[Math.floor(g.t / 4) % 2];
+      if (!off(fam)) speech(SD.content.events[fam].invites[0], f.x, t1 - 78, 230);
     }
   }
 
