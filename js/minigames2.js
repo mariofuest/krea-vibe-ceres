@@ -15,102 +15,12 @@ globalThis.SD = globalThis.SD || {};
     bad() { this.wrong++; this.mark(false); if (this.wrong >= this.cfg.wrong) this.lose(); }
   }
 
-  // ── Cards 2: Mau-Mau. Play the hand card that matches the pile ──
-  class MauMau extends Score {
-    constructor() { super('cards2'); this.pile = this.card(); this.deal(); }
-    card(not) {
-      let c;
-      do c = { color: Math.floor(Math.random() * 4), num: 1 + Math.floor(Math.random() * 9) };
-      while (not && (c.color === not.color || c.num === not.num));
-      return c;
-    }
-    deal() {
-      const p = this.pile;
-      const match = Math.random() < 0.5
-        ? { color: p.color, num: 1 + ((p.num + Math.floor(rnd(0, 8))) % 9) }
-        : { color: (p.color + 1 + Math.floor(rnd(0, 3))) % 4, num: p.num };
-      if (match.color === p.color && match.num === p.num) match.num = (p.num % 9) + 1;
-      this.goodSide = Math.random() < 0.5 ? 'left' : 'right';
-      this.hand = this.goodSide === 'left' ? [match, this.card(p)] : [this.card(p), match];
-      this.cardT = 0;
-      this.answer = null;
-    }
-    press(side) {
-      if (this.result || this.answer || !side) return;
-      this.reply(side);
-    }
-    reply(side) {
-      const ok = side === this.goodSide;
-      this.answer = { side, ok };
-      this.cardT = 0;
-      if (ok) { this.played = this.hand[side === 'left' ? 0 : 1]; this.good(); } else this.bad();
-    }
-    tick(dt) {
-      this.cardT += dt;
-      if (!this.answer) { if (this.cardT > this.cfg.cardTime) this.reply(null); return; }
-      if (this.cardT > 0.45) { if (this.answer.ok) this.pile = this.played; this.deal(); }
-    }
-  }
-
-  // ── Dance: dance steps. Arrows fall into 4 columns (← ↓ ↑ →).
-  // Press the column when its arrow reaches the line. Later, two arrows come at once.
-  // press(side, choice, lane): lane 0 to 3, from the keyboard or the screen quarter.
-  class Steps extends Base {
-    constructor() {
-      super('dance');
-      const cfg = this.cfg;
-      this.hits = 0; this.misses = 0; this.notes = []; this.lit = [-1, -1, -1, -1];
-      // For the animation: the last dance move (columns hit together) and the last mistake
-      this.move = { lanes: [], at: -9 }; this.oopsAt = -9;
-      let at = 1.6, last = -1;
-      for (let i = 0; i < cfg.notes; i++) {
-        let lane;
-        do lane = Math.floor(Math.random() * 4); while (lane === last);
-        last = lane;
-        this.notes.push({ at, lane, done: null });
-        // Two at once, more often later in the song
-        if (i >= cfg.chordsFrom && Math.random() < cfg.chords) {
-          let other;
-          do other = Math.floor(Math.random() * 4); while (other === lane);
-          this.notes.push({ at, lane: other, done: null });
-        }
-        at += cfg.gapFrom + (cfg.gapTo - cfg.gapFrom) * (i / cfg.notes);
-      }
-    }
-    count(good) {
-      this.mark(good);
-      if (!good) this.oopsAt = this.t;
-      if (good) { this.hits++; if (this.hits >= this.cfg.goal) this.win(); }
-      else { this.misses++; if (this.misses >= this.cfg.wrong) this.lose(); }
-    }
-    press(side, choice, lane) {
-      if (this.result || lane == null) return;
-      this.lit[lane] = this.t;
-      const note = this.notes.find((n) => !n.done && n.lane === lane && Math.abs(n.at - this.t) <= this.cfg.window);
-      if (note) {
-        note.done = 'hit';
-        // Two columns pressed close together make one move
-        if (this.t - this.move.at < 0.15) this.move.lanes.push(lane); else this.move = { lanes: [lane], at: this.t };
-        this.count(true);
-        return;
-      }
-      // A press with no arrow there counts as a mistake (but not before the first arrow)
-      if (this.t > this.notes[0].at - this.cfg.window) this.count(false);
-    }
-    tick() {
-      for (const n of this.notes) {
-        if (!n.done && this.t > n.at + this.cfg.window) { n.done = 'miss'; this.count(false); if (this.result) return; }
-      }
-      if (!this.result && this.notes.every((n) => n.done)) this.lose();
-    }
-  }
-
-  // ── Dance 2: Fußbus (a polonaise). You hold on at the end of a line that snakes over
+  // ── Dance: Fußbus (a polonaise). You hold on at the end of a line that snakes over
   // the dance floor in 5 lanes. Tap left/right to stay behind the person in front.
   // Off their lane for too long (cfg.grip seconds) and you lose your grip.
   class Fussbus extends Base {
     constructor() {
-      super('dance2');
+      super('dance');
       const cfg = this.cfg;
       this.lane = 2; this.x = 2; this.off = 0; this.misses = 0; this.slipAt = -9;
       this.path = [{ at: -9, lane: 2 }];
@@ -239,34 +149,6 @@ globalThis.SD = globalThis.SD || {};
         }
       } else if (this.phase === 'choose' && this.phaseT > this.cfg.chooseTime) this.reply(null);
       else if (this.phase === 'reveal' && this.phaseT > 1.1 && !this.result) this.round();
-    }
-  }
-
-  // ── Talk 2: nod in the pauses, don't interrupt ──
-  class Nod extends Score {
-    constructor() { super('talk2'); this.deck = []; this.sentence(); }
-    sentence() {
-      if (!this.deck.length) this.deck = shuffle(this.text.sentences);
-      this.words = this.deck.pop().split(' ');
-      this.shown = 0; this.wordT = 0; this.pause = false; this.pauseT = 0; this.nodded = null;
-    }
-    press() {
-      if (this.result) return;
-      if (this.pause && this.nodded === null) { this.nodded = true; this.nodT = this.t; this.good(); }
-      else if (!this.pause) { this.interrupt = this.t; this.bad(); }
-    }
-    tick(dt) {
-      if (!this.pause) {
-        this.wordT += dt;
-        if (this.wordT >= this.cfg.wordTime) {
-          this.wordT = 0; this.shown++;
-          if (this.shown >= this.words.length) { this.pause = true; this.pauseT = 0; this.sound = 'tick'; }
-        }
-        return;
-      }
-      this.pauseT += dt;
-      if (this.nodded === null && this.pauseT > this.cfg.window) { this.nodded = false; this.bad(); }
-      if (!this.result && this.pauseT > this.cfg.window + 0.25) this.sentence();
     }
   }
 
@@ -447,12 +329,9 @@ globalThis.SD = globalThis.SD || {};
   }
 
   Object.assign(SD.minigames, {
-    cards2: () => new MauMau(),
-    dance: () => new Steps(),
-    dance2: () => new Fussbus(),
+    dance: () => new Fussbus(),
     ai: () => new Worry(),
     drink: () => new Cups(),
-    talk2: () => new Nod(),
     stars: () => new Constellation(),
     clock: () => new Defence(),
     cuddle: () => new Heap(),
@@ -461,7 +340,7 @@ globalThis.SD = globalThis.SD || {};
 
   // Every kind of person and the minigames they can start (picked at random)
   SD.families = {};
-  const ORDER = ['cards', 'dance', 'ai', 'drink', 'talk', 'fryer', 'stars', 'clock', 'cuddle'];
+  const ORDER = ['clock', 'dance', 'ai', 'drink', 'talk', 'fryer', 'stars', 'cuddle'];
   const ids = Object.keys(SD.minigames).sort((a, b) => ORDER.indexOf(a.replace(/\d+$/, '')) - ORDER.indexOf(b.replace(/\d+$/, '')) || a.localeCompare(b));
   for (const id of ids) {
     const fam = id.replace(/\d+$/, '');

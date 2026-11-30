@@ -5,7 +5,7 @@ globalThis.SD = globalThis.SD || {};
 
 (() => {
   const L = SD.level, D = SD.draw, G = L.GROUND, H = D.H;
-  const { R, text, panel, bar, person, PLAYER, CAST, beer, seated, speech, cloud, windowAt, THEMES, INK, CREAM, AMBER, GREEN, RED, BLUE } = D;
+  const { R, text, panel, bar, person, PLAYER, CAST, ANNIKA, beer, seated, speech, cloud, windowAt, THEMES, INK, CREAM, AMBER, GREEN, RED, BLUE } = D;
   const view = D.view;
   let c;
 
@@ -145,9 +145,10 @@ globalThis.SD = globalThis.SD || {};
         panel(x + 4, y + 4, w - 8, h - 4, '#e4572e', INK, 4); R(x + 12, y + 20, w - 24, 14, '#b53f1d'); R(x + w / 2 - 8, y - 4, 16, 5, INK); break;
       case 'sofa':
         R(x, y, w, h, INK); R(x + 4, y + 4, w - 8, 30, '#4f9d8a'); R(x + 4, y + 34, w - 8, 18, '#6cc2ad'); R(x + w / 2 - 2, y + 4, 4, 48, INK); R(x + 10, y + h - 10, 14, 10, '#8a5a44'); R(x + w - 24, y + h - 10, 14, 10, '#8a5a44'); break;
-      case 'cardtable':
-        R(x, y, w, 12, INK); R(x + 4, y + 2, w - 8, 7, '#3f9b63'); R(x + 14, y + 12, 10, h - 12, '#8a5a44'); R(x + w - 24, y + 12, 10, h - 12, '#8a5a44');
-        R(x + 30, y - 4, 14, 6, CREAM); R(x + 52, y - 6, 18, 8, RED); R(x + 78, y - 4, 14, 6, CREAM); break;
+      case 'gametable': // Blood on the Clocktower: the storyteller's big book between two candles
+        R(x, y, w, 12, INK); R(x + 4, y + 2, w - 8, 7, '#8b1e3f'); R(x + 14, y + 12, 10, h - 12, '#8a5a44'); R(x + w - 24, y + 12, 10, h - 12, '#8a5a44');
+        R(x + 38, y - 8, 40, 8, INK); R(x + 41, y - 10, 16, 7, CREAM); R(x + 59, y - 10, 16, 7, CREAM);
+        for (const cx of [x + 16, x + w - 22]) { R(cx, y - 14, 6, 14, CREAM); R(cx + 1, y - 20, 4, 6, AMBER); } break;
       case 'speaker':
         R(x, y, w, h, INK); R(x + 4, y + 4, w - 8, h - 8, '#3b3358');
         for (let yy = y + 12; yy + 24 < y + h; yy += 32) { R(x + w / 2 - 12, yy, 24, 24, INK); R(x + w / 2 - 6, yy + 6, 12, 12, '#8e7cc9'); } break;
@@ -184,17 +185,17 @@ globalThis.SD = globalThis.SD || {};
     const hz = done ? [] : e.hazards(t0);
     const t = t0 + e.off; // this room's version can run its people a bit ahead
     const say = SD.content.events[e.id].invites[0];
-    if (!done) mat(e.x0, e.x1, { cards: '#f3a712', dance: '#c774e8', ai: '#7cc6fe', drink: '#ff8c69', talk: '#8fb3ff', fryer: '#e2b84d' }[e.id]);
+    if (!done) mat(e.x0, e.x1, { clock: '#8b1e3f', dance: '#c774e8', ai: '#7cc6fe', drink: '#ff8c69', talk: '#8fb3ff', fryer: '#e2b84d' }[e.id]);
     const wave = done ? 'up' : undefined;
 
-    if (e.id === 'cards') {
-      const ph = done ? 'done' : L.cardPhase(t);
+    if (e.id === 'clock') {
+      const ph = done ? 'done' : L.roundPhase(t);
       hz.forEach((h) => {
         c.globalAlpha = 0.34; R(h.x, h.y, h.w, h.h, '#ff6b6b'); c.globalAlpha = 1;
         R(h.x, h.y, 4, h.h, RED); R(h.x + h.w - 4, h.y, 4, h.h, RED);
       });
-      [[e.x0 + 86, 1, 0], [e.x0 + 274, -1, 1]].forEach(([x, face, k]) => {
-        person(x, G, { ...CAST[k], face, pose: ph === 'done' ? 'up' : 'reach', back: ph === 'play' });
+      [[e.x0 + 86, 1, ANNIKA], [e.x0 + 274, -1, CAST[0]]].forEach(([x, face, look]) => {
+        person(x, G, { ...look, face, pose: ph === 'done' ? 'up' : 'reach', back: ph === 'play' });
         if (ph === 'warn') text('?', x, G - 84, 38, AMBER, { bold: true });
         if (ph === 'look') text('!', x, G - 84, 38, CREAM, { bold: true });
       });
@@ -315,9 +316,7 @@ globalThis.SD = globalThis.SD || {};
   }
 
   // ── Forks: two small rooms, one above the other, each with its own look ──
-  const { ANNIKA } = SD.draw;
   const FORK_LOOK = {
-    cards: { shirt: '#e4572e', hair: '#231815', skin: '#c98d62', pants: '#2c3e63' },
     clock: ANNIKA,
     dance: { shirt: '#c774e8', hair: '#d9a441', skin: '#f2c9a5', pants: '#243b53' },
     drink: { shirt: '#f3a712', hair: '#b5652b', skin: '#f0c5a0', pants: '#4b2e5c' },
@@ -329,7 +328,7 @@ globalThis.SD = globalThis.SD || {};
   };
   // Back wall colour of each little room
   const FORK_WALL = {
-    cards: '#2f5a43', clock: '#4a1f2f', dance: '#33245f', drink: '#7a5230', fryer: '#b8c4b0',
+    clock: '#4a1f2f', dance: '#33245f', drink: '#7a5230', fryer: '#b8c4b0',
     ai: '#2f4c54', talk: '#46527c', stars: '#141a45', cuddle: '#b8607f',
   };
   // Things in each little room. x0..x1 is the room, top..bottom its height (bottom = its floor)
@@ -345,9 +344,6 @@ globalThis.SD = globalThis.SD || {};
       case 'clock':
         R(x0 + 30, bottom - 30, 70, 8, INK); R(x0 + 60, bottom - 22, 8, 22, INK); R(x0 + 50, bottom - 46, 6, 16, CREAM); R(x0 + 51, bottom - 52, 4, 6, AMBER);
         panel(x1 - 70, top + 14, 44, 44, CREAM, INK, 3); R(x1 - 49, top + 22, 3, 16, INK); break;
-      case 'cards':
-        R(x0 + 30, bottom - 30, 80, 8, INK); R(x0 + 34, bottom - 29, 72, 5, '#3f9b63'); R(x0 + 40, bottom - 22, 6, 22, '#8a5a44'); R(x0 + 94, bottom - 22, 6, 22, '#8a5a44');
-        R(x0 + 50, bottom - 36, 10, 6, CREAM); R(x0 + 70, bottom - 37, 10, 7, RED); break;
       case 'dance':
         for (let k = 0; k < 4; k++) { c.globalAlpha = 0.25; R(x0 + 20 + k * (w - 40) / 4 + Math.sin(t * 2 + k) * 14, top, 24, bottom - top, [RED, AMBER, GREEN, BLUE][k]); }
         c.globalAlpha = 1; R(x0 + w / 2 - 2, top, 4, 14, INK); R(x0 + w / 2 - 10, top + 14, 20, 20, '#c5bfe0'); break;

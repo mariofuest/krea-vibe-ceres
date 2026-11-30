@@ -8,10 +8,8 @@ globalThis.SD = globalThis.SD || {};
   const H = 540;
   let c;
   const ease = (k) => k * k * (3 - 2 * k);
-  const CARD_COLORS = [RED, GREEN, BLUE, AMBER];
 
-  // Arrow for the dance steps. lane 0 = left, 1 = down, 2 = up, 3 = right
-  const LANE_COLORS = [BLUE, GREEN, AMBER, RED];
+  // Arrow, for example after an answer in the AI game. lane 0 = left, 1 = down, 2 = up, 3 = right
   function stepArrow(x, y, lane, col, s) {
     c.save();
     c.translate(Math.round(x), Math.round(y));
@@ -24,31 +22,6 @@ globalThis.SD = globalThis.SD || {};
       shape.forEach(([a, b], i) => { const px = a + Math.sign(a) * w, py = b + Math.sign(b) * w; if (i) c.lineTo(px, py); else c.moveTo(px, py); });
       c.closePath(); c.fill();
     }
-    c.restore();
-  }
-
-  // The player dancing the steps: ← step left, → step right, ↑ arms up, ↓ squat.
-  // Two at once are combined. After a mistake: stumbling.
-  function dancer(g, W) {
-    const x0 = W / 2, feet = 340, s = 2.4;
-    const since = g.t - g.move.at, k = since < 0.35 ? 1 - since / 0.35 : 0;
-    const has = (l) => k > 0 && g.move.lanes.includes(l);
-    c.globalAlpha = 0.35; R(x0 - 40, feet - 4, 80, 10, INK); c.globalAlpha = 1;
-    if (g.t - g.oopsAt < 0.6) {
-      const w = Math.sin(g.t * 26) * 0.3;
-      person(x0 + Math.sin(g.t * 13) * 10, feet, { ...PLAYER, scale: s, rot: w, pose: 'reach', face: w > 0 ? 1 : -1 });
-      text(g.text.oops, x0, feet - 190, 36, RED, { bold: true });
-      [0, 1, 2].forEach((i) => { const a = g.t * 7 + i * 2.1; text('*', x0 + Math.cos(a) * 46, feet - 170 + Math.sin(a) * 10, 30, AMBER, { bold: true }); });
-      return;
-    }
-    const dx = ((has(3) ? 1 : 0) - (has(0) ? 1 : 0)) * 34 * k;
-    const hop = has(2) ? 24 * k : Math.abs(Math.sin(g.t * 8)) * 4;
-    const squat = has(1) ? 1 - 0.28 * k : 1;
-    const pose = has(2) ? 'up' : has(0) || has(3) ? 'reach' : Math.floor(g.t * 3) % 2 ? 'up' : undefined;
-    c.save();
-    c.translate(x0 + dx, feet - hop);
-    c.scale(1, squat);
-    person(0, 0, { ...PLAYER, scale: s, pose, face: has(0) ? -1 : 1, walk: k > 0, t: g.t });
     c.restore();
   }
 
@@ -66,53 +39,8 @@ globalThis.SD = globalThis.SD || {};
     }
   }
 
-  function unoCard(x, y, w, h, card, edge = INK, lift = 0) {
-    panel(x, y - lift, w, h, CARD_COLORS[card.color], edge, 6);
-    panel(x + 12, y + 14 - lift, w - 24, h - 28, CREAM, INK, 4);
-    text(String(card.num), x + w / 2, y + h / 2 - lift, h * 0.5, CARD_COLORS[card.color], { bold: true });
-  }
-
   Object.assign(D.DRAW, {
-    cards2(g, W) {
-      R(0, 0, W, H, '#256b4b');
-      for (let x = 0; x < W; x += 60) for (let y = 0; y < H; y += 60) R(x + 28, y + 28, 4, 4, '#2f8059');
-      scoreRow(g, W);
-      text(g.text.pile, W / 2, 96, 22, CREAM, { bold: true });
-      unoCard(W / 2 - 60, 114, 120, 160, g.pile);
-      if (!g.answer) bar(W / 2 - 60, 288, 120, 8, 1 - g.cardT / g.cfg.cardTime, AMBER);
-      ['left', 'right'].forEach((side, i) => {
-        const x = W / 2 + (i ? 60 : -210), a = g.answer;
-        const edge = a && (a.side === side || (!a.ok && g.goodSide === side)) ? (g.goodSide === side ? GREEN : RED) : INK;
-        unoCard(x, 312, 150, 166, g.hand[i], edge, a && a.side === side && a.ok ? 20 : 0);
-        D.arrow(i ? x + 182 : x - 32, 395, side, CREAM);
-      });
-    },
     dance(g, W) {
-      R(0, 0, W, H, '#33245f');
-      for (let k = 0; k < 5; k++) { c.globalAlpha = 0.14; R((W / 5) * k + Math.sin(g.t * 2 + k) * 30, 0, W / 9, H, [RED, AMBER, GREEN, BLUE, '#c774e8'][k]); }
-      c.globalAlpha = 1;
-      // Score: hits as a bar, mistakes as pips
-      bar(30, 100, Math.min(260, W * 0.35), 12, g.hits / g.cfg.goal, GREEN);
-      pips(g.misses, g.cfg.wrong, W - 30 - g.cfg.wrong * 32 + 14, 106, RED);
-      dancer(g, W);
-      // 4 columns, one per screen quarter (that's where you tap on a phone)
-      const line = 400, speed = 230, cw = W / 4;
-      for (let i = 0; i < 4; i++) {
-        const x = cw * (i + 0.5), lit = g.t - g.lit[i] < 0.15;
-        c.globalAlpha = 0.45; R(x - Math.min(46, cw * 0.4), 130, Math.min(92, cw * 0.8), 310, INK); c.globalAlpha = 1;
-        stepArrow(x, line, i, lit ? CREAM : '#6d5aa8', 1);
-      }
-      R(W * 0.06, line - 38, W * 0.88, 4, AMBER); R(W * 0.06, line + 34, W * 0.88, 4, AMBER);
-      for (const n of g.notes) {
-        const y = line - (n.at - g.t) * speed;
-        if (n.done === 'hit' || y < 120 || y > 470) continue;
-        // Arrows that come together are linked by a bar
-        const pair = g.notes.find((m) => m !== n && m.at === n.at);
-        if (pair && n.lane < pair.lane && !n.done) { c.globalAlpha = 0.6; R(cw * (n.lane + 0.5), y - 4, cw * (pair.lane - n.lane), 8, CREAM); c.globalAlpha = 1; }
-        stepArrow(cw * (n.lane + 0.5), y, n.lane, n.done === 'miss' ? '#57507a' : LANE_COLORS[n.lane], 1);
-      }
-    },
-    dance2(g, W) {
       R(0, 0, W, H, '#241c45');
       // Dance floor tiles move down, so the line seems to move forward
       const step = 60, shift = (g.t * 120) % step, lx = (l) => W / 2 + (l - 2) * Math.min(110, W * 0.15);
@@ -208,23 +136,6 @@ globalThis.SD = globalThis.SD || {};
       }
       if (g.phase === 'show') text(g.text.water, slotX(g.slots[g.water]), 210, 26, CREAM, { bold: true });
       if (g.phase === 'choose') bar(W / 2 - 120, 452, 240, 8, 1 - g.phaseT / g.cfg.chooseTime, AMBER);
-    },
-    talk2(g, W) {
-      R(0, 0, W, H, '#374167'); R(0, 300, W, 190, '#2b3354'); R(0, 300, W, 4, INK);
-      scoreRow(g, W);
-      person(W * 0.16, 440, { ...CAST[1], scale: 2.6, pose: g.pause ? undefined : 'reach' });
-      const nod = g.nodded && g.t - g.nodT < 0.4 ? 8 : 0;
-      person(W * 0.84, 440 + nod, { ...PLAYER, scale: 2.6, face: -1 });
-      const bx = W * 0.08, bw = W * 0.84;
-      panel(bx, 140, bw, 120, g.interrupt && g.t - g.interrupt < 0.4 ? '#ffd0d0' : CREAM, INK, 5);
-      const words = g.words.slice(0, g.shown).join(' ');
-      wrapped(words + (g.pause ? '' : ' …'), bx + bw / 2, 200, 30, INK, bw - 30, true);
-      if (g.pause && g.nodded === null) {
-        c.globalAlpha = 0.5 + 0.5 * Math.sin(g.t * 12);
-        text('?', W * 0.84, 250, 50, AMBER, { bold: true });
-        c.globalAlpha = 1;
-      }
-      if (g.nodded) panel(W * 0.84 - 50, 270, 100, 40, GREEN, INK, 4), text(g.text.nod, W * 0.84, 290, 26, INK, { bold: true });
     },
     stars(g, W) {
       nightSky(W, g.t);

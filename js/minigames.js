@@ -10,7 +10,7 @@ globalThis.SD = globalThis.SD || {};
   class Base {
     constructor(id) {
       this.id = id;
-      this.family = id.replace(/\d+$/, ''); // cards2 belongs to cards
+      this.family = id.replace(/\d+$/, ''); // cuddle2 belongs to cuddle
       this.text = SD.content.events[id];
       this.cfg = SD.tuning[id];
       this.t = 0;
@@ -32,48 +32,6 @@ globalThis.SD = globalThis.SD || {};
     mark(good) { this.flash = { good, t: this.t }; this.sound = good ? 'good' : 'bad'; }
     win() { this.result = 'win'; }
     lose(text) { this.result = 'lose'; if (text) this.loseText = text; }
-  }
-
-  class Cards extends Base {
-    constructor() {
-      super('cards');
-      this.hits = 0;
-      this.untilBed = 2;
-      this.card = null;
-      this.prev = null;
-      this.deal();
-    }
-    deal() {
-      this.prev = this.card;
-      this.cardT = 0;
-      if (this.untilBed <= 0) {
-        this.card = { bed: true, text: this.text.bedCard };
-        this.untilBed = 1 + Math.floor(Math.random() * 3);
-      } else {
-        const options = this.text.decoys.filter((d) => !this.prev || d !== this.prev.text);
-        this.card = { bed: false, text: pick(options.length ? options : this.text.decoys) };
-        this.untilBed--;
-      }
-    }
-    press() {
-      if (this.result || (this.lockUntil && this.t < this.lockUntil)) return;
-      // A tap just after the moon card changed still counts
-      const late = this.prev && this.prev.bed && this.cardT < this.cfg.grace;
-      if (this.card.bed || late) {
-        this.hits++;
-        this.mark(true);
-        this.lockUntil = this.t + 0.3;
-        if (this.hits >= this.cfg.hits) { this.win(); return; }
-        if (late) this.prev = null; else { this.deal(); this.prev = null; }
-      } else {
-        this.mark(false);
-        this.lose();
-      }
-    }
-    tick(dt) {
-      this.cardT += dt;
-      if (this.cardT >= this.cfg.cardTime) { this.deal(); this.sound = 'tick'; }
-    }
   }
 
   const FEELINGS = ['surprised', 'sad', 'excited'];
@@ -180,7 +138,6 @@ globalThis.SD = globalThis.SD || {};
   }
 
   SD.minigames = {
-    cards: () => new Cards(),
     talk: () => new Talk(),
     fryer: () => new Fryer(),
   };

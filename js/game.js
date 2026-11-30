@@ -39,8 +39,6 @@ globalThis.SD = globalThis.SD || {};
     ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
     ArrowUp: 'jump', KeyW: 'jump', Space: 'jump',
   };
-  // 4 columns for the dance steps: ← ↓ ↑ →
-  const LANES = { ArrowLeft: 0, KeyA: 0, ArrowDown: 1, KeyS: 1, ArrowUp: 2, KeyW: 2, ArrowRight: 3, KeyD: 3 };
   const CHOICES = { ArrowLeft: 0, Digit1: 0, Numpad1: 0, ArrowUp: 1, ArrowDown: 1, Digit2: 1, Numpad2: 1, ArrowRight: 2, Digit3: 2, Numpad3: 2 };
 
   addEventListener('keydown', (e) => {
@@ -61,9 +59,8 @@ globalThis.SD = globalThis.SD || {};
       const action = KEYS[e.code];
       const choice = CHOICES[e.code];
       if (action === 'jump' || e.code === 'Enter') miniHeld.add(e.code);
-      const lane = LANES[e.code];
-      if (action || choice !== undefined || lane !== undefined || e.code === 'Enter') {
-        g.mini.press(action === 'left' || action === 'right' ? action : null, choice ?? null, lane ?? null);
+      if (action || choice !== undefined || e.code === 'Enter') {
+        g.mini.press(action === 'left' || action === 'right' ? action : null, choice ?? null);
       }
       return;
     }
@@ -111,7 +108,7 @@ globalThis.SD = globalThis.SD || {};
     miniHeld.add('p' + e.pointerId);
     const box = stage.getBoundingClientRect();
     const k = (e.clientX - box.left) / box.width;
-    g.mini.press(k < 0.5 ? 'left' : 'right', Math.max(0, Math.min(2, Math.floor(k * 3))), Math.max(0, Math.min(3, Math.floor(k * 4))));
+    g.mini.press(k < 0.5 ? 'left' : 'right', Math.max(0, Math.min(2, Math.floor(k * 3))));
   });
   for (const type of ['pointerup', 'pointercancel']) {
     addEventListener(type, (e) => { miniHeld.delete('p' + e.pointerId); setTouch(e.pointerId, null); });

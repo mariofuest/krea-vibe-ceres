@@ -124,7 +124,7 @@ for (const gap of L.KITCHEN.gaps) {
   let ok = 0, sides = { low: 0, high: 0 };
   for (let k = 0; k < 40; k++) {
     L.shuffleRooms();
-    const good = L.forks.length >= 1 && L.forks.every((f) => SD.families[f.low] && SD.families[f.high] && f.low !== f.high && (['stars', 'clock', 'cuddle'].includes(f.low) || ['stars', 'clock', 'cuddle'].includes(f.high)));
+    const good = L.forks.length >= 1 && L.forks.every((f) => SD.families[f.low] && SD.families[f.high] && f.low !== f.high && (['stars', 'cuddle'].includes(f.low) || ['stars', 'cuddle'].includes(f.high)));
     const f = L.forks[0];
     for (const jump of [false, true]) {
       // Start on the floor in the free space right before the fork's little house
@@ -170,8 +170,6 @@ for (const id of Object.keys(SD.minigames)) {
 
 for (const w of SD.content.events.stars.real) if (!SD.starShapes[w]) check(false, 'stars: no shape in js/starshapes.js for: ' + w);
 const bots = {
-  cards: (g) => { if (g.card.bed && g.cardT > 0.4) g.press(null); },
-  dance: (g) => { for (const n of g.notes) if (!n.done && g.t >= n.at + 0.05) g.press(null, null, n.lane); },
   ai: (g) => { if (!g.answer && g.roundT > 3) g.press(null, g.options.findIndex((o) => g.inZone(g.value + o.shift))); },
   talk: (g) => { if (!g.answer && g.lineT > 1.5) g.press(null, SD.FEELINGS.indexOf(g.line.feel)); },
   // Looks at the next row only, and needs at least 0.15 s between taps
@@ -185,11 +183,9 @@ const bots = {
     if (goal !== g.lane) { g.press(goal < g.lane ? 'left' : 'right'); g.botTap = g.t; }
   },
   // Reaction time of the bots below: about 0.25 to 0.5 s
-  cards2: (g) => { if (!g.answer && g.cardT > 0.6) g.press(g.goodSide); },
   // Follows the person in front with about 0.2 s delay, one tap at a time
-  dance2: (g) => { const want = g.laneAt(g.t - 0.2); if (want !== g.lane && g.t - (g.botTap ?? -1) > 0.15) { g.press(want < g.lane ? 'left' : 'right'); g.botTap = g.t; } },
+  dance: (g) => { const want = g.laneAt(g.t - 0.2); if (want !== g.lane && g.t - (g.botTap ?? -1) > 0.15) { g.press(want < g.lane ? 'left' : 'right'); g.botTap = g.t; } },
   drink: (g) => { if (g.phase === 'choose' && g.phaseT > 0.6) g.press(null, g.slots[g.water]); },
-  talk2: (g) => { if (g.pause && g.nodded === null && g.pauseT > 0.3) g.press(); },
   stars: (g) => { if (!g.answer && g.real && g.wordT > 0.9) g.press(); },
   clock: (g) => { if (!g.answer && g.roundT > 3) g.press(null, g.options.indexOf(g.best)); },
   // Steers to where the next gap will be, one tap at a time

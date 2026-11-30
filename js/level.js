@@ -25,7 +25,7 @@ globalThis.SD = globalThis.SD || {};
   const solids = [
     box('backpack', 720, 54, 44),
     box('sofa', 1380, 180, 62),
-    box('cardtable', 2072, 116, 56),
+    box('gametable', 2072, 116, 56),
     box('backpack', 2640, 54, 44),
 
     box('speaker', 3300, 74, 92),
@@ -66,10 +66,10 @@ globalThis.SD = globalThis.SD || {};
   const mod = (a, n) => ((a % n) + n) % n;
 
   // ── Hazards. Each is a pure function of time t. ──────────────
-  const CARD = { x0: 1950, x1: 2310, play: 1.45, warn: 0.55, look: 1.15 };
-  function cardPhase(t) {
-    const p = mod(t, CARD.play + CARD.warn + CARD.look);
-    return p < CARD.play ? 'play' : p < CARD.play + CARD.warn ? 'warn' : 'look';
+  const ROUND = { x0: 1950, x1: 2310, play: 1.45, warn: 0.55, look: 1.15 };
+  function roundPhase(t) {
+    const p = mod(t, ROUND.play + ROUND.warn + ROUND.look);
+    return p < ROUND.play ? 'play' : p < ROUND.play + ROUND.warn ? 'warn' : 'look';
   }
 
   const DANCERS = [
@@ -104,9 +104,9 @@ globalThis.SD = globalThis.SD || {};
 
   const events = [
     {
-      id: 'cards', x0: CARD.x0, x1: CARD.x1,
-      hazards: (t) => cardPhase(t) === 'look'
-        ? [{ kind: 'gaze', x: CARD.x0, y: GROUND - 310, w: CARD.x1 - CARD.x0, h: 310 }] : [],
+      id: 'clock', x0: ROUND.x0, x1: ROUND.x1,
+      hazards: (t) => roundPhase(t) === 'look'
+        ? [{ kind: 'gaze', x: ROUND.x0, y: GROUND - 310, w: ROUND.x1 - ROUND.x0, h: 310 }] : [],
     },
     {
       id: 'dance', x0: 3860, x1: 5010,
@@ -263,7 +263,7 @@ globalThis.SD = globalThis.SD || {};
     for (const key of keys) movable.push({ obj, key, base: obj[key], room, group });
   }
   for (const o of [...solids, ...puddles, ...DANCERS, ...BEER.sitters, ...KITCHEN.gaps]) track(o, 'x');
-  for (const o of [CARD, DOOM, BEER, KITCHEN, ...events]) track(o, 'x0', 'x1');
+  for (const o of [ROUND, DOOM, BEER, KITCHEN, ...events]) track(o, 'x0', 'x1');
   track(TALK, 'x0', 'x1', 'from', 'to');
 
   // Rules for the room order: which places (0 = first) a room may take.
@@ -331,7 +331,7 @@ globalThis.SD = globalThis.SD || {};
   // Furniture keeps 200 away from doorways, so 130 leaves 70 free on both sides: room to land and walk in.
   const FORK = { half: 130, floor: 80, under: 68, ceiling: 186 };
   // Every fork has at least one kind of minigame that has no room of its own.
-  const EXTRA = ['stars', 'clock', 'cuddle'];
+  const EXTRA = ['stars', 'cuddle'];
   const FORK_JUMP = 50;  // feet this high above the floor (or more) when you pass the middle = upper room
   const FORK_COUNT = [1, 2]; // how many forks a game can have (picked at random)
   const forks = [];
@@ -343,7 +343,8 @@ globalThis.SD = globalThis.SD || {};
     // Doorways between rooms (not before the first room, not the front door)
     const doors = mix([1, 2, 3, 4, 5]).slice(0, count).sort((a, b) => a - b);
     for (const k of doors) {
-      const a = extra.pop(), b = Math.random() < 0.5 && extra.length ? extra.pop() : rooms.pop();
+      const a = extra.pop(), left = doors.length - forks.length - 1; // keep one for each of the forks still to come
+      const b = Math.random() < 0.5 && extra.length > left ? extra.pop() : rooms.pop();
       const [low, high] = Math.random() < 0.5 ? [a, b] : [b, a];
       forks.push({ x: ROOMS[k].x0, low, high, done: false });
     }
@@ -364,7 +365,7 @@ globalThis.SD = globalThis.SD || {};
   }
 
   SD.level = {
-    GROUND, STEP, PHYS, START_X, DOOR_X, END_X, ROOMS, CARD, DANCERS, DOOM, BEER, TALK, KITCHEN, talker, beerPhase,
-    solids, puddles, events, orders, PLACES, VERSIONS, setOrder, shuffleRooms, forks, makeForks, forkSide, forkCrossed, FORK_JUMP, FORK, blocks, newPlayer, stepPlayer, caughtBy, cardPhase, mod,
+    GROUND, STEP, PHYS, START_X, DOOR_X, END_X, ROOMS, ROUND, DANCERS, DOOM, BEER, TALK, KITCHEN, talker, beerPhase,
+    solids, puddles, events, orders, PLACES, VERSIONS, setOrder, shuffleRooms, forks, makeForks, forkSide, forkCrossed, FORK_JUMP, FORK, blocks, newPlayer, stepPlayer, caughtBy, roundPhase, mod,
   };
 })();

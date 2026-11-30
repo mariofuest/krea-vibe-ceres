@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────
 //  ALL TEXT AND JOKES LIVE HERE. Edit freely, then reload.
 //  Lists can be longer or shorter; the game picks from them at random.
-//  Keep the names before each colon (cards, dance, how, ...) unchanged,
+//  Keep the names before each colon (dance, talk, how, ...) unchanged,
 //  and keep placeholders such as {time}.
 // ─────────────────────────────────────────────────────────────
 globalThis.SD = globalThis.SD || {};
@@ -15,28 +15,9 @@ SD.content = {
   rooms: ['Aufenthaltsraum', 'Tanzfläche', 'Lounge', 'Sitzecke', 'Besinnungsraum', 'Küche', 'Ausgang'],
   exitSign: 'Zu deinem Bett',
   // The two small rooms at a fork, one per kind of minigame
-  forkRooms: { cards: 'Kartenecke', dance: 'Mini-Disco', ai: 'Denkerstube', drink: 'Bierkeller', talk: 'Sofaecke', fryer: 'Teeküche', stars: 'Sternwarte', clock: 'Spieleecke', cuddle: 'Kuschelecke' },
+  forkRooms: { dance: 'Mini-Disco', ai: 'Denkerstube', drink: 'Bierkeller', talk: 'Sofaecke', fryer: 'Teeküche', stars: 'Sternwarte', clock: 'Spieleecke', cuddle: 'Kuschelecke' },
 
   events: {
-    cards: {
-      title: 'Kartenspiel',
-      invites: ['Uns fehlt noch genau eine Person!', 'Nur eine schnelle Runde?', 'Ist ganz einfach, wir erklären es dir beim Spielen.'],
-      how: 'Tippe nur, wenn die Mondkarte kommt. Das musst du 3-mal schaffen.',
-      keys: 'Tippen: Leertaste',
-      win: 'Du steigst aus. Alle haben Respekt.',
-      lose: ['Aus einer schnellen Runde werden sieben.', 'Du gewinnst. Jetzt wollen alle eine Revanche.'],
-      bedCard: 'Ich geh ins Bett',
-      decoys: ['Ich geh all-in', 'Ich bin dabei', 'Noch eine Runde', 'Doppelt oder nichts', 'Revanche!'],
-    },
-    dance: {
-      title: 'Tanzschritte',
-      invites: ['Komm schon, nur ein Lied!', 'Die Schritte kannst du doch schon!', 'Wir brauchen noch eine Person!'],
-      how: 'Drück den Pfeil, wenn er unten auf seinem Feld landet. Kommen zwei zusammen, drück beide gleichzeitig. 16 Treffer!',
-      keys: 'Tasten: ← ↓ ↑ → oder A S W D. Am Handy: tippe in die passende Spalte.',
-      win: 'Applaus! Du verbeugst dich und tanzt rückwärts zur Tür hinaus.',
-      lose: ['Du stolperst über deine eigenen Füße. Zur Strafe: Tanzkurs.', 'Alle klatschen im Takt. Nur du nicht. Noch ein Lied!'],
-      oops: 'Hoppla!',
-    },
     ai: {
       title: 'Bringt KI das Ende der Welt?',
       invites: [
@@ -133,17 +114,9 @@ SD.content = {
     },
 
     // ── Second versions. They share the invites of their first version. ──
-    cards2: {
-      title: 'Mau-Mau',
-      how: 'Leg die Karte, die passt: gleiche Farbe oder gleiche Zahl. Tippe links oder rechts. 4 richtige!',
-      keys: 'Tasten: ← und →',
-      win: '„Mau-Mau!“ Und tschüss.',
-      lose: ['Du musst zwei ziehen. Und noch eine Runde spielen.', 'Falsche Karte. Jetzt wird nach Hausregeln gespielt.'],
-      timeLose: ['Zu lange überlegt. Alle warten auf dich.'],
-      pile: 'Stapel',
-    },
-    dance2: {
+    dance: {
       title: 'Fußbus',
+      invites: ['Der Fußbus fährt gleich ab!', 'Komm schon, nur ein Lied!', 'Einsteigen, bitte!'],
       how: 'Bleib hinten am Fußbus dran! Tippe links oder rechts, um der Schlange zu folgen. Die Leute vor dir zeigen, wo es hingeht.',
       keys: 'Tasten: ← und →',
       win: 'Der Fußbus bringt dich bis vor dein Zimmer. Endstation: Bett!',
@@ -165,25 +138,6 @@ SD.content = {
       win: 'Du trinkst Wasser. Niemand merkt es. Prost!',
       lose: ['Das war Bier. Und das nächste steht schon da.', 'Falscher Becher! Jetzt heißt es exen.'],
       water: 'Wasser',
-    },
-    talk2: {
-      title: 'Zuhören und nicken',
-      how: 'Tippe, wenn jemand einen Satz beendet hat. Nicht reinreden! 5-mal richtig nicken.',
-      keys: 'Tippen: Leertaste',
-      win: '„Danke, dass du so gut zuhörst.“ Gute Nacht!',
-      lose: ['Du hast reingeredet. Jetzt fängt die Geschichte von vorne an.', 'Du hast nicht genickt. Es wird nachgefragt, ob du zuhörst.'],
-      // Words appear one by one. Keep them short.
-      sentences: [
-        'Also, Bernd war für mich mehr als nur Sauerteig.',
-        'Und dann hat der Saugroboter einfach nicht zurückgeschrieben.',
-        'Weißt du, was ich meine?',
-        'Ich glaube, mein Toaster ist eigentlich eher introvertiert.',
-        'Mein Horoskop hat mich übrigens blockiert.',
-        'Tief in mir drin bin ich ein Faultier.',
-        'Manchmal frage ich mich, ob Enten uns auch füttern wollen.',
-        'Ich mache jetzt jeden Morgen Yoga. Im Traum.',
-      ],
-      nod: 'Mhm.',
     },
     stars: {
       title: 'Sternbild oder nicht?',
@@ -345,10 +299,6 @@ SD.tuning = {
   lapseMinutes: 60,      // time lost with a failed minigame (also change ui.lapse and intro above)
   lapseSeconds: 4.5,     // how long that animation takes
 
-  cards: { hits: 3, cardTime: 0.95, timeLimit: 18, grace: 0.14 },
-  // notes = arrows (plus extra ones that come in pairs), gap = seconds between them (gets shorter),
-  // chords = chance of two at once from note chordsFrom on, window = seconds you can be early or late
-  dance: { notes: 22, goal: 16, wrong: 5, gapFrom: 0.75, gapTo: 0.5, chords: 0.35, chordsFrom: 6, window: 0.2 },
   // KI: low and high = the green zone. An answer moves you by small (plus or minus jitter) or by big.
   // Keep small + jitter at most half the zone (so there's always a good answer) and big larger than the zone.
   ai: { right: 5, wrong: 2, low: 33, high: 67, small: 14, jitter: 3, big: 36, roundTime: 11 },
@@ -357,13 +307,11 @@ SD.tuning = {
   // gap = seconds between rows, fall = seconds each row takes to reach you.
   fryer: { brushes: 5, snacks: 3, timeLimit: 20, gapFrom: 0.85, gapTo: 0.52, fallFrom: 1.6, fallTo: 1.15, ramp: 9 },
 
-  cards2: { right: 4, wrong: 2, cardTime: 2.6, timeLimit: 20 },
   // Fußbus: duration in seconds, grip = how long you may be in the wrong lane,
   // seg = seconds between turns (From at the start, To at the end), jump2 = chance of a 2-lane turn,
   // gap = how far apart (in seconds of the line's route) the people walk
-  dance2: { duration: 16, wrong: 3, grip: 0.6, segFrom: 1.1, segTo: 0.75, jump2: 0.25, gap: 0.45 },
+  dance: { duration: 16, wrong: 3, grip: 0.6, segFrom: 1.1, segTo: 0.75, jump2: 0.25, gap: 0.45 },
   drink: { right: 3, wrong: 2, swaps: 4, swapTime: 0.5, chooseTime: 4 },
-  talk2: { right: 5, wrong: 3, wordTime: 0.26, window: 0.9 },
   // Sternbild oder nicht: right = constellations to tap, wrong = mistakes (tapped a random word or missed a constellation).
   // Each word stays for wordFrom (at the start) to wordTo (at the end) seconds. real = chance of a constellation.
   stars: { right: 3, wrong: 2, wordFrom: 2.8, wordTo: 2.2, real: 0.5 },

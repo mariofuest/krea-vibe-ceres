@@ -189,17 +189,6 @@ globalThis.SD = globalThis.SD || {};
   }
 
   const DRAW = {
-    cards(g, W) {
-      R(0, 0, W, H, '#256b4b');
-      for (let x = 0; x < W; x += 60) for (let y = 0; y < H; y += 60) R(x + 28, y + 28, 4, 4, '#2f8059');
-      pips(g.hits, g.cfg.hits, W / 2 - 41, 100, GREEN);
-      const x = W / 2 - 100, y = 146, bed = g.card.bed;
-      panel(x + 14, y + 10, 200, 270, '#163f2d', '#163f2d');
-      panel(x, y, 200, 270, bed ? '#24306e' : CREAM, INK, 6);
-      if (bed) { R(W / 2 - 28, y + 40, 56, 56, '#f7ecc0'); R(W / 2 - 4, y + 32, 40, 48, '#24306e'); R(x + 24, y + 30, 6, 6, CREAM); R(x + 166, y + 108, 6, 6, CREAM); }
-      else { const k = g.card.text.length % 2; R(W / 2 - 10, y + 36, 20, 64, k ? RED : INK); R(W / 2 - 32, y + 58, 64, 20, k ? RED : INK); }
-      wrapped(g.card.text, W / 2, y + 185, 28, bed ? CREAM : INK, 180, true);
-    },
     talk(g, W) {
       R(0, 0, W, H, '#374167'); R(0, 300, W, 240, '#2b3354'); R(0, 300, W, 4, INK);
       pips(g.right, g.cfg.right, 30, 98, GREEN);
@@ -288,19 +277,6 @@ globalThis.SD = globalThis.SD || {};
   const hop = (t, speed, height) => Math.abs(Math.sin(t * speed)) * height;
 
   const LAPSE = {
-    cards(t, k, W) {
-      const m = W / 2;
-      person(m, F - 22, { ...PLAYER, scale: 2, pose: Math.floor(t * 2) % 4 === 3 ? 'up' : undefined });
-      person(m - 190, F, { ...CAST[0], scale: 2, pose: 'reach' });
-      person(m + 190, F, { ...CAST[1], scale: 2, pose: 'reach', face: -1 });
-      R(m - 130, F - 72, 260, 18, INK); R(m - 125, F - 70, 250, 12, '#3f9b63');
-      R(m - 105, F - 54, 16, 54, '#8a5a44'); R(m + 89, F - 54, 16, 54, '#8a5a44');
-      for (let i = 0; i < Math.floor(k * 16) + 1; i++) { R(m + 62 + (i % 3) * 3, F - 78 - i * 6, 38, 7, INK); R(m + 64 + (i % 3) * 3, F - 77 - i * 6, 34, 5, i % 2 ? CREAM : RED); }
-      for (let i = 0; i < 4; i++) { // cards thrown across the table
-        const q = (t * 1.4 + i / 4) % 1, dir = i % 2 ? 1 : -1;
-        panel(m - dir * 150 + dir * 300 * q - 9, F - 130 - Math.sin(q * Math.PI) * 90, 18, 26, i % 2 ? CREAM : '#ffd0d0', INK, 2);
-      }
-    },
     dance(t, k, W) {
       for (let i = 0; i < 5; i++) { c.globalAlpha = 0.22; R((W / 5) * i + Math.sin(t * 3 + i) * 50, 0, W / 9, F, [RED, AMBER, GREEN, BLUE, '#c774e8'][i]); }
       c.globalAlpha = 1;
@@ -377,7 +353,7 @@ globalThis.SD = globalThis.SD || {};
       person(m + 245, F, { ...CAST[2], scale: 1.9, face: -1, pose: 'up' });
     },
   };
-  const LAPSE_ROOM = { cards: 0, dance: 1, ai: 2, drink: 3, talk: 4, fryer: 5, stars: 7, clock: 0, cuddle: 8 };
+  const LAPSE_ROOM = { dance: 1, ai: 2, drink: 3, talk: 4, fryer: 5, stars: 7, clock: 0, cuddle: 8 };
 
   function wallClock(x, y, r, minutes) {
     panel(x - r, y - r, r * 2, r * 2, CREAM, INK, 5);
