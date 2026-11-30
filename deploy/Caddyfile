@@ -1,0 +1,5 @@
+# Replace game.example.com with the real address. Caddy sets up HTTPS by itself.
+# server.js serves both the game and the high scores.
+game.example.com {
+	reverse_proxy 127.0.0.1:8080
+}

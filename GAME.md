@@ -47,14 +47,18 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - `js/audio.js`: generated sound effects
 - `js/game.js`: game flow, input (keyboard, touch buttons), minigame mode, screen layout, main loop
 - `assets/fonts/`: Jersey 20 (SIL Open Font License, see `OFL.txt`)
-- `server.js`: optional server for the high score list (`node server.js`, Node 22.5+, nothing to install). Serves the game and stores scores in SQLite (`data/highscores.db`, not in Git). Without it (GitHub Pages, Live Server) the list is simply hidden.
+- `server.js`: optional server for the high score list (`node server.js`, Node 22.13+, nothing to install). Serves the game and stores scores in SQLite (`data/highscores.db`, not in Git). Without it the list is simply hidden. Only files listed in `PUBLIC` are served: add new top-level files or folders there.
+- `deploy/`: example settings for a Linux server (Caddy and systemd)
 - `js/scores.js`: high score list and name entry on the end screen (talks to `server.js`)
 - `tests/index.html`: open in a browser after changing the level, room versions or a minigame (takes about 2 minutes). Checks every event can be dodged in every version, all room orders keep the rules, the level can be finished, and every minigame can be won and lost.
 - `game.json`: title and description for the workshop gallery
 
 ## High scores on a server
-- Copy the repository to a server with Node 22.5 or newer and run `node server.js` (port 8080, or `PORT=3000 node server.js`). The database file is created in `data/`; back it up to keep the scores.
-- Best 10 are shown at the end of a run; anyone can enter a name (max 20 characters). The server only accepts plausible times (23:00 to 22:00 next evening) and one entry per 5 seconds per address.
+- Copy the repository to a server with Node 22.13 or newer and run `node server.js` (port 8080, or `PORT=3000 node server.js`). The database file is created in `data/`; back it up to keep the scores.
+- Public server (VPS): behind Caddy with `HOST=127.0.0.1`, see `deploy/`. Not set up yet, the address is still missing.
+- For the same list on GitHub Pages: set `SERVER` in `js/scores.js` and `ALLOW_ORIGIN` on the server.
+- Delete entries: `node server.js list` and `node server.js remove "Name"` (with the server's `DB` setting).
+- Best 10 are shown at the end of a run, only the best time per nickname (upper/lower case doesn't matter, no accounts); anyone can enter a name (max 20 characters). The server only accepts plausible times (23:00 to 22:00 next evening) and one entry per 5 seconds per address.
 
 ## Currently working on
 - Solo team, so this is not tracked

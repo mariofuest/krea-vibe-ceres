@@ -1,10 +1,15 @@
-// High score list on the end screen. Only works when the game runs on its own
-// server (node server.js). Without a server (GitHub Pages, Live Server, opened
-// as a file) the list stays hidden and everything else works as usual.
+// High score list on the end screen. Needs the game's server (node server.js).
+// Without a server (Live Server, opened as a file, or GitHub Pages while SERVER
+// is empty) the list stays hidden and everything else works as usual.
 globalThis.SD = globalThis.SD || {};
 
 (() => {
-  const API = 'api/highscores'; // relative, so it also works in a subfolder
+  // Address of the game's own server, e.g. 'https://game.example.com'. The GitHub Pages
+  // version then uses the same list (the server also needs ALLOW_ORIGIN, see server.js).
+  const SERVER = '';
+  const API = SERVER && location.hostname.endsWith('.github.io')
+    ? SERVER.replace(/\/$/, '') + '/api/highscores'
+    : 'api/highscores'; // relative, so it also works in a subfolder
   const U = () => SD.content.ui;
   const fill = (str, values) => str.replace(/\{(\w+)\}/g, (all, k) => values[k] ?? all);
 
@@ -29,7 +34,8 @@ globalThis.SD = globalThis.SD || {};
     try { input.value = localStorage.getItem('sd-name') || ''; } catch { /* storage unavailable */ }
     const save = el('button', '', U().scoresSave);
     save.type = 'submit';
-    const msg = el('p', 'small');
+    const msg = el('p', 'small', U().scoresHint);
+    msg.setAttribute('role', 'status');
     form.append(input, save);
     box.append(el('h3', '', U().scoresTitle), list, form, msg);
     card.insertBefore(box, card.querySelector('.buttons'));
@@ -56,7 +62,7 @@ globalThis.SD = globalThis.SD || {};
         try { localStorage.setItem('sd-name', name); } catch { /* storage unavailable */ }
         render(data.scores, data.rank);
         form.remove();
-        msg.textContent = fill(U().scoresSaved, { rank: data.rank });
+        msg.textContent = fill(data.improved ? U().scoresSaved : U().scoresKept, { rank: data.rank, time: SD.render.clockText(data.best) });
       } catch {
         save.disabled = input.disabled = false;
         msg.textContent = U().scoresError;

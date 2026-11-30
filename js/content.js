@@ -328,9 +328,11 @@ SD.content = {
     allGames: 'Alle Spiele',
     // High score list (only when the game runs on its server, see server.js)
     scoresTitle: 'Bestenliste',
-    scoresName: 'Dein Name',
+    scoresName: 'Dein Spitzname',
+    scoresHint: 'Dein Spitzname ist für alle sichtbar. Nimm lieber nicht deinen vollen Namen.',
     scoresSave: 'Eintragen',
     scoresSaved: 'Eingetragen! Du bist auf Platz {rank}.',
+    scoresKept: 'Deine Bestzeit bleibt {time}. Damit bist du auf Platz {rank}.',
     scoresError: 'Hat nicht geklappt. Versuch es gleich nochmal.',
     scoresEmpty: 'Noch niemand eingetragen. Sei die erste Person!',
   },

@@ -2,12 +2,21 @@
 // Only needed for the high scores. The game itself also runs without it (GitHub Pages, Live Server).
 //
 // Start:  node server.js        then open http://localhost:8080
-// Needs Node 22.5 or newer, nothing to install (uses the built-in SQLite).
-// Settings (optional): PORT=3000 node server.js, DB=/path/to/highscores.db node server.js
+// Needs Node 22.13 or newer, nothing to install (uses the built-in SQLite).
+// Settings (optional, put them in front, e.g. PORT=3000 node server.js):
+//   PORT=3000                           other port
+//   HOST=127.0.0.1                      only reachable from this computer (use this behind Caddy or nginx)
+//   DB=/path/to/highscores.db           other database file
+//   ALLOW_ORIGIN=https://name.github.io other websites that may use the list (separate several with commas)
+// Delete entries (also works while the server runs; use the same DB setting as the server):
+//   node server.js list                 shows all entries
+//   node server.js remove "Name"        deletes all entries with this name
 //
 // API (the game calls it from js/scores.js):
-//   GET  api/highscores                   → { scores: [{ name, minutes, at }] }  best 10, earliest bedtime first
-//   POST api/highscores { name, minutes } → { rank, scores }
+//   GET  api/highscores                   → { scores: [{ name, minutes, at }] }  best 10, earliest bedtime first,
+//                                           only the best time of every name
+//   POST api/highscores { name, minutes } → { rank, best, improved, scores }
+//                                           rank and best belong to this name's best time
 
 const http = require('node:http');
 const fs = require('node:fs');
@@ -16,6 +25,8 @@ const { DatabaseSync } = require('node:sqlite');
 
 const ROOT = __dirname;
 const PORT = Number(process.env.PORT) || 8080;
+const HOST = process.env.HOST || undefined; // undefined = reachable from other devices too
+const ORIGINS = new Set((process.env.ALLOW_ORIGIN || '').split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean));
 const DB_FILE = process.env.DB || path.join(ROOT, 'data', 'highscores.db');
 const TOP = 10;
 // minutes = in-game clock in minutes since the start of the day before (22:00 = 1320).
@@ -27,6 +38,10 @@ const WAIT_MS = 5000; // one entry per 5 seconds from the same address
 // ── Database ───────────────────────────────────────────────────
 fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
 const db = new DatabaseSync(DB_FILE);
+db.exec('PRAGMA busy_timeout = 2000');
+// "Anna" and "anna" are the same player (SQLite's own lower() doesn't know umlauts)
+const nameKey = (name) => String(name).normalize('NFKC').toLowerCase();
+db.function('name_key', { deterministic: true }, nameKey);
 db.exec(`CREATE TABLE IF NOT EXISTS scores (
   id INTEGER PRIMARY KEY,
   name TEXT NOT NULL,
@@ -34,15 +49,37 @@ db.exec(`CREATE TABLE IF NOT EXISTS scores (
   at TEXT NOT NULL DEFAULT (datetime('now'))
 )`);
 db.exec('CREATE INDEX IF NOT EXISTS scores_by_minutes ON scores (minutes, id)');
-const topScores = db.prepare('SELECT name, minutes, at FROM scores ORDER BY minutes, id LIMIT ?');
+// Every name's best time, with its place in the list
+const RANKED = `WITH best AS (
+  SELECT *, ROW_NUMBER() OVER (PARTITION BY name_key(name) ORDER BY minutes, id) AS nth FROM scores
+), ranked AS (
+  SELECT id, name, minutes, at, ROW_NUMBER() OVER (ORDER BY minutes, id) AS place FROM best WHERE nth = 1
+)`;
+const topScores = db.prepare(`${RANKED} SELECT name, minutes, at FROM ranked ORDER BY place LIMIT ?`);
+const placeOf = db.prepare(`${RANKED} SELECT id, minutes, place FROM ranked WHERE name_key(name) = name_key(?)`);
 const addScore = db.prepare('INSERT INTO scores (name, minutes) VALUES (?, ?)');
-const betterThan = db.prepare('SELECT COUNT(*) AS n FROM scores WHERE minutes < ?');
 
 // Removes control characters and extra spaces, null if nothing is left
 function cleanName(raw) {
   if (typeof raw !== 'string') return null;
-  const name = raw.replace(/[\p{C}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
-  return name || null;
+  const name = raw.normalize('NFC').replace(/[\p{C}]/gu, '').replace(/\s+/g, ' ').trim();
+  return [...name].slice(0, NAME_MAX).join('').trim() || null; // [...] keeps emojis whole
+}
+
+// ── Commands: list and remove ──────────────────────────────────
+const [command, target] = process.argv.slice(2);
+if (command) {
+  if (command === 'list') {
+    console.table(db.prepare('SELECT id, name, minutes, at FROM scores ORDER BY minutes, id').all());
+  } else if (command === 'remove' && target) {
+    const { changes } = db.prepare('DELETE FROM scores WHERE name_key(name) = name_key(?)').run(target);
+    console.log(`Deleted ${changes} entries for "${target}" (${DB_FILE})`);
+  } else {
+    console.error('Use: node server.js, node server.js list, or node server.js remove "Name"');
+    process.exitCode = 1;
+  }
+  db.close();
+  process.exit();
 }
 
 // ── HTTP ───────────────────────────────────────────────────────
@@ -51,7 +88,8 @@ const TYPES = {
   '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.txt': 'text/plain; charset=utf-8',
 };
-const HIDDEN = new Set(['data', 'node_modules', 'server.js']);
+// Only these files and folders are public. Add new top-level ones here.
+const PUBLIC = new Set(['index.html', 'style.css', 'game.json', 'js', 'assets', 'lib', 'tests']);
 
 function send(res, status, body, type = 'application/json; charset=utf-8') {
   res.writeHead(status, { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
@@ -74,10 +112,26 @@ function readJson(req) {
 
 const lastPost = new Map(); // address → time of the last entry
 
+// Behind a web server on the same machine (Caddy, nginx) every request comes from
+// this machine. The last X-Forwarded-For address is the one that web server saw.
+// Requests from anywhere else could fake this header, so it's ignored for them.
+function addressOf(req) {
+  const direct = req.socket.remoteAddress || '?';
+  if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(direct)) return direct;
+  return String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() || direct;
+}
+
 async function api(req, res) {
+  if (ORIGINS.size) res.setHeader('Vary', 'Origin');
+  if (ORIGINS.has(req.headers.origin)) {
+    res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  }
+  if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
   if (req.method === 'GET') { send(res, 200, { scores: topScores.all(TOP) }); return; }
   if (req.method !== 'POST') { send(res, 405, { error: 'method' }); return; }
-  const ip = req.socket.remoteAddress || '?', now = Date.now();
+  const ip = addressOf(req), now = Date.now();
   if (now - (lastPost.get(ip) || 0) < WAIT_MS) { send(res, 429, { error: 'wait' }); return; }
   let body;
   try { body = await readJson(req); } catch { send(res, 400, { error: 'body' }); return; }
@@ -86,16 +140,17 @@ async function api(req, res) {
   if (!name || !Number.isFinite(minutes) || minutes < MIN_MINUTES || minutes > MAX_MINUTES) { send(res, 400, { error: 'invalid' }); return; }
   lastPost.set(ip, now);
   if (lastPost.size > 10000) lastPost.clear();
-  addScore.run(name, minutes);
-  send(res, 200, { rank: betterThan.get(minutes).n + 1, scores: topScores.all(TOP) });
+  const id = addScore.run(name, minutes).lastInsertRowid;
+  const mine = placeOf.get(name);
+  send(res, 200, { rank: mine.place, best: mine.minutes, improved: mine.id === Number(id), scores: topScores.all(TOP) });
 }
 
 function serveFile(req, res, urlPath) {
   let rel;
   try { rel = decodeURIComponent(urlPath); } catch { send(res, 400, 'Bad request', 'text/plain'); return; }
   const parts = rel.split('/').filter(Boolean);
-  // No hidden files, no database, nothing outside the game folder
-  if (parts.some((p) => p.startsWith('.') || p === '..') || HIDDEN.has(parts[0])) { send(res, 404, 'Not found', 'text/plain'); return; }
+  // Only the game's own files: no hidden files, no database, nothing outside the game folder
+  if (/[\\\0]/.test(rel) || parts.some((p) => p.startsWith('.')) || (parts.length && !PUBLIC.has(parts[0]))) { send(res, 404, 'Not found', 'text/plain'); return; }
   let file = path.join(ROOT, ...parts);
   if (!file.startsWith(ROOT)) { send(res, 404, 'Not found', 'text/plain'); return; }
   fs.stat(file, (err, st) => {
@@ -116,4 +171,4 @@ const server = http.createServer((req, res) => {
   serveFile(req, res, urlPath);
 });
 
-server.listen(PORT, () => console.log(`Sleepdefense runs on http://localhost:${PORT} (high scores in ${DB_FILE})`));
+server.listen(PORT, HOST, () => console.log(`Sleepdefense runs on http://localhost:${PORT} (high scores in ${DB_FILE})`));

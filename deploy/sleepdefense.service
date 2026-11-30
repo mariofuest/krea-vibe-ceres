@@ -1,0 +1,26 @@
+# Goes to /etc/systemd/system/sleepdefense.service
+# Expects: the game in /opt/sleepdefense, a system user "sleepdefense",
+# and Node 22.13 or newer at /usr/bin/node (check with: node --version).
+# The database is kept in /var/lib/sleepdefense, so game updates never touch it.
+[Unit]
+Description=Sleepdefense game and high scores
+After=network.target
+
+[Service]
+User=sleepdefense
+WorkingDirectory=/opt/sleepdefense
+Environment=HOST=127.0.0.1 PORT=8080
+Environment=DB=/var/lib/sleepdefense/highscores.db
+Environment=ALLOW_ORIGIN=https://mariofuest.github.io
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+RestartSec=3
+StateDirectory=sleepdefense
+StateDirectoryMode=0750
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
