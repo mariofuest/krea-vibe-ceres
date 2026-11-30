@@ -86,6 +86,7 @@ globalThis.SD = globalThis.SD || {};
     c.restore();
   }
   const PLAYER = { player: true, shirt: '#8fb3ff', stripes: '#5b7fe0', pants: '#8fb3ff', shoes: '#f5a3b5', hair: '#6b4226', sleepy: true };
+  const ANNIKA = { shirt: '#4aa3b8', hair: '#f5d76e', skin: '#f2c9a5', pants: '#2a2148' };
   const CAST = [
     { shirt: '#e4572e', hair: '#231815', skin: '#c98d62', pants: '#2c3e63' },
     { shirt: '#f3a712', hair: '#b5652b', skin: '#f0c5a0', pants: '#4b2e5c' },
@@ -475,7 +476,7 @@ globalThis.SD = globalThis.SD || {};
   SD.render = { view, frame, clockText };
   // Shared drawing helpers for drawlevel.js and drawmini.js
   SD.draw = {
-    get c() { return c; }, R, text, wrapped, panel, bar, person, PLAYER, CAST, beer, seated, speech, mix, dawn, cloud,
+    get c() { return c; }, R, text, wrapped, panel, bar, person, PLAYER, CAST, ANNIKA, beer, seated, speech, mix, dawn, cloud,
     arrow, feeling, pips, wallClock, windowAt, THEMES, DRAW, LAPSE, H, FONT, INK, CREAM, AMBER, GREEN, RED, BLUE, view,
   };
 })();

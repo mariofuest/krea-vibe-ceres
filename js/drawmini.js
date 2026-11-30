@@ -4,7 +4,7 @@ globalThis.SD = globalThis.SD || {};
 
 (() => {
   const D = SD.draw;
-  const { R, text, wrapped, panel, bar, person, PLAYER, CAST, pips, INK, CREAM, AMBER, GREEN, RED, BLUE } = D;
+  const { R, text, wrapped, panel, bar, person, PLAYER, CAST, ANNIKA, pips, INK, CREAM, AMBER, GREEN, RED, BLUE } = D;
   const H = 540;
   let c;
   const ease = (k) => k * k * (3 - 2 * k);
@@ -304,9 +304,9 @@ globalThis.SD = globalThis.SD || {};
       const a = g.answer, bx = W * 0.23, bw = W * 0.54, m = W / 2;
       // Annika on the left, you on the right, the village in between.
       // The more bad defences, the more hands go up.
-      person(W * 0.11, 280, { ...CAST[1], scale: 2, pose: 'reach' });
+      person(W * 0.11, 280, { ...ANNIKA, scale: 2, pose: 'reach' });
       person(W * 0.89, 280, { ...PLAYER, scale: 2, face: -1, pose: a && a.choice != null ? 'up' : undefined });
-      for (let i = 0; i < 4; i++) person(m + (i - 1.5) * 64, 280, { ...CAST[[2, 0, 3, 2][i]], scale: 0.8, face: i < 2 ? 1 : -1, pose: i < g.wrong * 2 ? 'up' : undefined });
+      for (let i = 0; i < 4; i++) person(m + (i - 1.5) * 64, 280, { ...CAST[[2, 0, 1, 2][i]], scale: 0.8, face: i < 2 ? 1 : -1, pose: i < g.wrong * 2 ? 'up' : undefined });
       panel(bx, 92, bw, 94, CREAM, INK, 5);
       text(g.text.accuser, m, 108, 20, RED, { bold: true });
       wrapped(g.say, m, 148, 25, INK, bw - 20, true);

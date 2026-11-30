@@ -389,13 +389,16 @@ globalThis.SD = globalThis.SD || {};
   }
 
   // ── Clock: your defence speech. Annika accuses you: pick the one good defence out of three ──
+  // The accusations left over are kept for the next time, so all of them come up before one is repeated.
+  let accusations = [];
   class Defence extends Score {
-    constructor() { super('clock'); this.deck = shuffle(this.text.rounds); this.next(); }
+    constructor() { super('clock'); this.used = []; this.next(); }
     next() {
-      if (!this.deck.length) this.deck = shuffle(this.text.rounds);
-      const r = this.deck.pop();
-      this.say = r.say; this.best = r.good;
-      this.options = shuffle([r.good, ...shuffle(r.bad).slice(0, 2)]);
+      if (!accusations.length) accusations = shuffle(this.text.rounds.filter((r) => !this.used.includes(r)));
+      const r = accusations.pop();
+      this.used.push(r);
+      this.say = r.say; this.best = pick(r.good);
+      this.options = shuffle([this.best, ...shuffle(r.bad).slice(0, 2)]);
       this.roundT = 0; this.answer = null;
     }
     press(side, choice) {

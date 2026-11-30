@@ -315,9 +315,10 @@ globalThis.SD = globalThis.SD || {};
   }
 
   // ── Forks: two small rooms, one above the other, each with its own look ──
+  const { ANNIKA } = SD.draw;
   const FORK_LOOK = {
     cards: { shirt: '#e4572e', hair: '#231815', skin: '#c98d62', pants: '#2c3e63' },
-    clock: { shirt: '#8b1e3f', hair: '#171320', skin: '#f0c5a0', pants: '#2a2148' },
+    clock: ANNIKA,
     dance: { shirt: '#c774e8', hair: '#d9a441', skin: '#f2c9a5', pants: '#243b53' },
     drink: { shirt: '#f3a712', hair: '#b5652b', skin: '#f0c5a0', pants: '#4b2e5c' },
     fryer: { shirt: '#f1ead8', hair: '#4a2c1a', skin: '#8d5a3b', pants: '#3a3157' },

@@ -244,19 +244,24 @@ SD.content = {
         'Steinbock', 'Wassermann', 'Fische', 'Widder', 'Stier', 'Zwillinge', 'Krebs', 'Großer Hund', 'Kleiner Hund',
         'Walfisch', 'Einhorn', 'Giraffe', 'Phönix', 'Kreuz des Südens', 'Schlangenträger', 'Haar der Berenike',
         'Luftpumpe', 'Chemischer Ofen', 'Pendeluhr', 'Mikroskop', 'Tafelberg', 'Chamäleon',
+        'Rabe', 'Becher', 'Luchs', 'Kranich', 'Paradiesvogel', 'Fliegender Fisch', 'Nördliche Krone', 'Bärenhüter',
+        'Teleskop', 'Winkelmaß', 'Kleiner Löwe', 'Eidechse',
       ],
-      // Random words. Check that a new one really isn't a constellation (many animals and tools are!)
+      // Made up, but they should sound believable: gods and heroes, animals, tools, twisted real names, single stars.
+      // Check that a new one isn't one of the 88, an old constellation (e.g. Rentier, Katze, Biene, Schildkröte)
+      // or a well-known star pattern (e.g. Großer Wagen, Sommerdreieck, Teekanne).
       fake: [
-        'Zahnbürste', 'Heißluftfritteuse', 'Toaster', 'Luftmatratze', 'Fahrradpumpe', 'Wäscheständer', 'Wecker',
-        'Kaffeemaschine', 'Großer Kater', 'Kleiner Hunger', 'Haar in der Suppe', 'Südlicher Döner', 'Nördliches Kissen',
-        'Schlangengurke', 'Bierflasche', 'Pommes', 'Schlafsack', 'Gießkanne', 'Dosenöffner', 'Regenschirm',
-        'Waschbär', 'Nilpferd', 'Dackel', 'Faultier', 'Eichhörnchen', 'Badehose', 'Laptop', 'Chemische Reinigung',
-        'WLAN-Router', 'Kopfkissen', 'Socke', 'Beamer', 'Flipchart', 'Deadline', 'Mondkarte',
+        'Zeus', 'Poseidon', 'Achilles', 'Odysseus', 'Athene', 'Ikarus', 'Prometheus', 'Minotaurus', 'Sphinx',
+        'Falke', 'Hirsch', 'Elefant', 'Tiger', 'Dachs', 'Storch', 'Pelikan', 'Seeadler', 'Schwertwal', 'Meerjungfrau',
+        'Kleiner Drache', 'Kleiner Schwan', 'Großer Adler', 'Großer Wolf', 'Kleiner Skorpion', 'Kreuz des Ostens',
+        'Östliche Krone', 'Haar der Kleopatra', 'Drachenträger', 'Löwenhüter', 'Fliegender Hirsch',
+        'Wasserpumpe', 'Chemischer Kolben', 'Taschenuhr', 'Thermometer', 'Barometer', 'Lupe', 'Globus', 'Zuckerhut',
+        'Polarstern', 'Sirius', 'Großer Kater', 'Haar in der Suppe',
       ],
     },
     clock: {
       title: 'Annikas Anklage',
-      invites: ['Annika hat dich angeklagt!', 'Annika klagt dich an. Einfach so. Was sagst du dazu?', 'Halt! Erst deine Verteidigungsrede!'],
+      invites: ['Du bist still, du musst Dämon sein!', 'Ich klage dich an! Einfach so.', 'Halt! Erst deine Verteidigungsrede!'],
       how: 'Blood on the Clocktower: Annika klagt dich an! Wähle 3-mal die beste Verteidigung. Bei 2 schlechten wirst du hingerichtet.',
       keys: 'Tasten: ←, ↑ und → oder 1, 2 und 3',
       win: 'Das Dorf glaubt dir. Annika klagt jetzt jemand anderen an. Einfach so.',
@@ -266,19 +271,31 @@ SD.content = {
       believe: ['Klingt logisch.', 'Da ist was dran.', 'Okay, guter Punkt.'],
       doubt: ['Hinrichten!', 'Sehr verdächtig!', 'Ich hebe die Hand!'],
       tooSlow: 'Schweigen ist verdächtig!',
-      // say = what Annika says, good = the one good defence, bad = at least two bad ones (the game picks two).
+      // say = what Annika says, good = good defences (the game picks one), bad = at least two bad ones (it picks two).
       // Keep every defence under about 55 characters.
       rounds: [
-        { say: 'Ich klage dich an! Einfach so. Bauchgefühl.', good: 'Dein Bauch wollte gestern schon den Mönch hinrichten.', bad: ['Mein Bauch sagt auch, dass ich es bin.', 'Mist. Wie hast du das gemerkt?', 'Respekt. Dein Bauch ist echt gut.'] },
-        { say: 'Du hast verdächtig gegähnt!', good: 'Es ist mitten in der Nacht. Hier gähnen alle.', bad: ['Töten macht eben müde.', 'Das war kein Gähnen. Das war mein Dämonenlachen.'] },
-        { say: 'Was ist überhaupt deine Rolle?', good: 'Wäscherin. Ich sag euch gern, was ich weiß.', bad: ['Welche Rolle ist denn noch frei?', 'Dämon. Äh, ich meine natürlich: Mönch!', 'Moment, ich frag kurz meine Komplizen.'] },
-        { say: 'Wo warst du letzte Nacht?', good: 'Hier im Kreis. Augen zu, wie alle anderen.', bad: ['Nur kurz jemanden umbringen.', 'Kommt drauf an. Wer ist denn gestorben?', 'Das steht alles in meinem Mordtagebuch.'] },
-        { say: 'Warum lebst du eigentlich noch?', good: 'Damit ihr mich verdächtigt! Das ist der Plan des Dämons.', bad: ['Ich greife mich doch nicht selbst an!', 'Weil ich die Opfer aussuche.'] },
-        { say: 'Du warst die ganze Zeit so still!', good: 'Ich habe zugehört. Soll ich alles zusammenfassen?', bad: ['Ich musste mir erst eine gute Lüge ausdenken.', 'Pssst! Ich plane gerade die nächste Nacht.'] },
-        { say: 'Du redest viel zu viel!', good: 'Klar! Das Dorf braucht meine Infos.', bad: ['Ja, damit niemand nach dem Dämon sucht.', 'Dabei hab ich die Leichen noch gar nicht erwähnt!'] },
-        { say: 'Der Empath hat eine 1. Und du sitzt daneben!', good: 'Daneben sitzen zwei. Prüft auch die andere Seite!', bad: ['Nur eine 1? Dann fehlt da noch jemand von uns.', 'Okay, dann setze ich mich eben um.'] },
-        { say: 'Gib es zu: Du bist der Dämon!', good: 'Vergleicht erst mal meine Infos mit euren.', bad: ['Nur beruflich. Privat bin ich sehr nett.', 'Ja, aber nur ein ganz kleiner.', 'Das wollte ich eigentlich erst am Ende verraten.'] },
-        { say: 'Du willst doch nur ins Bett!', good: 'Klar! Aber vorher finden wir noch den Dämon.', bad: ['Nein, erst muss ich noch zwei Leute töten.', 'Quatsch, Dämonen schlafen nie. Ups.'] },
+        { say: 'Du bist still, du musst Dämon sein!', good: ['Ich bin nicht still, ich bin müde.', 'Dann wäre ja die halbe Runde Dämon.', 'Ich habe zugehört. Soll ich alles zusammenfassen?'], bad: ['…', 'Ich musste mir erst eine gute Lüge ausdenken.', 'Pssst! Ich plane gerade die nächste Nacht.'] },
+        { say: 'Du redest so viel, du musst Dämon sein!', good: ['Klar! Das Dorf braucht meine Infos.', 'Und wenn ich still bin, ist es auch falsch?'], bad: ['Ja, damit niemand nach dem Dämon sucht.', 'Dabei hab ich die Leichen noch gar nicht erwähnt!', 'Okay, ab jetzt morde ich schweigend.'] },
+        { say: 'Ich klage dich an! Einfach so. Bauchgefühl.', good: ['Dein Bauch wollte gestern schon den Mönch hinrichten.', 'Dein Bauch hat Hunger. Das ist kein Beweis.'], bad: ['Mein Bauch sagt auch, dass ich es bin.', 'Mist. Wie hast du das gemerkt?', 'Respekt. Dein Bauch ist echt gut.'] },
+        { say: 'Du hast verdächtig gegähnt!', good: ['Es ist mitten in der Nacht. Hier gähnen alle.', 'Du hast doch gerade mitgegähnt!'], bad: ['Töten macht eben müde.', 'Das war kein Gähnen. Das war mein Dämonenlachen.', 'Ich wollte nur meine Reißzähne zeigen.'] },
+        { say: 'Du hast gelacht, du musst Dämon sein!', good: ['Das war lustig. Du hast auch gelacht.', 'Böse Leute lachen nicht. Die sind viel zu nervös.'], bad: ['Ich musste nur an die Opfer denken.', 'Mua-ha-ha! Äh, ich meine: haha.', 'Mein Plan läuft einfach so gut!'] },
+        { say: 'Was ist überhaupt deine Rolle?', good: ['Wäscherin. Ich sag euch gern, was ich weiß.', 'Das sag ich dir gleich unter vier Augen.'], bad: ['Welche Rolle ist denn noch frei?', 'Dämon. Äh, ich meine natürlich: Mönch!', 'Moment, ich frag kurz meine Komplizen.'] },
+        { say: 'Du bist Wäscherin? Was hast du denn erfahren?', good: ['Eine von zwei Personen hier ist der Empath.', 'Zwei Namen, eine Rolle. Ich sag sie euch gern.'], bad: ['Bunt und Weiß soll man trennen.', 'Dass Blut nur kalt rausgeht. Ich hab viel davon.', 'Ups. Das habe ich mir noch nicht ausgedacht.'] },
+        { say: 'Wo warst du letzte Nacht?', good: ['Hier im Kreis. Augen zu, wie alle anderen.', 'Neben dir. Du hast sogar geschnarcht.'], bad: ['Nur kurz jemanden umbringen.', 'Kommt drauf an. Wer ist denn gestorben?', 'Das steht alles in meinem Mordtagebuch.'] },
+        { say: 'Warum lebst du eigentlich noch?', good: ['Damit ihr mich verdächtigt! Das ist der Plan des Dämons.', 'Du lebst doch auch noch. Und jetzt?'], bad: ['Ich greife mich doch nicht selbst an!', 'Weil ich die Opfer aussuche.', 'Ich stand einfach nicht auf meiner Liste.'] },
+        { say: 'Der Empath hat eine 1. Und du sitzt daneben!', good: ['Daneben sitzen zwei. Prüft auch die andere Seite!', 'Vielleicht ist der Empath ja vergiftet.'], bad: ['Nur eine 1? Dann fehlt da noch jemand von uns.', 'Okay, dann setze ich mich eben um.', 'Den Empathen nehme ich mir heute Nacht vor.'] },
+        { say: 'Gib es zu: Du bist der Dämon!', good: ['Vergleicht erst mal meine Infos mit euren.', 'Nein. Aber lasst uns den echten suchen.'], bad: ['Nur beruflich. Privat bin ich sehr nett.', 'Ja, aber nur ein ganz kleiner.', 'Das wollte ich eigentlich erst am Ende verraten.'] },
+        { say: 'Du willst doch nur ins Bett!', good: ['Klar! Aber vorher finden wir noch den Dämon.', 'Das wollen alle. Das macht niemanden böse.'], bad: ['Nein, erst muss ich noch zwei Leute töten.', 'Quatsch, Dämonen schlafen nie. Ups.', 'Ja, morden kann ich morgen auch noch.'] },
+        { say: 'Du hast mich letzte Runde angelogen!', good: ['Da war ich böse. Das ist eine neue Runde.', 'Neue Runde, neue Rolle. So geht das Spiel.'], bad: ['Und diese Runde wieder! Merkst du das nicht?', 'Nur letzte Runde? Da hast du was verpasst.', 'Ich lüge immer. Auch jetzt. Oder?'] },
+        { say: 'Du hast gerade mit dem Auge gezuckt!', good: ['Ich habe seit drei Tagen kaum geschlafen.', 'Das liegt am Kaffee. Zucken ist kein Beweis.'], bad: ['Das war unser geheimes Zeichen. Ups.', 'Ich habe nur meinem Giftmischer zugezwinkert.', 'Mein drittes Auge zuckt viel schlimmer.'] },
+        { say: 'Alle vertrauen dir. Das ist doch verdächtig!', good: ['Vielleicht, weil meine Infos stimmen?', 'Wenn Vertrauen verdächtig ist, gewinnt nur das Böse.'], bad: ['Ja, hat mich viel Mühe gekostet, die reinzulegen.', 'Die sind halt alle sehr leichtgläubig.', 'Genau so steht es in meinem Plan.'] },
+        { say: 'Niemand vertraut dir. Das ist doch verdächtig!', good: ['Dann prüft meine Infos. Die stimmen nämlich.', 'Vertraut nicht mir, vertraut der Logik.'], bad: ['Die Toten haben mir vertraut.', 'Meine Komplizen vertrauen mir sehr wohl!', 'Ich würde mir auch nicht vertrauen.'] },
+        { say: 'Du hast mit dem Erzähler geflüstert!', good: ['Ich hatte nur eine Frage zu den Regeln.', 'Ich hab gefragt, wo das Klo ist.'], bad: ['Ich habe nur meine nächsten Opfer bestellt.', 'Nein, das war nur Bestechung.', 'Ich habe nur Tipps zum Morden geholt.'] },
+        { say: 'Wen würdest du denn hinrichten?', good: ['Die Person, deren Infos nicht zusammenpassen.', 'Erst mal niemanden. Wir brauchen mehr Infos.'], bad: ['Egal, Hauptsache nicht mich. Und nicht den Dämon.', 'Alle Guten. Der Reihe nach.', 'Alle, die mir auf der Spur sind.'] },
+        { say: 'Heute Nacht ist niemand gestorben. Warst du das?', good: ['Vielleicht hat der Mönch jemanden beschützt.', 'Freu dich doch! Ist doch gut fürs Dorf.'], bad: ['Sorry, ich habe verschlafen.', 'Ich mache auch mal Pause, okay?', 'Wie, niemand? Ich habe doch extra gezielt!'] },
+        { say: 'Du hast gestern nicht mit abgestimmt!', good: ['Ich war mir nicht sicher. Da stimme ich nicht ab.', 'Stimmt, und die Person war ja auch unschuldig.'], bad: ['Ich stimme doch nicht gegen mein eigenes Team!', 'Ich hatte noch Blut an den Händen.', 'Ich erledige so was lieber nachts.'] },
+        { say: 'Du sitzt da so böse!', good: ['Der Stuhl ist einfach unbequem.', 'So sitzen hier alle. Schau dich mal um.'], bad: ['Danke! Das habe ich lange geübt.', 'Mein Dämonenschwanz stört beim Sitzen.', 'Dann müsstest du mich erst mal stehen sehen!'] },
+        { say: 'Ich klage immer dich an. Irgendwann stimmt es!', good: ['Dann verschwendest du jeden Tag eine Anklage.', 'Such lieber nach Beweisen als nach mir.'], bad: ['Ja, heute zum Beispiel.', 'Stimmt, diesmal hast du Glück.', 'Nicht so laut, sonst merken es alle!'] },
       ],
     },
     cuddle: {
@@ -392,7 +409,7 @@ SD.tuning = {
   stars2: { start: 2, goal: 6, wrong: 2, warn: 0.45, pullFrom: 0.9, pullTo: 0.6, gapFrom: 0.4, gapTo: 0.9, both: 0.3, bothFrom: 3 },
   // Sternbild oder nicht: right = constellations to tap, wrong = mistakes (tapped a random word or missed a constellation).
   // Each word stays for wordFrom (at the start) to wordTo (at the end) seconds. real = chance of a constellation.
-  stars3: { right: 5, wrong: 3, wordFrom: 2.1, wordTo: 1.5, real: 0.5 },
+  stars3: { right: 5, wrong: 3, wordFrom: 2.4, wordTo: 1.8, real: 0.5 },
   clock: { right: 3, wrong: 2, roundTime: 11 }, // Annikas Anklage: roundTime = seconds to read and pick a defence
   // Rausschleichen: distance to crawl, speed while holding, noise per second = noiseBase + noiseRamp * seconds held,
   // calm = how fast noise drops when you let go. Someone twitches every watchFrom to watchTo s, looks lookFrom to lookTo s after warn s.
