@@ -47,16 +47,18 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - `js/game.js`: game flow, input (keyboard, touch buttons), minigame mode, screen layout, main loop
 - `assets/fonts/`: Jersey 20 (SIL Open Font License, see `OFL.txt`)
 - `server.js`: optional server for the high score list (`node server.js`, Node 22.13+, nothing to install). Serves the game and stores scores in SQLite (`data/highscores.db`, not in Git). Without it the list is simply hidden. Only files listed in `PUBLIC` are served: add new top-level files or folders there.
-- `deploy/`: example settings for a Linux server (Caddy and systemd)
+- `deploy/`: the settings and scripts used on the VPS (Caddy, systemd, updates, backups)
 - `js/scores.js`: high score list and name entry on the end screen (talks to `server.js`)
 - `tests/index.html`: open in a browser after changing the level, room versions or a minigame (takes about 2 minutes). Checks every event can be dodged in every version, all room orders keep the rules, the level can be finished, and every minigame can be won and lost.
 - `game.json`: title and description for the workshop gallery
 
 ## High scores on a server
 - Copy the repository to a server with Node 22.13 or newer and run `node server.js` (port 8080, or `PORT=3000 node server.js`). The database file is created in `data/`; back it up to keep the scores.
-- Public server (VPS): behind Caddy with `HOST=127.0.0.1`, see `deploy/`. Not set up yet, the address is still missing.
-- For the same list on GitHub Pages: set `SERVER` in `js/scores.js` and `ALLOW_ORIGIN` on the server.
-- Delete entries: `node server.js list` and `node server.js remove "Name"` (with the server's `DB` setting).
+- Live at https://sleepdefense.melvinwolf.com (Melvin's VPS, behind Caddy, set up with the files in `deploy/`). GitHub Pages uses the same list (`SERVER` in `js/scores.js`, `ALLOW_ORIGIN` on the server).
+- Game files update by themselves within about 5 minutes after a push to `main`. **`server.js` and `deploy/` don't** (on purpose, so pushed code never runs on the VPS unchecked). After changing them, someone with access to the VPS has to review and install them: copy `server.js` to `/opt/sleepdefense/` and run `systemctl restart sleepdefense`. Until then the game has to keep working with the old `server.js`. New top-level files or folders also need to be added to `deploy/update.sh`.
+- Delete entries on the VPS (as root): `runuser -u sleepdefense -- env DB=/var/lib/sleepdefense/highscores.db node /opt/sleepdefense/server.js remove "Name"` (`list` instead of `remove "Name"` shows all). Deleted names stay in the backups for up to 14 days.
+- Backups: every night in `/var/lib/sleepdefense-backups`, kept for 14 days. They're on the same VPS, there is no copy elsewhere yet.
+- Still to do: a short privacy note in the game, and check whether an Impressum is needed.
 - The list shows place, name, best time and attempts. Attempts = every started run (restarts and unfinished runs too, not the minigame mode). The browser counts them (`countRun` in `js/scores.js`) and sends them with the next entry, so runs after the last entry are not in the list yet.
 - Best 10 are shown at the end of a run, only the best time per nickname (upper/lower case doesn't matter, no accounts); anyone can enter a name (max 20 characters). The server only accepts plausible times (23:00 to 22:00 next evening) and one entry per 5 seconds per address.
 

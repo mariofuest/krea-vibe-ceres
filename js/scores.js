@@ -1,12 +1,11 @@
 // High score list on the end screen. Needs the game's server (node server.js).
-// Without a server (Live Server, opened as a file, or GitHub Pages while SERVER
-// is empty) the list stays hidden and everything else works as usual.
+// The GitHub Pages version uses the list on SERVER (below). Without a server
+// (Live Server, opened as a file) the list stays hidden and everything else works as usual.
 globalThis.SD = globalThis.SD || {};
 
 (() => {
-  // Address of the game's own server, e.g. 'https://game.example.com'. The GitHub Pages
-  // version then uses the same list (the server also needs ALLOW_ORIGIN, see server.js).
-  const SERVER = '';
+  // Address of the game's own server. The GitHub Pages version uses the same list (the server also needs ALLOW_ORIGIN, see server.js).
+  const SERVER = 'https://sleepdefense.melvinwolf.com';
   const API = SERVER && location.hostname.endsWith('.github.io')
     ? SERVER.replace(/\/$/, '') + '/api/highscores'
     : 'api/highscores'; // relative, so it also works in a subfolder
