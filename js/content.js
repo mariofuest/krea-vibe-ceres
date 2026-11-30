@@ -343,6 +343,13 @@ SD.content = {
     right: 'Nach rechts laufen',
     tapHere: 'Du kannst auch hier tippen',
     allGames: 'Alle Spiele',
+    // High score list (only when the game runs on its server, see server.js)
+    scoresTitle: 'Bestenliste',
+    scoresName: 'Dein Name',
+    scoresSave: 'Eintragen',
+    scoresSaved: 'Eingetragen! Du bist auf Platz {rank}.',
+    scoresError: 'Hat nicht geklappt. Versuch es gleich nochmal.',
+    scoresEmpty: 'Noch niemand eingetragen. Sei die erste Person!',
   },
 };
 

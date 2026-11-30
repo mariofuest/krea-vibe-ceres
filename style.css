@@ -91,3 +91,20 @@ canvas { display: block; width: 100%; height: 100%; }
 .devlist .buttons { margin-top: 6px; }
 .devlist .buttons button { min-height: 40px; padding: 4px 12px; font-size: 19px; }
 @media (max-height: 420px) { #card .links { margin-top: 4px; } }
+
+/* High score list on the end screen (only with server.js) */
+#card .scores { margin-top: 10px; text-align: left; }
+#card .scores h3 { margin: 0 0 4px; color: var(--amber); font-size: 22px; text-align: center; }
+#card .scores ol { margin: 0; padding-left: 28px; max-height: 210px; overflow: auto; }
+#card .scores li { font-size: 19px; }
+#card .scores li span { display: inline-flex; }
+#card .scores .who { min-width: 60%; overflow-wrap: anywhere; }
+#card .scores .when { color: var(--amber); }
+#card .scores li.mine { color: #7bd88f; }
+#card .scores li.empty { list-style: none; margin-left: -28px; color: var(--muted); }
+#card .scores form { display: flex; gap: 8px; margin-top: 8px; }
+#card .scores input {
+  flex: 1; min-width: 0; min-height: 44px; padding: 4px 10px; border: 3px solid var(--amber); background: var(--ink);
+  color: var(--cream); font: inherit; user-select: text; -webkit-user-select: text;
+}
+#card .scores form button { min-height: 44px; padding: 4px 14px; border: 3px solid var(--amber); background: var(--amber); color: var(--ink); font-weight: 700; }

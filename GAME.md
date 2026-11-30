@@ -47,8 +47,14 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - `js/audio.js`: generated sound effects
 - `js/game.js`: game flow, input (keyboard, touch buttons), minigame mode, screen layout, main loop
 - `assets/fonts/`: Jersey 20 (SIL Open Font License, see `OFL.txt`)
+- `server.js`: optional server for the high score list (`node server.js`, Node 22.5+, nothing to install). Serves the game and stores scores in SQLite (`data/highscores.db`, not in Git). Without it (GitHub Pages, Live Server) the list is simply hidden.
+- `js/scores.js`: high score list and name entry on the end screen (talks to `server.js`)
 - `tests/index.html`: open in a browser after changing the level, room versions or a minigame (takes about 2 minutes). Checks every event can be dodged in every version, all room orders keep the rules, the level can be finished, and every minigame can be won and lost.
 - `game.json`: title and description for the workshop gallery
+
+## High scores on a server
+- Copy the repository to a server with Node 22.5 or newer and run `node server.js` (port 8080, or `PORT=3000 node server.js`). The database file is created in `data/`; back it up to keep the scores.
+- Best 10 are shown at the end of a run; anyone can enter a name (max 20 characters). The server only accepts plausible times (23:00 to 22:00 next evening) and one entry per 5 seconds per address.
 
 ## Currently working on
 - Solo team, so this is not tracked

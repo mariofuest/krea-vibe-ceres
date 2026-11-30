@@ -3,3 +3,6 @@ Thumbs.db
 node_modules/
 .env
 .claude/settings.local.json
+
+# High score database (created by server.js)
+data/

@@ -45,6 +45,7 @@ globalThis.SD = globalThis.SD || {};
 
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target instanceof HTMLInputElement) return; // typing a name for the high score list
     const onButton = e.target instanceof HTMLButtonElement && (e.code === 'Space' || e.code === 'Enter');
     if (onButton) return; // let the focused button handle it
     if (KEYS[e.code] || e.code === 'ArrowDown') e.preventDefault();
@@ -307,6 +308,7 @@ globalThis.SD = globalThis.SD || {};
       ['p', fill(U.stats, { dodged, won, lost }), 'small'],
       ['p', isBest ? U.newBest : fill(U.best, { time: fmt(best) }), 'best'],
     ], [[U.again, start], [U.share, (b) => share(b, ending)]]);
+    SD.scores.show($('card'), g.minutes);
   }
 
   async function share(button, ending) {
