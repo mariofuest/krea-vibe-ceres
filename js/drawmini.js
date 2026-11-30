@@ -27,6 +27,31 @@ globalThis.SD = globalThis.SD || {};
     c.restore();
   }
 
+  // The player dancing the steps: ← step left, → step right, ↑ arms up, ↓ squat.
+  // Two at once are combined. After a mistake: stumbling.
+  function dancer(g, W) {
+    const x0 = W / 2, feet = 340, s = 2.4;
+    const since = g.t - g.move.at, k = since < 0.35 ? 1 - since / 0.35 : 0;
+    const has = (l) => k > 0 && g.move.lanes.includes(l);
+    c.globalAlpha = 0.35; R(x0 - 40, feet - 4, 80, 10, INK); c.globalAlpha = 1;
+    if (g.t - g.oopsAt < 0.6) {
+      const w = Math.sin(g.t * 26) * 0.3;
+      person(x0 + Math.sin(g.t * 13) * 10, feet, { ...PLAYER, scale: s, rot: w, pose: 'reach', face: w > 0 ? 1 : -1 });
+      text(g.text.oops, x0, feet - 190, 36, RED, { bold: true });
+      [0, 1, 2].forEach((i) => { const a = g.t * 7 + i * 2.1; text('*', x0 + Math.cos(a) * 46, feet - 170 + Math.sin(a) * 10, 30, AMBER, { bold: true }); });
+      return;
+    }
+    const dx = ((has(3) ? 1 : 0) - (has(0) ? 1 : 0)) * 34 * k;
+    const hop = has(2) ? 24 * k : Math.abs(Math.sin(g.t * 8)) * 4;
+    const squat = has(1) ? 1 - 0.28 * k : 1;
+    const pose = has(2) ? 'up' : has(0) || has(3) ? 'reach' : Math.floor(g.t * 3) % 2 ? 'up' : undefined;
+    c.save();
+    c.translate(x0 + dx, feet - hop);
+    c.scale(1, squat);
+    person(0, 0, { ...PLAYER, scale: s, pose, face: has(0) ? -1 : 1, walk: k > 0, t: g.t });
+    c.restore();
+  }
+
   function scoreRow(g, W, y = 98) {
     pips(g.right, g.cfg.right, 30, y, GREEN);
     pips(g.wrong, g.cfg.wrong, W - 30 - g.cfg.wrong * 32 + 14, y, RED);
@@ -75,13 +100,14 @@ globalThis.SD = globalThis.SD || {};
         D.arrow(i ? x + 182 : x - 32, 395, side, CREAM);
       });
     },
-    dance2(g, W) {
+    dance(g, W) {
       R(0, 0, W, H, '#33245f');
       for (let k = 0; k < 5; k++) { c.globalAlpha = 0.14; R((W / 5) * k + Math.sin(g.t * 2 + k) * 30, 0, W / 9, H, [RED, AMBER, GREEN, BLUE, '#c774e8'][k]); }
       c.globalAlpha = 1;
       // Score: hits as a bar, mistakes as pips
       bar(30, 100, Math.min(260, W * 0.35), 12, g.hits / g.cfg.goal, GREEN);
       pips(g.misses, g.cfg.wrong, W - 30 - g.cfg.wrong * 32 + 14, 106, RED);
+      dancer(g, W);
       // 4 columns, one per screen quarter (that's where you tap on a phone)
       const line = 400, speed = 230, cw = W / 4;
       for (let i = 0; i < 4; i++) {
@@ -98,6 +124,34 @@ globalThis.SD = globalThis.SD || {};
         if (pair && n.lane < pair.lane && !n.done) { c.globalAlpha = 0.6; R(cw * (n.lane + 0.5), y - 4, cw * (pair.lane - n.lane), 8, CREAM); c.globalAlpha = 1; }
         stepArrow(cw * (n.lane + 0.5), y, n.lane, n.done === 'miss' ? '#57507a' : LANE_COLORS[n.lane], 1);
       }
+    },
+    dance2(g, W) {
+      R(0, 0, W, H, '#241c45');
+      // Dance floor tiles move down, so the line seems to move forward
+      const step = 60, shift = (g.t * 120) % step, lx = (l) => W / 2 + (l - 2) * Math.min(110, W * 0.15);
+      for (let y = 120 - step + shift, r = Math.floor(g.t * 2); y < 490; y += step, r--) {
+        for (let l = 0; l < 5; l++) R(lx(l) - Math.min(52, W * 0.07), y, Math.min(104, W * 0.14), step - 6, (l + r) % 2 ? '#33245f' : '#3d2c70');
+      }
+      for (let k = 0; k < 4; k++) { c.globalAlpha = 0.12; R((W / 4) * k + Math.sin(g.t * 1.5 + k) * 40, 0, W / 10, 490, [RED, AMBER, GREEN, BLUE][k]); }
+      c.globalAlpha = 1;
+      pips(g.misses, g.cfg.wrong, W - 30 - g.cfg.wrong * 32 + 14, 98, RED);
+      // The line: the people further ahead show where it goes next
+      const n = 6, gap = g.cfg.gap, at = (k) => ({ x: lx(g.xAt(g.t + k * gap)), y: 430 - k * 48, s: 1.6 - k * 0.12 });
+      for (let k = n; k >= 1; k--) {
+        const a = at(k), b = at(k - 1);
+        if (k > 1) { c.strokeStyle = CAST[(k + 1) % 4].shirt; c.lineWidth = 6 * b.s; c.beginPath(); c.moveTo(b.x, b.y - 36 * b.s); c.lineTo(a.x, a.y - 34 * a.s); c.stroke(); }
+        person(a.x, a.y, { ...CAST[k % 4], scale: a.s, back: true, walk: true, t: g.t + k * 0.3, pose: k === n ? 'up' : undefined });
+      }
+      // You at the end, arms out to the person in front
+      const me = { x: lx(g.x), y: 430 }, front = at(1), slip = g.t - g.slipAt < 0.7;
+      const stretch = Math.min(1, g.off / g.cfg.grip);
+      if (!slip) {
+        c.strokeStyle = stretch > 0.05 ? D.mix('#fff3d6', '#ff6b6b', stretch) : CREAM; c.lineWidth = 9;
+        c.beginPath(); c.moveTo(me.x, me.y - 60); c.lineTo(front.x, front.y - 34 * front.s); c.stroke();
+      }
+      person(me.x, me.y + 40, { ...PLAYER, scale: 1.8, back: true, walk: true, t: g.t, pose: slip ? 'up' : 'reach', rot: slip ? Math.sin(g.t * 20) * 0.25 : 0 });
+      if (slip) text(g.text.slip, me.x, me.y - 140, 40, RED, { bold: true });
+      else if (stretch > 0.3) text('!', me.x + 50, me.y - 110, 44, RED, { bold: true });
     },
     ai2(g, W) {
       R(0, 0, W, H, '#2f4c54'); R(0, 280, W, 260, '#263d44');

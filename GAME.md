@@ -11,6 +11,7 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - 6 rooms, each with one event: Aufenthaltsraum (cards), Tanzfläche (dance), Lounge (AI doom talk), Sitzecke (beer), Ruhige Ecke (deep talk), Küche (air fryer). Then the exit.
 - Room order changes every game, with rules (`PLACES` in `js/level.js`): Aufenthaltsraum 1st or 2nd, Ruhige Ecke not before 3rd, Küche 5th or 6th, exit always last. 72 orders, never the same twice in a row.
 - Every room has 3 versions, picked at random per room. Same length; the event and the furniture move a bit and the people's routine is shifted in time (`VERSIONS` in `js/level.js`). Colours, floor, lights and wall decoration differ (`LOOKS` in `js/drawlevel.js`). Never hardcode world positions in drawing code.
+- Forks: every game has 1–2 forks in doorways between rooms (random). Someone sits on a low beam, someone stands below; a signpost shows both. Walk through = the low one's minigame, jump = the high one's. Every fork has at least one of the kinds without a room (stars, clock, cuddle); the other side may be a room's kind, and choosing it clears that room for the night. (`makeForks` in `js/level.js`, `drawFork` in `js/drawlevel.js`, names in `forkNames` in `js/content.js`.)
 - Getting caught starts one of that event's 2 minigame versions (random). Win: carry on, and that event is over for the night. Lose: an animation plays while the clock jumps ahead one hour, then you carry on from the same spot. No game over.
 - The clock runs while you move and during minigames. It stops while you read instructions.
 - Green puddles slow you down. The ending depends on your exit time.
@@ -19,12 +20,12 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 
 ## Minigames (id: name)
 - cards: Mondkarte / cards2: Mau-Mau
-- dance: Moonwalk arrows / dance2: Tanzschritte (4 arrow columns, later two at once)
+- dance: Tanzschritte (4 arrow columns, later two at once; you dance the steps, and stumble on mistakes) / dance2: Polonaise (stay behind the line in 5 lanes)
 - ai: p(doom) slider / ai2: pick the sentence that ends the talk
 - drink: beer in the plant / drink2: shell game, find the water
 - talk: pick the reaction / talk2: nod in the pauses, don't interrupt
 - fryer: catch toothbrushes / fryer2: pass the plates
-- (only in the minigame mode:) stars: tap shooting stars, not planes / stars2: repeat the star order (memory)
+- (only at forks and in the minigame mode:) stars: tap shooting stars, not planes / stars2: repeat the star order (memory)
 - clock: night phase, spot who opens their eyes / clock2: tap when the clock hand points at you
 - cuddle: wriggle away from arms / cuddle2: fake sleeping, breathe with the circle
 
@@ -54,4 +55,4 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 ## Ideas / next steps
 - Play it on real phones and adjust the difficulty
 - Add the academy's inside jokes to `js/content.js`
-- Maybe: rooms for the 3 minigame kinds that only exist in the minigame mode (stars/balcony, Blood on the Clocktower, cuddling/dorm)
+- Maybe: rooms of their own for stars, Blood on the Clocktower and cuddling (now only at forks and in the minigame mode)

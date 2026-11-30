@@ -76,50 +76,6 @@ globalThis.SD = globalThis.SD || {};
     }
   }
 
-  class Dance extends Base {
-    constructor() {
-      super('dance');
-      this.pos = this.cfg.start;
-      this.notes = [];
-      for (let i = 0; i < this.cfg.notes; i++) {
-        this.notes.push({ at: 1.6 + i * this.cfg.beat, side: Math.random() < 0.5 ? 'left' : 'right', done: null });
-      }
-      this.nextBeat = 1.6;
-    }
-    move(good) {
-      this.mark(good);
-      this.pos += good ? 1 : -1;
-      if (this.pos >= this.cfg.goal) this.win();
-      else if (this.pos <= 0) this.lose();
-    }
-    press(side) {
-      if (this.result || !side) return;
-      const note = this.notes.find((n) => !n.done && Math.abs(n.at - this.t) <= this.cfg.window);
-      if (!note) {
-        // Ignore taps before the first arrow arrives
-        if (this.t > this.notes[0].at - this.cfg.window) this.move(false);
-        return;
-      }
-      const good = note.side === side;
-      note.done = good ? 'hit' : 'miss';
-      this.move(good);
-    }
-    tick() {
-      if (this.t >= this.nextBeat) {
-        this.nextBeat += this.cfg.beat;
-        if (!this.sound) this.sound = 'beat';
-      }
-      for (const n of this.notes) {
-        if (!n.done && this.t > n.at + this.cfg.window) {
-          n.done = 'miss';
-          this.move(false);
-          if (this.result) return;
-        }
-      }
-      if (this.notes.every((n) => n.done)) this.lose();
-    }
-  }
-
   class Doom extends Base {
     constructor() {
       super('ai');
@@ -274,7 +230,6 @@ globalThis.SD = globalThis.SD || {};
 
   SD.minigames = {
     cards: () => new Cards(),
-    dance: () => new Dance(),
     ai: () => new Doom(),
     drink: () => new Drink(),
     talk: () => new Talk(),

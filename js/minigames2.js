@@ -52,14 +52,16 @@ globalThis.SD = globalThis.SD || {};
     }
   }
 
-  // ── Dance 2: dance steps. Arrows fall into 4 columns (← ↓ ↑ →).
+  // ── Dance: dance steps. Arrows fall into 4 columns (← ↓ ↑ →).
   // Press the column when its arrow reaches the line. Later, two arrows come at once.
   // press(side, choice, lane): lane 0 to 3, from the keyboard or the screen quarter.
   class Steps extends Base {
     constructor() {
-      super('dance2');
+      super('dance');
       const cfg = this.cfg;
       this.hits = 0; this.misses = 0; this.notes = []; this.lit = [-1, -1, -1, -1];
+      // For the animation: the last dance move (columns hit together) and the last mistake
+      this.move = { lanes: [], at: -9 }; this.oopsAt = -9;
       let at = 1.6, last = -1;
       for (let i = 0; i < cfg.notes; i++) {
         let lane;
@@ -77,6 +79,7 @@ globalThis.SD = globalThis.SD || {};
     }
     count(good) {
       this.mark(good);
+      if (!good) this.oopsAt = this.t;
       if (good) { this.hits++; if (this.hits >= this.cfg.goal) this.win(); }
       else { this.misses++; if (this.misses >= this.cfg.wrong) this.lose(); }
     }
@@ -84,7 +87,13 @@ globalThis.SD = globalThis.SD || {};
       if (this.result || lane == null) return;
       this.lit[lane] = this.t;
       const note = this.notes.find((n) => !n.done && n.lane === lane && Math.abs(n.at - this.t) <= this.cfg.window);
-      if (note) { note.done = 'hit'; this.count(true); return; }
+      if (note) {
+        note.done = 'hit';
+        // Two columns pressed close together make one move
+        if (this.t - this.move.at < 0.15) this.move.lanes.push(lane); else this.move = { lanes: [lane], at: this.t };
+        this.count(true);
+        return;
+      }
       // A press with no arrow there counts as a mistake (but not before the first arrow)
       if (this.t > this.notes[0].at - this.cfg.window) this.count(false);
     }
@@ -93,6 +102,52 @@ globalThis.SD = globalThis.SD || {};
         if (!n.done && this.t > n.at + this.cfg.window) { n.done = 'miss'; this.count(false); if (this.result) return; }
       }
       if (!this.result && this.notes.every((n) => n.done)) this.lose();
+    }
+  }
+
+  // ── Dance 2: Polonaise. You hold on at the end of a line that snakes over
+  // the dance floor in 5 lanes. Tap left/right to stay behind the person in front.
+  // Off their lane for too long (cfg.grip seconds) and you lose your grip.
+  class Polonaise extends Base {
+    constructor() {
+      super('dance2');
+      const cfg = this.cfg;
+      this.lane = 2; this.x = 2; this.off = 0; this.misses = 0; this.slipAt = -9;
+      this.path = [{ at: -9, lane: 2 }];
+      let at = 1.2, lane = 2;
+      while (at < cfg.duration + 4) {
+        let next;
+        do next = lane + (Math.random() < cfg.jump2 ? 2 : 1) * (Math.random() < 0.5 ? -1 : 1); while (next < 0 || next > 4);
+        lane = next;
+        this.path.push({ at, lane });
+        const k = Math.min(1, at / cfg.duration);
+        at += rnd(cfg.segFrom, cfg.segFrom + 0.4) + (cfg.segTo - cfg.segFrom) * k;
+      }
+    }
+    seg(s) { let i = 0; while (i + 1 < this.path.length && this.path[i + 1].at <= s) i++; return i; }
+    laneAt(s) { return this.path[this.seg(s)].lane; }
+    // Smooth position for drawing
+    xAt(s) {
+      const i = this.seg(s), p = this.path[i], prev = i ? this.path[i - 1].lane : p.lane;
+      const k = Math.min(1, (s - p.at) / 0.3);
+      return prev + (p.lane - prev) * k * k * (3 - 2 * k);
+    }
+    press(side) {
+      if (this.result || !side) return;
+      this.lane = Math.max(0, Math.min(4, this.lane + (side === 'left' ? -1 : 1)));
+    }
+    tick(dt) {
+      const cfg = this.cfg;
+      this.x += Math.sign(this.lane - this.x) * Math.min(Math.abs(this.lane - this.x), 10 * dt);
+      if (this.t >= cfg.duration) { this.mark(true); this.win(); return; }
+      const want = this.laneAt(this.t);
+      this.off = this.lane === want ? Math.max(0, this.off - dt * 2) : this.off + dt;
+      if (this.off > cfg.grip) {
+        // Lost your grip: you count a mistake and catch up again
+        this.misses++; this.mark(false); this.slipAt = this.t;
+        this.lane = want; this.x = want; this.off = 0;
+        if (this.misses >= cfg.wrong) this.lose();
+      }
     }
   }
 
@@ -397,7 +452,8 @@ globalThis.SD = globalThis.SD || {};
 
   Object.assign(SD.minigames, {
     cards2: () => new MauMau(),
-    dance2: () => new Steps(),
+    dance: () => new Steps(),
+    dance2: () => new Polonaise(),
     ai2: () => new ExitLine(),
     drink2: () => new Cups(),
     talk2: () => new Nod(),
@@ -412,7 +468,9 @@ globalThis.SD = globalThis.SD || {};
 
   // Every kind of person and the minigames they can start (picked at random)
   SD.families = {};
-  for (const id of Object.keys(SD.minigames)) {
+  const ORDER = ['cards', 'dance', 'ai', 'drink', 'talk', 'fryer', 'stars', 'clock', 'cuddle'];
+  const ids = Object.keys(SD.minigames).sort((a, b) => ORDER.indexOf(a.replace(/\d+$/, '')) - ORDER.indexOf(b.replace(/\d+$/, '')) || a.localeCompare(b));
+  for (const id of ids) {
     const fam = id.replace(/\d+$/, '');
     (SD.families[fam] = SD.families[fam] || []).push(id);
   }

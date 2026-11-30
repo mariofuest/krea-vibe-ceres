@@ -199,23 +199,6 @@ globalThis.SD = globalThis.SD || {};
       else { const k = g.card.text.length % 2; R(W / 2 - 10, y + 36, 20, 64, k ? RED : INK); R(W / 2 - 32, y + 58, 64, 20, k ? RED : INK); }
       wrapped(g.card.text, W / 2, y + 185, 28, bed ? CREAM : INK, 180, true);
     },
-    dance(g, W) {
-      R(0, 0, W, H, '#33245f');
-      for (let k = 0; k < 5; k++) { c.globalAlpha = 0.15; R((W / 5) * k + Math.sin(g.t * 2 + k) * 30, 0, W / 9, H, [RED, AMBER, GREEN, BLUE, '#c774e8'][k]); }
-      c.globalAlpha = 1;
-      const line = 330, lanes = { left: W / 2 - 80, right: W / 2 + 80 };
-      for (const s of ['left', 'right']) { c.globalAlpha = 0.5; R(lanes[s] - 38, 84, 76, 292, INK); c.globalAlpha = 1; arrow(lanes[s], line, s, '#6d5aa8'); }
-      R(W / 2 - 130, line - 36, 260, 4, AMBER); R(W / 2 - 130, line + 32, 260, 4, AMBER);
-      for (const n of g.notes) {
-        const y = line - (n.at - g.t) * 190;
-        if (!n.done && y > 110 && y < 380) arrow(lanes[n.side], y, n.side, n.side === 'left' ? BLUE : AMBER);
-      }
-      const x0 = 80, x1 = W - 100;
-      R(0, 472, W, 4, INK);
-      R(x1 + 10, 382, 60, 90, INK); R(x1 + 16, 388, 48, 84, '#c2703d'); R(x1 + 22, 428, 7, 7, AMBER);
-      [0, 1].forEach((k) => person(24 + k * 30, 472, { ...CAST[k], pose: Math.floor(g.t * 3 + k) % 2 ? 'up' : undefined }));
-      person(x0 + ((x1 - x0) * g.pos) / g.cfg.goal, 472, { ...PLAYER, face: -1, walk: true, t: g.t });
-    },
     ai(g, W) {
       R(0, 0, W, H, '#2f4c54'); R(0, 340, W, 200, '#263d44');
       bar(W / 2 - 120, 100, 240, 14, g.good / g.cfg.hold, GREEN);

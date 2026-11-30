@@ -305,11 +305,49 @@ globalThis.SD = globalThis.SD || {};
     const talk = L.events.find((e) => e.id === 'talk');
     if (!g.cleared.has('talk') && seen(talk.x0, talk.x1)) drawTalker(talk, g.t);
 
+    for (const f of L.forks) if (seen(f.x - 260, f.x + 80)) drawFork(f, g);
+
     const p = g.player;
     if (g.state === 'exit') c.globalAlpha = Math.max(0, 1 - g.stateT / 0.9);
     person(p.x + p.w / 2, p.y, { ...PLAYER, face: p.face, walk: Math.abs(p.vx) > 20 || !p.ground, t: p.ground ? g.t : 0.1 });
     c.globalAlpha = 1;
     c.restore();
+  }
+
+  // ── Forks: one person sits on a low beam in the doorway, one stands below ──
+  const FORK_LOOK = {
+    cards: { shirt: '#e4572e', hair: '#231815', skin: '#c98d62', pants: '#2c3e63' },
+    clock: { shirt: '#8b1e3f', hair: '#171320', skin: '#f0c5a0', pants: '#2a2148' },
+    dance: { shirt: '#c774e8', hair: '#d9a441', skin: '#f2c9a5', pants: '#243b53' },
+    drink: { shirt: '#f3a712', hair: '#b5652b', skin: '#f0c5a0', pants: '#4b2e5c' },
+    fryer: { shirt: '#f1ead8', hair: '#4a2c1a', skin: '#8d5a3b', pants: '#3a3157' },
+    ai: { shirt: '#5fad8c', hair: '#171320', skin: '#8d5a3b', pants: '#3a3157' },
+    talk: { shirt: '#7cc6fe', hair: '#6b4226', skin: '#e8b48c', pants: '#39406b' },
+    stars: { shirt: '#3d5a99', hair: '#d9a441', skin: '#f2c9a5', pants: '#1f2a4d' },
+    cuddle: { shirt: '#f5a3b5', stripes: '#e77aa8', hair: '#4a2c1a', skin: '#c98d62', pants: '#f5a3b5' },
+  };
+  function drawFork(f, g) {
+    const x = f.x, beam = G - L.FORK_JUMP - 62, names = SD.content.forkNames;
+    const off = (fam) => g.cleared.has(fam); // already had that minigame: that side is free
+    // Signpost before the doorway
+    const sx = x - 190;
+    R(sx - 3, G - 190, 6, 190, INK);
+    for (const [side, y] of [['high', G - 188], ['low', G - 140]]) {
+      const fam = f[side], free = off(fam) || (f.done && f.took !== side);
+      panel(sx - 62, y, 124, 40, free ? '#a39bc4' : side === 'high' ? AMBER : CREAM, INK, 3);
+      text(side === 'high' ? SD.content.forkUp : SD.content.forkOn, sx, y + 11, 15, INK, { maxW: 116 });
+      text(names[fam], sx, y + 28, 20, INK, { bold: true, maxW: 116 });
+      if (free) R(sx - 58, y + 19, 116, 3, INK);
+    }
+    // Beam across the doorway, the upper person sits on it, legs dangling
+    R(x - 46, beam, 92, 12, INK); R(x - 42, beam + 2, 84, 7, '#b07a4f');
+    const wave = (fam) => (f.done || off(fam) ? 'up' : 'reach');
+    person(x, beam, { ...FORK_LOOK[f.high], sit: true, face: -1, pose: wave(f.high) });
+    person(x + 4, G, { ...FORK_LOOK[f.low], face: -1, pose: wave(f.low) });
+    if (!f.done && Math.floor(g.t / 2) % 2 === 0 && Math.abs(g.player.x - x) < 520) {
+      const fam = Math.floor(g.t / 4) % 2 ? f.low : f.high;
+      if (!off(fam)) speech(SD.content.events[fam].invites[0], x, fam === f.high ? beam - 78 : G - 82, 230);
+    }
   }
 
   // Clock and progress bar: red = still waiting for you, green = done, grey = lost an hour there
@@ -320,6 +358,7 @@ globalThis.SD = globalThis.SD || {};
     const x = 150, w = view.W - x - view.right - 20, at = (v) => x + (w * v) / L.DOOR_X;
     bar(x, 32, w, 8, g.player.x / L.DOOR_X, AMBER);
     L.events.forEach((e) => R(at((e.x0 + e.x1) / 2) - 5, 31, 10, 10, g.lost.has(e.id) ? '#a39bc4' : g.cleared.has(e.id) ? GREEN : RED));
+    L.forks.forEach((f) => { R(at(f.x) - 3, 24, 6, 24, f.done ? '#a39bc4' : AMBER); });
     R(x + w, 22, 18, 28, '#c2703d'); R(x + w + 11, 36, 4, 4, AMBER);
     R(at(g.player.x) - 5, 26, 10, 20, CREAM);
   }

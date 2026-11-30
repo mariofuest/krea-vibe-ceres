@@ -316,15 +316,42 @@ globalThis.SD = globalThis.SD || {};
     events.forEach((e, k) => { e.off = VERSIONS[k][versions[k]].off; });
   }
 
-  // A new order (never the same twice in a row) and a random version of every room
+  // A new order (never the same twice in a row), a random version of every room, and new forks
   function shuffleRooms() {
     const now = ROOMS.map((room) => room.id).slice(0, EXIT).join();
     const choices = orders.filter((o) => o.join() !== now);
     setOrder(choices[Math.floor(Math.random() * choices.length)], VERSIONS.map((v) => Math.floor(Math.random() * v.length)));
+    makeForks();
+  }
+
+  // ---- Forks: in some doorways two people wait, one above the other. ----
+  // Walk through: the low one's minigame. Jump: the high one's. You can't avoid both.
+  // Every fork has at least one kind of minigame that has no room of its own.
+  const EXTRA = ['stars', 'clock', 'cuddle'];
+  const FORK_JUMP = 50;  // feet this high above the floor (or more) when you pass = high
+  const FORK_COUNT = [1, 2]; // how many forks a game can have (picked at random)
+  const forks = [];
+  function makeForks(count = FORK_COUNT[Math.floor(Math.random() * FORK_COUNT.length)]) {
+    forks.length = 0;
+    const mix = (list) => [...list].sort(() => Math.random() - 0.5);
+    const extra = mix(EXTRA), rooms = mix(events.map((e) => e.id));
+    // Doorways between rooms (not before the first room, not the front door)
+    const doors = mix([1, 2, 3, 4, 5]).slice(0, count).sort((a, b) => a - b);
+    for (const k of doors) {
+      const a = extra.pop(), b = Math.random() < 0.5 && extra.length ? extra.pop() : rooms.pop();
+      const [low, high] = Math.random() < 0.5 ? [a, b] : [b, a];
+      forks.push({ x: ROOMS[k].x0, low, high, done: false });
+    }
+  }
+  // Which side you pass a fork on, from where your feet are
+  const forkSide = (p) => (GROUND - p.y >= FORK_JUMP ? 'high' : 'low');
+  // The fork your middle crossed during the last step (from x0 to x1), if any
+  function forkCrossed(p, x0, x1) {
+    return forks.find((f) => !f.done && x0 + p.w / 2 < f.x && x1 + p.w / 2 >= f.x) || null;
   }
 
   SD.level = {
     GROUND, STEP, PHYS, START_X, DOOR_X, END_X, ROOMS, CARD, DANCERS, DOOM, BEER, TALK, KITCHEN, talker, beerPhase,
-    solids, puddles, events, orders, PLACES, VERSIONS, setOrder, shuffleRooms, newPlayer, stepPlayer, caughtBy, cardPhase, mod,
+    solids, puddles, events, orders, PLACES, VERSIONS, setOrder, shuffleRooms, forks, makeForks, forkSide, forkCrossed, FORK_JUMP, newPlayer, stepPlayer, caughtBy, cardPhase, mod,
   };
 })();

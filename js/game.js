@@ -298,7 +298,7 @@ globalThis.SD = globalThis.SD || {};
     const isBest = best === null || g.minutes < best;
     if (isBest) { try { localStorage.setItem('sd-best-v2', String(g.minutes)); } catch { /* storage unavailable */ } }
     const ending = endingFor(g.minutes);
-    const lost = g.lost.size, won = g.cleared.size - lost, dodged = L.events.length - g.cleared.size;
+    const lost = g.lost.size, won = g.cleared.size - lost, dodged = L.events.filter((e) => !g.cleared.has(e.id)).length;
     showOverlay('end', [
       ['p', U.exitAt, 'small'],
       ['h1', fmt(g.minutes), 'time'],
@@ -356,7 +356,16 @@ globalThis.SD = globalThis.SD || {};
       const p = g.player;
       const input = { left: held.left.size > 0, right: held.right.size > 0, jump: held.jump.size > 0, jumpPressed };
       jumpPressed = false;
+      const x0 = p.x;
       if (L.stepPlayer(p, input, dt)) SD.audio.play('jump');
+      // A fork: the side you pass on picks the minigame (unless you already had that one)
+      const f = L.forkCrossed(p, x0, p.x);
+      if (f) {
+        f.done = true;
+        f.took = L.forkSide(p);
+        const fam = f[f.took];
+        if (!g.cleared.has(fam)) { caught({ id: fam }); return; }
+      }
       if (p.x >= L.DOOR_X + 30) { p.vx = 0; setState('exit'); SD.audio.play('win'); return; }
       const e = L.caughtBy(p, g.t, g.cleared);
       if (e) caught(e);

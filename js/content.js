@@ -14,6 +14,10 @@ SD.content = {
   // Room signs, in the standard order (the game shuffles them)
   rooms: ['Aufenthaltsraum', 'Tanzfläche', 'Lounge', 'Sitzecke', 'Ruhige Ecke', 'Küche', 'Ausgang'],
   exitSign: 'Zu deinem Bett',
+  // Signs at the forks: ↑ = jump, → = walk through. One short name per kind of minigame.
+  forkNames: { cards: 'Karten', dance: 'Tanzen', ai: 'KI-Talk', drink: 'Bier', talk: 'Deeptalk', fryer: 'Airfryer', stars: 'Sterne', clock: 'Clocktower', cuddle: 'Kuscheln' },
+  forkUp: '↑ springen:',
+  forkOn: '→ durchgehen:',
 
   events: {
     cards: {
@@ -27,12 +31,13 @@ SD.content = {
       decoys: ['Ich geh all-in', 'Ich bin dabei', 'Noch eine Runde', 'Doppelt oder nichts', 'Revanche!'],
     },
     dance: {
-      title: 'Tanzsession',
+      title: 'Tanzschritte',
       invites: ['Komm schon, nur ein Lied!', 'Die Schritte kannst du doch schon!', 'Wir brauchen noch eine Person!'],
-      how: 'Tippe links oder rechts, wenn ein Pfeil auf seinem Feld landet. So kommst du im Moonwalk zur Tür.',
-      keys: 'Tasten: ← und →',
-      win: 'Ein perfekter Moonwalk nach draußen.',
-      lose: ['Es blieb nicht bei einem Lied.', 'Du tanzt jetzt in der ersten Reihe.'],
+      how: 'Drück den Pfeil, wenn er unten auf seinem Feld landet. Kommen zwei zusammen, drück beide gleichzeitig. 16 Treffer!',
+      keys: 'Tasten: ← ↓ ↑ → oder A S W D. Am Handy: tippe in die passende Spalte.',
+      win: 'Applaus! Du verbeugst dich und tanzt rückwärts zur Tür hinaus.',
+      lose: ['Du stolperst über deine eigenen Füße. Zur Strafe: Tanzkurs.', 'Alle klatschen im Takt. Nur du nicht. Noch ein Lied!'],
+      oops: 'Hoppla!',
     },
     ai: {
       title: 'Bringt KI das Ende der Welt?',
@@ -128,11 +133,12 @@ SD.content = {
       pile: 'Stapel',
     },
     dance2: {
-      title: 'Tanzschritte',
-      how: 'Drück den Pfeil, wenn er unten auf seinem Feld landet. Kommen zwei zusammen, drück beide gleichzeitig. 16 Treffer!',
-      keys: 'Tasten: ← ↓ ↑ → oder A S W D. Am Handy: tippe in die passende Spalte.',
-      win: 'Applaus! Du verbeugst dich und tanzt rückwärts zur Tür hinaus.',
-      lose: ['Du stolperst über deine eigenen Füße. Zur Strafe: Tanzkurs.', 'Alle klatschen im Takt. Nur du nicht. Noch ein Lied!'],
+      title: 'Polonaise',
+      how: 'Bleib hinten an der Polonaise dran! Tippe links oder rechts, um der Schlange zu folgen. Die Leute vor dir zeigen, wo es hingeht.',
+      keys: 'Tasten: ← und →',
+      win: 'Die Polonaise zieht dich bis vor dein Zimmer. Danke, Polonaise!',
+      lose: ['Abgerissen! Zur Strafe führst du jetzt die nächste Polonaise an.', 'Du hast den Anschluss verloren. Die Schlange holt dich bei der nächsten Runde wieder ab.'],
+      slip: 'Abgerissen!',
     },
     ai2: {
       title: 'Der perfekte Ausstieg',
@@ -294,7 +300,9 @@ SD.tuning = {
   lapseSeconds: 4.5,     // how long that animation takes
 
   cards: { hits: 3, cardTime: 0.95, timeLimit: 18, grace: 0.14 },
-  dance: { start: 3, goal: 10, beat: 0.72, window: 0.2, notes: 18 },
+  // notes = arrows (plus extra ones that come in pairs), gap = seconds between them (gets shorter),
+  // chords = chance of two at once from note chordsFrom on, window = seconds you can be early or late
+  dance: { notes: 22, goal: 16, wrong: 5, gapFrom: 0.75, gapTo: 0.5, chords: 0.35, chordsFrom: 6, window: 0.2 },
   ai: { low: 37, high: 63, hold: 6, timeLimit: 14, rise: 34, fall: 30 },
   drink: { pourTime: 3.6, warn: 0.6, grace: 0.18, timeLimit: 18 },
   talk: { right: 3, wrong: 3, lineTime: 4, pause: 0.6 },
@@ -303,9 +311,10 @@ SD.tuning = {
   fryer: { brushes: 5, snacks: 3, timeLimit: 20, gapFrom: 0.85, gapTo: 0.52, fallFrom: 1.6, fallTo: 1.15, ramp: 9 },
 
   cards2: { right: 4, wrong: 2, cardTime: 2.6, timeLimit: 20 },
-  // notes = arrows (plus extra ones that come in pairs), gap = seconds between them (gets shorter),
-  // chords = chance of two at once from note chordsFrom on, window = seconds you can be early or late
-  dance2: { notes: 22, goal: 16, wrong: 5, gapFrom: 0.75, gapTo: 0.5, chords: 0.35, chordsFrom: 6, window: 0.2 },
+  // Polonaise: duration in seconds, grip = how long you may be in the wrong lane,
+  // seg = seconds between turns (From at the start, To at the end), jump2 = chance of a 2-lane turn,
+  // gap = how far apart (in seconds of the line's route) the people walk
+  dance2: { duration: 16, wrong: 3, grip: 0.6, segFrom: 1.1, segTo: 0.75, jump2: 0.25, gap: 0.45 },
   ai2: { right: 3, wrong: 2, roundTime: 5 },
   drink2: { right: 3, wrong: 2, swaps: 4, swapTime: 0.5, chooseTime: 4 },
   talk2: { right: 5, wrong: 3, wordTime: 0.26, window: 0.9 },
