@@ -124,7 +124,11 @@ for (const gap of L.KITCHEN.gaps) {
   let ok = 0, sides = { low: 0, high: 0 };
   for (let k = 0; k < 40; k++) {
     L.shuffleRooms();
-    const good = L.forks.length >= 1 && L.forks.every((f) => SD.families[f.low] && SD.families[f.high] && f.low !== f.high && (['stars', 'cuddle'].includes(f.low) || ['stars', 'cuddle'].includes(f.high)));
+    // Every kind at most once, stars exactly once, and every fork has stars or a room that's still ahead
+    const kinds = L.forks.flatMap((f) => [f.low, f.high]);
+    const isNew = (id, f) => id === 'stars' || L.ROOMS.some((room) => room.x0 >= f.x && L.events[room.id]?.id === id);
+    const good = L.forks.length >= 1 && L.forks.length <= 2 && kinds.every((id) => SD.families[id]) && new Set(kinds).size === kinds.length
+      && kinds.includes('stars') && L.forks.every((f) => isNew(f.low, f) || isNew(f.high, f));
     const f = L.forks[0];
     for (const jump of [false, true]) {
       // Start on the floor in the free space right before the fork's little house
@@ -188,18 +192,6 @@ const bots = {
   drink: (g) => { if (g.phase === 'choose' && g.phaseT > 0.6) g.press(null, g.slots[g.water]); },
   stars: (g) => { if (!g.answer && g.real && g.wordT > 0.9) g.press(); },
   clock: (g) => { if (!g.answer && g.roundT > 3) g.press(null, g.options.indexOf(g.best)); },
-  // Steers to where the next gap will be, one tap at a time
-  cuddle: (g) => {
-    const row = g.rows.find((r) => !r.done && r.at > g.pos - 0.12);
-    if (!row || g.pull > 0 || g.t - (g.botTap ?? -1) < 0.18) return;
-    const goal = g.gapAt(row, g.t + Math.max(0, row.at - g.pos));
-    if (Math.abs(goal - g.lane) > g.cfg.step / 2 + 0.005) { g.press(goal < g.lane ? 'left' : 'right'); g.botTap = g.t; }
-  },
-  // Keeps both sides level, stops 0.3 s after the person stirs
-  cuddle2: (g) => {
-    if (g.phase === 'look' || (g.phase === 'warn' && g.t - g.phaseAt > 0.3) || g.t - (g.botTap ?? -1) < 0.28) return;
-    g.press(g.out <= g.pillow ? 'left' : 'right'); g.botTap = g.t;
-  },
 };
 check(Object.keys(bots).length === Object.keys(SD.minigames).length, `every minigame has a bot (${Object.keys(SD.minigames).length})`);
 for (const id of Object.keys(SD.minigames)) {

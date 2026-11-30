@@ -11,12 +11,12 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - 6 rooms, each with one event: Aufenthaltsraum (Blood on the Clocktower with Annika), Tanzfläche (dance), Lounge (AI doom talk), Sitzecke (beer), Besinnungsraum (deep talk), Küche (air fryer). Then the exit.
 - Room order changes every game, with rules (`PLACES` in `js/level.js`): Aufenthaltsraum 1st or 2nd, Besinnungsraum not before 3rd, Küche 5th or 6th, exit always last. 72 orders, never the same twice in a row.
 - Every room has 3 versions, picked at random per room. Same length; the event and the furniture move a bit and the people's routine is shifted in time (`VERSIONS` in `js/level.js`). Colours, floor, lights and wall decoration differ (`LOOKS` in `js/drawlevel.js`). Never hardcode world positions in drawing code.
-- Forks: every game has 1–2 forks at doorways between rooms (random): two small rooms stacked on top of each other (260 wide, so there is always room before and after it), each with its own look and name. Walk through the lower one = its minigame; jump onto the floor between them and walk through the upper one = the other minigame. You can't avoid both. Every fork has at least one of the kinds without a room (stars, cuddle); the other may be a room's kind, and choosing it clears that room for the night. (`makeForks`/`FORK` in `js/level.js`, `drawFork` in `js/drawlevel.js`, names in `forkRooms` in `js/content.js`.)
-- Getting caught starts one of that event's minigame versions (cuddle has 2, picked at random, the others have 1). Win: carry on, and that event is over for the night. Lose: an animation plays while the clock jumps ahead one hour, then you carry on from the same spot. No game over.
+- Forks: every game has 1–2 forks at doorways between rooms (random): two small rooms stacked on top of each other (260 wide, so there is always room before and after it), each with its own look and name. Walk through the lower one = its minigame; jump onto the floor between them and walk through the upper one = the other minigame. You can't avoid both. One fork always has stars (the only kind without a room). If there is a second fork, at least one side is the kind of a room still ahead. So every fork has at least one minigame you haven't had yet. No kind appears twice at forks. Choosing a room's kind clears that room for the night. (`makeForks`/`FORK` in `js/level.js`, `drawFork` in `js/drawlevel.js`, names in `forkRooms` in `js/content.js`.)
+- Getting caught starts that event's minigame. Win: carry on, and that event is over for the night. Lose: an animation plays while the clock jumps ahead one hour, then you carry on from the same spot. No game over.
 - The clock runs while you move and during minigames. It stops while you read instructions.
 - Green puddles slow you down. The ending depends on your exit time.
 - Online, the title screen only has "Los geht's". The minigame mode and the "Alle Spiele" gallery link only exist on localhost or when opened as a file, for developing (`DEV` in `js/game.js`).
-- Minigame mode (localhost or opened as a file: "Minispiele" on the title screen, or `?games` in the address): play any of the 9 minigames directly, or a random one.
+- Minigame mode (localhost or opened as a file: "Minispiele" on the title screen, or `?games` in the address): play any of the 7 minigames directly, or a random one.
 - All text in the game is German ("du", gender-neutral). It's an inside joke for the academy; more jokes will be added.
 
 ## Minigames (id: name)
@@ -27,7 +27,6 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - fryer: catch toothbrushes
 - stars (only at forks and in the minigame mode): Sternbild oder nicht? (words appear, tap only the real constellations; word lists in `js/content.js`, official 88 only; each real one needs its shape in `js/starshapes.js`)
 - clock: Annikas Anklage (Blood on the Clocktower: Annika accuses you, pick the one good defence out of three; accusations in `js/content.js`)
-- cuddle (only at forks and in the minigame mode): Durch den Kuschelhaufen (crawl through moving gaps between arms and legs) / cuddle2: Kissentausch (pull yourself out and push a pillow in, keep them balanced, freeze when the eyes open)
 
 ## Controls
 - Move: ← → or A D. Jump: Space, ↑ or W (hold for higher). Pause: P or Esc. Sound: M.
@@ -69,4 +68,4 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 ## Ideas / next steps
 - Play it on real phones and adjust the difficulty
 - Add the academy's inside jokes to `js/content.js`
-- Maybe: rooms of their own for stars and cuddling (now only at forks and in the minigame mode)
+- Maybe: a room of its own for stars (now only at forks and in the minigame mode)

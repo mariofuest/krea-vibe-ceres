@@ -15,7 +15,7 @@ SD.content = {
   rooms: ['Aufenthaltsraum', 'Tanzfläche', 'Lounge', 'Sitzecke', 'Besinnungsraum', 'Küche', 'Ausgang'],
   exitSign: 'Zu deinem Bett',
   // The two small rooms at a fork, one per kind of minigame
-  forkRooms: { dance: 'Mini-Disco', ai: 'Denkerstube', drink: 'Bierkeller', talk: 'Sofaecke', fryer: 'Teeküche', stars: 'Sternwarte', clock: 'Spieleecke', cuddle: 'Kuschelecke' },
+  forkRooms: { dance: 'Mini-Disco', ai: 'Denkerstube', drink: 'Bierkeller', talk: 'Sofaecke', fryer: 'Teeküche', stars: 'Sternwarte', clock: 'Spieleecke' },
 
   events: {
     ai: {
@@ -207,33 +207,6 @@ SD.content = {
         { say: 'Ich klage immer dich an. Irgendwann stimmt es!', good: ['Dann verschwendest du jeden Tag eine Anklage.', 'Such lieber nach Beweisen als nach mir.'], bad: ['Ja, heute zum Beispiel.', 'Stimmt, diesmal hast du Glück.', 'Nicht so laut, sonst merken es alle!'] },
       ],
     },
-    cuddle: {
-      title: 'Durch den Kuschelhaufen',
-      invites: ['Kuschelpause! Komm her!', 'Nur fünf Minuten kuscheln!', 'Hier ist noch Platz!'],
-      how: 'Du kriechst von selbst. Tippe links oder rechts und kriech durch die Lücken. Bei 3 Berührungen wirst du festgekuschelt!',
-      keys: 'Tasten: ← und →. Am Handy: linke oder rechte Hälfte.',
-      win: 'Unbemerkt durch den ganzen Kuschelhaufen gekrochen. Niemand vermisst dich. Fast schade.',
-      lose: ['Festgekuschelt. Für eine Stunde.', 'Jetzt sind alle wach, und du liegst in der Mitte. Gruppenkuscheln!'],
-      goal: 'Freiheit',
-      // What people say when you touch them
-      wake: ['Bleib doch noch!', 'Hiergeblieben!', 'Mmh, kuscheln ...', 'Wo willst du hin?'],
-    },
-    cuddle2: {
-      title: 'Kissentausch',
-      how: 'Links: zieh dich raus. Rechts: schieb das Kissen rein. Halte beides im Gleichgewicht! Bei offenen Augen: nichts tippen!',
-      keys: 'Tasten: ← und →. Am Handy: linke oder rechte Hälfte.',
-      win: 'Perfekt getauscht! Das Kissen wird jetzt liebevoll gekuschelt. Es kuschelt sogar besser als du.',
-      lose: ['Aufgewacht! Jetzt wirst du noch fester umarmt.'],
-      loseSeen: ['Erwischt! „Wolltest du mich etwa durch ein Kissen ersetzen?“ Jetzt wird geredet. Und gekuschelt.'],
-      loseEmpty: ['Da war plötzlich nichts mehr zum Kuscheln. Jetzt wirst du mit Armen und Beinen festgehalten.'],
-      loseTight: ['Zu eng! Alle sind wach. Jetzt wird zu dritt gekuschelt: du, das Kissen und ein sehr fester Arm.'],
-      timeLose: ['Zu gemütlich. Du schläfst selbst ein. Das Kissen auch.'],
-      you: 'Du raus',
-      pillow: 'Kissen rein',
-      empty: 'Zu leer',
-      tight: 'Zu eng',
-      still: 'Stillhalten!',
-    },
   },
 
   // The first entry whose "before" time is later than your exit time is used.
@@ -319,10 +292,4 @@ SD.tuning = {
   // Each word stays for wordFrom (at the start) to wordTo (at the end) seconds. real = chance of a constellation.
   stars: { right: 3, wrong: 2, wordFrom: 2.8, wordTo: 2.2, real: 0.5 },
   clock: { right: 3, wrong: 2, roundTime: 11 }, // Annikas Anklage: roundTime = seconds to read and pick a defence
-  // Kuschelhaufen: rows of sleepers, a new one every rowGap seconds. x goes from 0 (left) to 1 (right), a tap moves you by step.
-  // The gap gets smaller (gapFrom to gapTo) and moves by up to sway. body = half your width, pullBack = seconds you're pulled back.
-  cuddle: { right: 8, wrong: 3, rowGap: 1.7, step: 0.125, gapFrom: 0.37, gapTo: 0.31, sway: 0.08, body: 0.05, pullBack: 1.1 },
-  // Kissentausch: you and the pillow both have to get from 0 to 100. A tap moves one by tapFrom to tapTo.
-  // limit = how far apart they may be. Every calmFrom to calmTo s the person stirs (warn s), then looks for lookFrom to lookTo s.
-  cuddle2: { wrong: 3, tapFrom: 3, tapTo: 15, limit: 18, calmFrom: 1.5, calmTo: 2.8, warn: 0.6, lookFrom: 0.8, lookTo: 1.4, grace: 0.2, setback: 15, timeLimit: 28 },
 };

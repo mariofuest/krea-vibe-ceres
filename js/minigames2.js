@@ -1,5 +1,4 @@
-// More minigames: the new ones (stars, clock, cuddle) and a second version
-// of each older one. Rules only, drawing is in drawmini.js.
+// More minigames: dance, ai, drink, stars and clock. Rules only, drawing is in drawmini.js.
 // Same interface as minigames.js: update(dt), press(side, choice), held, result.
 globalThis.SD = globalThis.SD || {};
 
@@ -232,115 +231,17 @@ globalThis.SD = globalThis.SD || {};
     }
   }
 
-  // ── Cuddle: crawl through the cuddle heap. You crawl by yourself, tap left/right to steer.
-  // Every row has one gap between arms and legs that move in their sleep. If you touch
-  // someone, they wake up and pull you back, and you have to get past that row again.
-  class Heap extends Score {
-    constructor() {
-      super('cuddle');
-      const cfg = this.cfg;
-      this.x = 0.5; this.lane = 0.5; this.pos = 0; this.pull = 0; this.woken = null; this.wokeAt = -9;
-      this.rows = [];
-      let base = 0.5;
-      for (let i = 0; i < cfg.right; i++) {
-        // The next gap is always somewhere else, but not too far away
-        let b;
-        do b = rnd(0.24, 0.76); while (Math.abs(b - base) < 0.18 || Math.abs(b - base) > 0.42);
-        base = b;
-        this.rows.push({
-          at: 2 + i * cfg.rowGap, base, i, done: false,
-          gap: cfg.gapFrom + (cfg.gapTo - cfg.gapFrom) * (i / Math.max(1, cfg.right - 1)),
-          sway: cfg.sway * rnd(0.5, 1), speed: rnd(1.6, 2.6), phase: rnd(0, 6),
-        });
-      }
-      this.goal = this.rows[this.rows.length - 1].at + 0.9;
-    }
-    // Middle of a row's gap at time t
-    gapAt(row, t) { return row.base + row.sway * Math.sin(t * row.speed + row.phase); }
-    press(side) {
-      if (this.result || !side || this.pull > 0) return;
-      this.lane = Math.max(this.cfg.body, Math.min(1 - this.cfg.body, this.lane + (side === 'left' ? -1 : 1) * this.cfg.step));
-    }
-    tick(dt) {
-      const cfg = this.cfg;
-      this.x += Math.sign(this.lane - this.x) * Math.min(Math.abs(this.lane - this.x), 1.6 * dt);
-      if (this.pull > 0) { // being pulled back, twice as fast as you crawl
-        const d = Math.min(this.pull, 2 * dt);
-        this.pull -= d; this.pos = Math.max(0, this.pos - d);
-        return;
-      }
-      this.pos += dt;
-      for (const row of this.rows) {
-        if (row.done || Math.abs(row.at - this.pos) > 0.12) continue;
-        if (Math.abs(this.x - this.gapAt(row, this.t)) > row.gap / 2 - cfg.body) {
-          this.woken = { row, side: this.x < this.gapAt(row, this.t) ? 'left' : 'right', say: pick(this.text.wake) };
-          this.wokeAt = this.t;
-          this.pull = cfg.pullBack;
-          this.bad();
-          return;
-        }
-        if (this.pos - row.at > 0.1) { row.done = true; this.right++; this.mark(true); }
-      }
-      if (this.pos >= this.goal) this.win();
-    }
-  }
-
-  // ── Cuddle 2: pillow swap. Someone hugs you in their sleep. Left: pull yourself out a bit.
-  // Right: push the pillow in a bit. Keep the two close together, or the hug gets too empty or too tight.
-  // When the person stirs, get ready to stop: don't tap while their eyes are open.
-  class Swap extends Base {
-    constructor() {
-      super('cuddle2');
-      this.out = 0; this.pillow = 0; this.wrong = 0; this.oopsAt = -9; this.oopsKind = null;
-      this.phase = 'calm'; this.phaseAt = 0; this.len = rnd(this.cfg.calmFrom, this.cfg.calmTo);
-    }
-    // -1 = too empty, 0 = balanced, 1 = too tight
-    get balance() { return (this.pillow - this.out) / this.cfg.limit; }
-    go(phase, len) { this.phase = phase; this.phaseAt = this.t; this.len = len; }
-    strike(kind) {
-      const cfg = this.cfg;
-      this.wrong++; this.mark(false); this.oopsAt = this.t; this.oopsKind = kind;
-      this.out = this.pillow = Math.max(0, Math.min(this.out, this.pillow) - cfg.setback);
-      if (this.wrong >= cfg.wrong) this.lose(pick({ seen: this.text.loseSeen, empty: this.text.loseEmpty, tight: this.text.loseTight }[kind]));
-      else this.go('calm', rnd(cfg.calmFrom, cfg.calmTo));
-    }
-    press(side) {
-      // A short break after a mistake, so quick taps don't cause the next one
-      if (this.result || !side || this.t - this.oopsAt < 0.6) return;
-      const cfg = this.cfg;
-      if (this.phase === 'look') {
-        if (this.t - this.phaseAt > cfg.grace) this.strike('seen');
-        return;
-      }
-      const key = side === 'left' ? 'out' : 'pillow';
-      this[key] = Math.min(100, this[key] + rnd(cfg.tapFrom, cfg.tapTo));
-      this.sound = 'tick';
-      if (this.balance < -1) this.strike('empty');
-      else if (this.balance > 1) this.strike('tight');
-      else if (this.out >= 100 && this.pillow >= 100) { this.mark(true); this.win(); }
-    }
-    tick() {
-      const cfg = this.cfg;
-      if (this.t - this.phaseAt < this.len) return;
-      if (this.phase === 'calm') { this.go('warn', cfg.warn); this.sound = 'warn'; }
-      else if (this.phase === 'warn') this.go('look', rnd(cfg.lookFrom, cfg.lookTo));
-      else this.go('calm', rnd(cfg.calmFrom, cfg.calmTo));
-    }
-  }
-
   Object.assign(SD.minigames, {
     dance: () => new Fussbus(),
     ai: () => new Worry(),
     drink: () => new Cups(),
     stars: () => new Constellation(),
     clock: () => new Defence(),
-    cuddle: () => new Heap(),
-    cuddle2: () => new Swap(),
   });
 
   // Every kind of person and the minigames they can start (picked at random)
   SD.families = {};
-  const ORDER = ['clock', 'dance', 'ai', 'drink', 'talk', 'fryer', 'stars', 'cuddle'];
+  const ORDER = ['clock', 'dance', 'ai', 'drink', 'talk', 'fryer', 'stars'];
   const ids = Object.keys(SD.minigames).sort((a, b) => ORDER.indexOf(a.replace(/\d+$/, '')) - ORDER.indexOf(b.replace(/\d+$/, '')) || a.localeCompare(b));
   for (const id of ids) {
     const fam = id.replace(/\d+$/, '');

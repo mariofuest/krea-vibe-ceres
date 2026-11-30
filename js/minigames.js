@@ -10,7 +10,7 @@ globalThis.SD = globalThis.SD || {};
   class Base {
     constructor(id) {
       this.id = id;
-      this.family = id.replace(/\d+$/, ''); // cuddle2 belongs to cuddle
+      this.family = id.replace(/\d+$/, ''); // a second version, e.g. dance2, belongs to dance
       this.text = SD.content.events[id];
       this.cfg = SD.tuning[id];
       this.t = 0;

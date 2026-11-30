@@ -324,12 +324,11 @@ globalThis.SD = globalThis.SD || {};
     ai: { shirt: '#5fad8c', hair: '#171320', skin: '#8d5a3b', pants: '#3a3157' },
     talk: { shirt: '#7cc6fe', hair: '#6b4226', skin: '#e8b48c', pants: '#39406b' },
     stars: { shirt: '#3d5a99', hair: '#d9a441', skin: '#f2c9a5', pants: '#1f2a4d' },
-    cuddle: { shirt: '#f5a3b5', stripes: '#e77aa8', hair: '#4a2c1a', skin: '#c98d62', pants: '#f5a3b5' },
   };
   // Back wall colour of each little room
   const FORK_WALL = {
     clock: '#4a1f2f', dance: '#33245f', drink: '#7a5230', fryer: '#b8c4b0',
-    ai: '#2f4c54', talk: '#46527c', stars: '#141a45', cuddle: '#b8607f',
+    ai: '#2f4c54', talk: '#46527c', stars: '#141a45',
   };
   // Things in each little room. x0..x1 is the room, top..bottom its height (bottom = its floor)
   function forkProps(fam, x0, x1, top, bottom, t) {
@@ -338,9 +337,6 @@ globalThis.SD = globalThis.SD || {};
       case 'stars':
         for (let k = 0; k < 14; k++) R(x0 + ((k * 53) % w), top + 6 + ((k * 31) % (bottom - top - 30)), 3, 3, Math.sin(t * 2 + k) > -0.5 ? CREAM : '#4a528f');
         R(x0 + 40, bottom - 40, 26, 8, INK); R(x0 + 50, bottom - 34, 4, 34, INK); R(x0 + 30, bottom - 52, 34, 10, '#c5bfe0'); break;
-      case 'cuddle':
-        R(x0 + 10, bottom - 18, w - 20, 18, '#f7a1c4'); R(x0 + 20, bottom - 28, 40, 14, CREAM); R(x1 - 70, bottom - 28, 40, 14, CREAM);
-        for (let k = 0; k < 6; k++) R(x0 + 24 + k * (w - 50) / 5, top + 14 + (k % 2) * 8, 8, 8, '#ffd0e0'); break;
       case 'clock':
         R(x0 + 30, bottom - 30, 70, 8, INK); R(x0 + 60, bottom - 22, 8, 22, INK); R(x0 + 50, bottom - 46, 6, 16, CREAM); R(x0 + 51, bottom - 52, 4, 6, AMBER);
         panel(x1 - 70, top + 14, 44, 44, CREAM, INK, 3); R(x1 - 49, top + 22, 3, 16, INK); break;

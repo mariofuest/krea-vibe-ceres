@@ -330,8 +330,9 @@ globalThis.SD = globalThis.SD || {};
   // FORK: half width, height of the upper floor's top, of its bottom, and of the upper ceiling.
   // Furniture keeps 200 away from doorways, so 130 leaves 70 free on both sides: room to land and walk in.
   const FORK = { half: 130, floor: 80, under: 68, ceiling: 186 };
-  // Every fork has at least one kind of minigame that has no room of its own.
-  const EXTRA = ['stars', 'cuddle'];
+  // One fork has the minigame without a room of its own. Every other fork has at least one
+  // minigame of a room still ahead. So every fork has one you can't have had before.
+  const EXTRA = 'stars';
   const FORK_JUMP = 50;  // feet this high above the floor (or more) when you pass the middle = upper room
   const FORK_COUNT = [1, 2]; // how many forks a game can have (picked at random)
   const forks = [];
@@ -339,12 +340,19 @@ globalThis.SD = globalThis.SD || {};
   function makeForks(count = FORK_COUNT[Math.floor(Math.random() * FORK_COUNT.length)]) {
     forks.length = 0;
     const mix = (list) => [...list].sort(() => Math.random() - 0.5);
-    const extra = mix(EXTRA), rooms = mix(events.map((e) => e.id));
+    const rooms = mix(events.map((e) => e.id)); // every kind is used at most once
+    const take = (ok) => { const i = rooms.findIndex(ok); return i < 0 ? undefined : rooms.splice(i, 1)[0]; };
     // Doorways between rooms (not before the first room, not the front door)
     const doors = mix([1, 2, 3, 4, 5]).slice(0, count).sort((a, b) => a - b);
+    const extraAt = doors[Math.floor(Math.random() * doors.length)];
+    // First the new minigame of every fork (from the back, where fewer rooms are left), then the other side
+    const fresh = {};
+    for (const k of [...doors].reverse()) {
+      const ahead = ROOMS.slice(k, EXIT).map((room) => events[room.id].id);
+      fresh[k] = k === extraAt ? EXTRA : take((id) => ahead.includes(id));
+    }
     for (const k of doors) {
-      const a = extra.pop(), left = doors.length - forks.length - 1; // keep one for each of the forks still to come
-      const b = Math.random() < 0.5 && extra.length > left ? extra.pop() : rooms.pop();
+      const a = fresh[k], b = take(() => true);
       const [low, high] = Math.random() < 0.5 ? [a, b] : [b, a];
       forks.push({ x: ROOMS[k].x0, low, high, done: false });
     }

@@ -148,7 +148,6 @@ globalThis.SD = globalThis.SD || {};
     { wall: '#738a7c', low: '#dfe5d2', floor: '#a7b0a2', line: '#8a9488' },
     { wall: '#5c4b63', low: '#483a50', floor: '#77604a', line: '#5f4c3a' },
     { wall: '#1d2550', low: '#151b3d', floor: '#5a4a3a', line: '#46392d' }, // balcony
-    { wall: '#4a4f7a', low: '#3a3f63', floor: '#6b5a7a', line: '#574866' }, // dorm
   ];
 
   function cloud(x, y, w, h, col, t) {
@@ -353,7 +352,7 @@ globalThis.SD = globalThis.SD || {};
       person(m + 245, F, { ...CAST[2], scale: 1.9, face: -1, pose: 'up' });
     },
   };
-  const LAPSE_ROOM = { dance: 1, ai: 2, drink: 3, talk: 4, fryer: 5, stars: 7, clock: 0, cuddle: 8 };
+  const LAPSE_ROOM = { dance: 1, ai: 2, drink: 3, talk: 4, fryer: 5, stars: 7, clock: 0 };
 
   function wallClock(x, y, r, minutes) {
     panel(x - r, y - r, r * 2, r * 2, CREAM, INK, 5);
