@@ -364,10 +364,18 @@ globalThis.SD = globalThis.SD || {};
       const kind = real ? 'real' : 'fake';
       if (!this.decks[kind].length) this.decks[kind] = shuffle(this.text[kind]);
       this.word = this.decks[kind].pop();
-      // Stars above the word (0 to 1). Made the same way for both kinds, so they don't give it away.
-      this.dots = [0, 1, 2, 3, 4, 5].map((i) => ({ x: (i + rnd(0.2, 0.8)) / 6, y: Math.random() }));
+      // Real constellations have their real shape, other words get random stars and no lines
+      this.shape = (real && SD.starShapes[this.word]) || this.randomStars();
       this.limit = this.cfg.wordFrom + (this.cfg.wordTo - this.cfg.wordFrom) * Math.min(1, this.right / this.cfg.right);
       this.wordT = 0; this.answer = null;
+    }
+    randomStars() {
+      const n = 4 + Math.floor(Math.random() * 10), w = rnd(60, 100), h = rnd(50, 100), s = [];
+      for (let tries = 0; s.length < n && tries < 200; tries++) {
+        const x = rnd(0, w), y = rnd(0, h);
+        if (s.every((p) => Math.hypot(p[0] - x, p[1] - y) > 12)) s.push([x, y, rnd(1.8, 5)]);
+      }
+      return { s, l: [] };
     }
     press() {
       // Too early to have read the word: that tap was meant for the one before
@@ -383,8 +391,8 @@ globalThis.SD = globalThis.SD || {};
     tick(dt) {
       this.wordT += dt;
       if (!this.answer) { if (this.wordT > this.limit) this.reply(false); return; }
-      // Mistakes stay a bit longer, so you can see what was right
-      if (this.wordT > (!this.answer.ok ? 1.1 : this.answer.tapped ? 0.7 : 0.3)) this.next();
+      // Answers stay a moment, so you can see the shape and what was right
+      if (this.wordT > (!this.answer.ok ? 1.6 : this.answer.tapped ? 1.3 : 0.3)) this.next();
     }
   }
 

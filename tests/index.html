@@ -4,6 +4,7 @@
 <pre id="out">Running…</pre>
 <script src="../js/content.js"></script>
 <script src="../js/level.js"></script>
+<script src="../js/starshapes.js"></script>
 <script src="../js/minigames.js"></script>
 <script src="../js/minigames2.js"></script>
 <script>
@@ -160,6 +161,7 @@ for (const id of Object.keys(SD.minigames)) {
   check(txt && txt.title && txt.how && txt.win && (txt.invites || SD.content.events[id.replace(/\d+$/, '')].invites), `${id}: has all texts`);
 }
 
+for (const w of SD.content.events.stars3.real) if (!SD.starShapes[w]) check(false, 'stars3: no shape in js/starshapes.js for: ' + w);
 const bots = {
   cards: (g) => { if (g.card.bed && g.cardT > 0.4) g.press(null); },
   dance: (g) => { for (const n of g.notes) if (!n.done && g.t >= n.at + 0.05) g.press(null, null, n.lane); },

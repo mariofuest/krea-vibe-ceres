@@ -277,26 +277,35 @@ globalThis.SD = globalThis.SD || {};
     },
     stars3(g, W) {
       nightSky(W, g.t);
-      R(0, 420, W, 70, '#2a2148'); R(0, 400, W, 6, '#8a5a34');
-      for (let x = 10; x < W; x += 26) R(x, 404, 5, 30, '#8a5a34');
+      R(0, 420, W, 70, '#2a2148'); R(0, 404, W, 6, '#8a5a34');
+      for (let x = 10; x < W; x += 26) R(x, 408, 5, 26, '#8a5a34');
       scoreRow(g, W);
       const m = W / 2, a = g.answer, span = Math.min(420, W - 160);
       const col = !a ? CREAM : a.ok ? GREEN : RED;
-      // The stars are only joined up once it's clear that the word is a constellation
-      const at = g.dots.map((p) => ({ x: m + (p.x - 0.5) * span, y: 142 + p.y * 52 }));
-      if (a && g.real) {
-        c.strokeStyle = col; c.lineWidth = 4; c.beginPath();
-        at.forEach((p, i) => { if (i) c.lineTo(p.x, p.y); else c.moveTo(p.x, p.y); });
-        c.stroke();
+      // The real shape, as big as fits. The lines only appear after your answer. Bright stars are bigger.
+      const { s, l } = g.shape, w = Math.max(...s.map((p) => p[0])), h = Math.max(...s.map((p) => p[1]));
+      const k = Math.min(Math.min(420, W - 370) / w, 200 / h);
+      const at = s.map(([x, y]) => ({ x: m + (x - w / 2) * k, y: 162 + (y - h / 2) * k }));
+      if (a) {
+        c.strokeStyle = col; c.lineWidth = 3; c.lineJoin = 'round';
+        for (const line of l) {
+          c.beginPath();
+          line.forEach((n, i) => { if (i) c.lineTo(at[n].x, at[n].y); else c.moveTo(at[n].x, at[n].y); });
+          c.stroke();
+        }
       }
-      at.forEach((p) => { R(p.x - 8, p.y - 2, 16, 4, AMBER); R(p.x - 2, p.y - 8, 4, 16, AMBER); R(p.x - 4, p.y - 4, 8, 8, CREAM); });
-      panel(m - (span + 60) / 2, 216, span + 60, 74, INK, col, 4);
-      text(g.word, m, 254, 58, col, { bold: true, maxW: span + 30 });
-      if (!a) bar(m - 100, 310, 200, 8, 1 - g.wordT / g.limit, AMBER);
-      else if (a.tapped || !a.ok) text(g.real ? g.text.isReal : g.text.isFake, m, 318, 34, col, { bold: true });
+      at.forEach((p, i) => {
+        const b = Math.max(2, Math.min(5, Math.round(6.2 - s[i][2]))); // half the star's size
+        if (b >= 3) { R(p.x - b * 2, p.y - 1, b * 4, 2, AMBER); R(p.x - 1, p.y - b * 2, 2, b * 4, AMBER); }
+        R(p.x - b, p.y - b, b * 2, b * 2, CREAM);
+      });
+      panel(m - (span + 60) / 2, 284, span + 60, 62, INK, col, 4);
+      text(g.word, m, 316, 52, col, { bold: true, maxW: span + 30 });
+      if (!a) bar(m - 100, 366, 200, 8, 1 - g.wordT / g.limit, AMBER);
+      else if (a.tapped || !a.ok) text(g.real ? g.text.isReal : g.text.isFake, m, 372, 30, col, { bold: true });
       // Two stargazers and you, seen from behind. You point when you tap.
-      [-130, 130].forEach((dx, i) => person(m + dx, 470, { ...CAST[i ? 3 : 2], scale: 1.8, back: true, face: i ? -1 : 1 }));
-      person(m, 470, { ...PLAYER, scale: 1.8, back: true, pose: a && a.tapped ? 'up' : undefined });
+      [-110, 110].forEach((dx, i) => person(m + dx, 482, { ...CAST[i ? 3 : 2], scale: 1.4, back: true, face: i ? -1 : 1 }));
+      person(m, 482, { ...PLAYER, scale: 1.4, back: true, pose: a && a.tapped ? 'up' : undefined });
     },
     clock(g, W) {
       R(0, 0, W, H, '#4a1f2f'); R(0, 280, W, 210, '#351522'); R(0, 280, W, 4, INK);

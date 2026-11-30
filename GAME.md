@@ -25,7 +25,7 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - drink: beer in the plant / drink2: shell game, find the water
 - talk: pick the reaction / talk2: nod in the pauses, don't interrupt
 - fryer: catch toothbrushes / fryer2: pass the plates
-- (only at forks and in the minigame mode:) stars: Ansteckendes Gähnen (yawn at whoever turns round to you, not at those pointing at the sky) / stars2: Deckenklau (pull back the shared blanket on the side that shivers, once) / stars3: Sternbild oder nicht? (words appear, tap only the real constellations; word lists in `js/content.js`, official 88 only)
+- (only at forks and in the minigame mode:) stars: Ansteckendes Gähnen (yawn at whoever turns round to you, not at those pointing at the sky) / stars2: Deckenklau (pull back the shared blanket on the side that shivers, once) / stars3: Sternbild oder nicht? (words appear, tap only the real constellations; word lists in `js/content.js`, official 88 only; each real one needs its shape in `js/starshapes.js`)
 - clock: Annikas Anklage (Blood on the Clocktower: Annika accuses you, pick the one good defence out of three; accusations in `js/content.js`)
 - cuddle: Rausschleichen (hold to crawl out of the heap quietly, freeze when someone looks) / cuddle2: fake sleeping, breathe with the circle
 
@@ -40,6 +40,7 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - `js/level.js`: level layout, events (hazards), player physics, room order rules and room versions (no drawing)
 - `js/minigames.js`: the first 6 minigames (rules only)
 - `js/minigames2.js`: the second versions and the new minigames (rules only), and `SD.families` (which minigames each kind of person can start)
+- `js/starshapes.js`: real constellation shapes for stars3 (from d3-celestial, BSD licence in `assets/data/`)
 - `js/render.js`: drawing helpers, the first 6 minigames, lost-hour animations, end screen
 - `js/drawlevel.js`: drawing of the level: the 3 looks of every room, furniture, events, player, clock and progress bar
 - `js/drawmini.js`: drawing of the minigames from `minigames2.js` and their lost-hour animations
