@@ -13,9 +13,11 @@
 //   node server.js remove "Name"        deletes all entries with this name
 //
 // API (the game calls it from js/scores.js):
-//   GET  api/highscores                   → { scores: [{ name, minutes, at }] }  best 10, earliest bedtime first,
+//   GET  api/highscores                   → { scores: [{ name, minutes, attempts, at }] }  best 10, earliest bedtime first,
 //                                           only the best time of every name
-//   POST api/highscores { name, minutes } → { rank, best, improved, scores }
+//                                           attempts = all runs this name has started
+//   POST api/highscores { name, minutes, attempts } → { rank, best, improved, scores }
+//                                           attempts = runs started since the last entry (at least 1),
 //                                           rank and best belong to this name's best time
 
 const http = require('node:http');
@@ -33,6 +35,7 @@ const TOP = 10;
 // A real run can't end before 23:00 or after 22:00 the next evening.
 const MIN_MINUTES = 23 * 60, MAX_MINUTES = 46 * 60;
 const NAME_MAX = 20;
+const ATTEMPTS_MAX = 1000; // per entry
 const WAIT_MS = 5000; // one entry per 5 seconds from the same address
 
 // ── Database ───────────────────────────────────────────────────
@@ -48,16 +51,21 @@ db.exec(`CREATE TABLE IF NOT EXISTS scores (
   minutes REAL NOT NULL,
   at TEXT NOT NULL DEFAULT (datetime('now'))
 )`);
+// Databases from before attempts were counted: every old entry is one attempt
+if (!db.prepare('PRAGMA table_info(scores)').all().some((col) => col.name === 'attempts')) {
+  db.exec('ALTER TABLE scores ADD COLUMN attempts INTEGER NOT NULL DEFAULT 1');
+}
 db.exec('CREATE INDEX IF NOT EXISTS scores_by_minutes ON scores (minutes, id)');
-// Every name's best time, with its place in the list
+// Every name's best time and all its attempts, with its place in the list
 const RANKED = `WITH best AS (
-  SELECT *, ROW_NUMBER() OVER (PARTITION BY name_key(name) ORDER BY minutes, id) AS nth FROM scores
+  SELECT *, ROW_NUMBER() OVER (PARTITION BY name_key(name) ORDER BY minutes, id) AS nth,
+    SUM(attempts) OVER (PARTITION BY name_key(name)) AS total FROM scores
 ), ranked AS (
-  SELECT id, name, minutes, at, ROW_NUMBER() OVER (ORDER BY minutes, id) AS place FROM best WHERE nth = 1
+  SELECT id, name, minutes, total AS attempts, at, ROW_NUMBER() OVER (ORDER BY minutes, id) AS place FROM best WHERE nth = 1
 )`;
-const topScores = db.prepare(`${RANKED} SELECT name, minutes, at FROM ranked ORDER BY place LIMIT ?`);
+const topScores = db.prepare(`${RANKED} SELECT name, minutes, attempts, at FROM ranked ORDER BY place LIMIT ?`);
 const placeOf = db.prepare(`${RANKED} SELECT id, minutes, place FROM ranked WHERE name_key(name) = name_key(?)`);
-const addScore = db.prepare('INSERT INTO scores (name, minutes) VALUES (?, ?)');
+const addScore = db.prepare('INSERT INTO scores (name, minutes, attempts) VALUES (?, ?, ?)');
 
 // Removes control characters and extra spaces, null if nothing is left
 function cleanName(raw) {
@@ -70,7 +78,7 @@ function cleanName(raw) {
 const [command, target] = process.argv.slice(2);
 if (command) {
   if (command === 'list') {
-    console.table(db.prepare('SELECT id, name, minutes, at FROM scores ORDER BY minutes, id').all());
+    console.table(db.prepare('SELECT id, name, minutes, attempts, at FROM scores ORDER BY minutes, id').all());
   } else if (command === 'remove' && target) {
     const { changes } = db.prepare('DELETE FROM scores WHERE name_key(name) = name_key(?)').run(target);
     console.log(`Deleted ${changes} entries for "${target}" (${DB_FILE})`);
@@ -138,9 +146,11 @@ async function api(req, res) {
   const name = cleanName(body && body.name);
   const minutes = Number(body && body.minutes);
   if (!name || !Number.isFinite(minutes) || minutes < MIN_MINUTES || minutes > MAX_MINUTES) { send(res, 400, { error: 'invalid' }); return; }
+  const sent = Number(body.attempts);
+  const attempts = Number.isInteger(sent) ? Math.min(Math.max(sent, 1), ATTEMPTS_MAX) : 1;
   lastPost.set(ip, now);
   if (lastPost.size > 10000) lastPost.clear();
-  const id = addScore.run(name, minutes).lastInsertRowid;
+  const id = addScore.run(name, minutes, attempts).lastInsertRowid;
   const mine = placeOf.get(name);
   send(res, 200, { rank: mine.place, best: mine.minutes, improved: mine.id === Number(id), scores: topScores.all(TOP) });
 }

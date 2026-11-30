@@ -217,6 +217,7 @@ globalThis.SD = globalThis.SD || {};
   }
 
   function start() {
+    SD.scores?.countRun(); // attempts in the high score list (the tests run without it)
     L.shuffleRooms();
     Object.assign(g, {
       t: 0, minutes: T.startMinutes, paused: false, player: L.newPlayer(),

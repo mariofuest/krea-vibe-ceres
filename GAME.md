@@ -57,6 +57,7 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - Public server (VPS): behind Caddy with `HOST=127.0.0.1`, see `deploy/`. Not set up yet, the address is still missing.
 - For the same list on GitHub Pages: set `SERVER` in `js/scores.js` and `ALLOW_ORIGIN` on the server.
 - Delete entries: `node server.js list` and `node server.js remove "Name"` (with the server's `DB` setting).
+- The list shows place, name, best time and attempts. Attempts = every started run (restarts and unfinished runs too, not the minigame mode). The browser counts them (`countRun` in `js/scores.js`) and sends them with the next entry, so runs after the last entry are not in the list yet.
 - Best 10 are shown at the end of a run, only the best time per nickname (upper/lower case doesn't matter, no accounts); anyone can enter a name (max 20 characters). The server only accepts plausible times (23:00 to 22:00 next evening) and one entry per 5 seconds per address.
 
 ## Currently working on

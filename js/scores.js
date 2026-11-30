@@ -22,12 +22,24 @@ globalThis.SD = globalThis.SD || {};
 
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
 
+  // Runs started in this browser since the last entry. They're added to the
+  // name that is entered next. Also kept in storage, so reloading doesn't reset them.
+  let runs = 0;
+  try { runs = Math.max(0, parseInt(localStorage.getItem('sd-attempts'), 10) || 0); } catch { /* storage unavailable */ }
+  function setRuns(n) {
+    runs = Math.max(0, n);
+    try { localStorage.setItem('sd-attempts', String(runs)); } catch { /* storage unavailable */ }
+  }
+  const countRun = () => setRuns(runs + 1);
+
   // Adds the list (and a form to enter your name) to the end screen card
   function show(card, minutes) {
     if (!location.protocol.startsWith('http')) return;
     const box = el('div', 'scores');
     box.hidden = true;
-    const list = el('ol');
+    const wrap = el('div', 'scroll');
+    const list = el('table');
+    wrap.append(list);
     const form = el('form');
     const input = el('input');
     Object.assign(input, { type: 'text', maxLength: 20, placeholder: U().scoresName, autocomplete: 'nickname', enterKeyHint: 'done' });
@@ -37,16 +49,24 @@ globalThis.SD = globalThis.SD || {};
     const msg = el('p', 'small', U().scoresHint);
     msg.setAttribute('role', 'status');
     form.append(input, save);
-    box.append(el('h3', '', U().scoresTitle), list, form, msg);
+    box.append(el('h3', '', U().scoresTitle), wrap, form, msg);
     card.insertBefore(box, card.querySelector('.buttons'));
 
     const render = (scores, mine) => {
       list.replaceChildren();
-      if (!scores.length) list.append(el('li', 'empty', U().scoresEmpty));
+      if (!scores.length) { list.createCaption().textContent = U().scoresEmpty; return; }
+      const head = list.createTHead().insertRow();
+      for (const [cls, label] of [['place', '#'], ['who', U().scoresColName], ['when', U().scoresColTime], ['tries', U().scoresColAttempts]]) {
+        const th = el('th', cls, label);
+        th.scope = 'col';
+        head.append(th);
+      }
+      const body = list.createTBody();
       scores.forEach((s, i) => {
-        const li = el('li', i + 1 === mine ? 'mine' : '');
-        li.append(el('span', 'who', s.name), el('span', 'when', SD.render.clockText(s.minutes)));
-        list.append(li);
+        const row = body.insertRow();
+        if (i + 1 === mine) row.className = 'mine';
+        row.append(el('td', 'place', `${i + 1}.`), el('td', 'who', s.name),
+          el('td', 'when', SD.render.clockText(s.minutes)), el('td', 'tries', String(s.attempts)));
       });
     };
 
@@ -57,8 +77,10 @@ globalThis.SD = globalThis.SD || {};
       const name = input.value.trim();
       if (!name) { input.focus(); return; }
       save.disabled = input.disabled = true;
+      const attempts = Math.max(1, runs);
       try {
-        const data = await call({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, minutes }) });
+        const data = await call({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, minutes, attempts }) });
+        setRuns(runs - attempts); // keeps a run that was started while saving
         try { localStorage.setItem('sd-name', name); } catch { /* storage unavailable */ }
         render(data.scores, data.rank);
         form.remove();
@@ -70,5 +92,5 @@ globalThis.SD = globalThis.SD || {};
     });
   }
 
-  SD.scores = { show };
+  SD.scores = { show, countRun };
 })();
