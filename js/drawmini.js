@@ -134,7 +134,7 @@ globalThis.SD = globalThis.SD || {};
       }
       for (let k = 0; k < 4; k++) { c.globalAlpha = 0.12; R((W / 4) * k + Math.sin(g.t * 1.5 + k) * 40, 0, W / 10, 490, [RED, AMBER, GREEN, BLUE][k]); }
       c.globalAlpha = 1;
-      pips(g.misses, g.cfg.wrong, W - 30 - g.cfg.wrong * 32 + 14, 98, RED);
+      pips(g.misses, g.cfg.wrong, W - 30 - g.cfg.wrong * 32 + 14, 170, RED);
       // The line: the people further ahead show where it goes next
       const n = 6, gap = g.cfg.gap, at = (k) => ({ x: lx(g.xAt(g.t + k * gap)), y: 430 - k * 48, s: 1.6 - k * 0.12 });
       for (let k = n; k >= 1; k--) {
@@ -142,6 +142,15 @@ globalThis.SD = globalThis.SD || {};
         if (k > 1) { c.strokeStyle = CAST[(k + 1) % 4].shirt; c.lineWidth = 6 * b.s; c.beginPath(); c.moveTo(b.x, b.y - 36 * b.s); c.lineTo(a.x, a.y - 34 * a.s); c.stroke(); }
         person(a.x, a.y, { ...CAST[k % 4], scale: a.s, back: true, walk: true, t: g.t + k * 0.3, pose: k === n ? 'up' : undefined });
       }
+      // Lyrics, karaoke style: the words light up one after the other
+      const lines = g.text.lyrics, lt = g.text.lineTime, li = Math.floor(g.t / lt);
+      const words = lines[li % lines.length].split(' '), lit = Math.floor(((g.t % lt) / lt) * words.length);
+      c.font = `700 30px ${D.FONT}`;
+      const space = c.measureText(' ').width, widths = words.map((w) => c.measureText(w).width);
+      let lx0 = W / 2 - (widths.reduce((a, b) => a + b, 0) + space * (words.length - 1)) / 2;
+      panel(lx0 - 16, 72, W - 2 * lx0 + 32, 44, 'rgba(26,20,48,.75)', INK, 3);
+      words.forEach((w, i) => { text(w, lx0, 95 - (i === lit ? 3 : 0), 30, i <= lit ? AMBER : '#8e7cc9', { align: 'left', bold: true }); lx0 += widths[i] + space; });
+
       // You at the end, arms out to the person in front
       const me = { x: lx(g.x), y: 430 }, front = at(1), slip = g.t - g.slipAt < 0.7;
       const stretch = Math.min(1, g.off / g.cfg.grip);

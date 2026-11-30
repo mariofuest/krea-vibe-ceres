@@ -105,10 +105,10 @@ globalThis.SD = globalThis.SD || {};
     }
   }
 
-  // ── Dance 2: Polonaise. You hold on at the end of a line that snakes over
+  // ── Dance 2: Fußbus (a polonaise). You hold on at the end of a line that snakes over
   // the dance floor in 5 lanes. Tap left/right to stay behind the person in front.
   // Off their lane for too long (cfg.grip seconds) and you lose your grip.
-  class Polonaise extends Base {
+  class Fussbus extends Base {
     constructor() {
       super('dance2');
       const cfg = this.cfg;
@@ -469,7 +469,7 @@ globalThis.SD = globalThis.SD || {};
   Object.assign(SD.minigames, {
     cards2: () => new MauMau(),
     dance: () => new Steps(),
-    dance2: () => new Polonaise(),
+    dance2: () => new Fussbus(),
     ai2: () => new ExitLine(),
     drink2: () => new Cups(),
     talk2: () => new Nod(),

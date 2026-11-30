@@ -147,12 +147,18 @@ SD.content = {
       pile: 'Stapel',
     },
     dance2: {
-      title: 'Polonaise',
-      how: 'Bleib hinten an der Polonaise dran! Tippe links oder rechts, um der Schlange zu folgen. Die Leute vor dir zeigen, wo es hingeht.',
+      title: 'Fußbus',
+      how: 'Bleib hinten am Fußbus dran! Tippe links oder rechts, um der Schlange zu folgen. Die Leute vor dir zeigen, wo es hingeht.',
       keys: 'Tasten: ← und →',
-      win: 'Die Polonaise zieht dich bis vor dein Zimmer. Danke, Polonaise!',
-      lose: ['Abgerissen! Zur Strafe führst du jetzt die nächste Polonaise an.', 'Du hast den Anschluss verloren. Die Schlange holt dich bei der nächsten Runde wieder ab.'],
+      win: 'Der Fußbus bringt dich bis vor dein Zimmer. Endstation: Bett!',
+      lose: ['Abgerissen! Zur Strafe fährst du jetzt vorne und musst lauter singen.', 'Du hast den Fußbus verpasst. Der nächste kommt in einer Stunde.'],
       slip: 'Abgerissen!',
+      // Sung along while you play, one line after the other (repeats from the top)
+      lyrics: [
+        'Dubi Dam Dam - Da Dubi Daba Dibi Dam',
+        'Dubi Dam Dam - Da Dubi Dibi Dam',
+      ],
+      lineTime: 2,
     },
     ai2: {
       title: 'Der perfekte Ausstieg',
@@ -338,7 +344,7 @@ SD.tuning = {
   fryer: { brushes: 5, snacks: 3, timeLimit: 20, gapFrom: 0.85, gapTo: 0.52, fallFrom: 1.6, fallTo: 1.15, ramp: 9 },
 
   cards2: { right: 4, wrong: 2, cardTime: 2.6, timeLimit: 20 },
-  // Polonaise: duration in seconds, grip = how long you may be in the wrong lane,
+  // Fußbus: duration in seconds, grip = how long you may be in the wrong lane,
   // seg = seconds between turns (From at the start, To at the end), jump2 = chance of a 2-lane turn,
   // gap = how far apart (in seconds of the line's route) the people walk
   dance2: { duration: 16, wrong: 3, grip: 0.6, segFrom: 1.1, segTo: 0.75, jump2: 0.25, gap: 0.45 },

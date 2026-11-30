@@ -20,7 +20,7 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 
 ## Minigames (id: name)
 - cards: Mondkarte / cards2: Mau-Mau
-- dance: Tanzschritte (4 arrow columns, later two at once; you dance the steps, and stumble on mistakes) / dance2: Polonaise (stay behind the line in 5 lanes)
+- dance: Tanzschritte (4 arrow columns, later two at once; you dance the steps, and stumble on mistakes) / dance2: Fußbus (a polonaise with sung-along "Dubi Dam Dam" lyrics, `lyrics` in `js/content.js`; stay behind the line in 5 lanes)
 - ai: p(doom) slider / ai2: pick the sentence that ends the talk
 - drink: beer in the plant / drink2: shell game, find the water
 - talk: pick the reaction / talk2: nod in the pauses, don't interrupt
