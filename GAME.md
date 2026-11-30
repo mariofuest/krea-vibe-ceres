@@ -19,7 +19,7 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 
 ## Minigames (id: name)
 - cards: Mondkarte / cards2: Mau-Mau
-- dance: Moonwalk arrows / dance2: Stopptanz (freeze dance)
+- dance: Moonwalk arrows / dance2: Tanzschritte (4 arrow columns, later two at once)
 - ai: p(doom) slider / ai2: pick the sentence that ends the talk
 - drink: beer in the plant / drink2: shell game, find the water
 - talk: pick the reaction / talk2: nod in the pauses, don't interrupt

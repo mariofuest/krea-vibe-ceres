@@ -142,7 +142,7 @@ const bots = {
   },
   // Reaction time of the bots below: about 0.25 to 0.5 s
   cards2: (g) => { if (!g.answer && g.cardT > 0.6) g.press(g.goodSide); },
-  dance2: (g) => { const late = g.segT < 0.2; g.held = late ? !g.music : g.music; },
+  dance2: (g) => { for (const n of g.notes) if (!n.done && g.t >= n.at + 0.05) g.press(null, null, n.lane); },
   ai2: (g) => { if (!g.answer && g.roundT > 1.2) g.press(null, g.options.indexOf(g.exit)); },
   drink2: (g) => { if (g.phase === 'choose' && g.phaseT > 0.6) g.press(null, g.slots[g.water]); },
   talk2: (g) => { if (g.pause && g.nodded === null && g.pauseT > 0.3) g.press(); },

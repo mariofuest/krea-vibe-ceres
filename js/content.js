@@ -128,15 +128,11 @@ SD.content = {
       pile: 'Stapel',
     },
     dance2: {
-      title: 'Stopptanz',
-      how: 'Halten, solange die Musik läuft. Loslassen, wenn sie stoppt. Überstehe 4 Pausen!',
-      keys: 'Halten: Leertaste',
-      win: 'Du erstarrst so gut, dass dich niemand mehr sieht.',
-      lose: ['Erwischt! Du bist raus. Also musst du jetzt die Musik machen.'],
-      loseLazy: ['Du hast nicht getanzt. Jetzt bekommst du Privatunterricht.'],
-      loseMoved: ['Du hast dich bewegt! Strafe: noch ein Lied.'],
-      music: 'Tanzen!',
-      stop: 'Stopp!',
+      title: 'Tanzschritte',
+      how: 'Drück den Pfeil, wenn er unten auf seinem Feld landet. Kommen zwei zusammen, drück beide gleichzeitig. 16 Treffer!',
+      keys: 'Tasten: ← ↓ ↑ → oder A S W D. Am Handy: tippe in die passende Spalte.',
+      win: 'Applaus! Du verbeugst dich und tanzt rückwärts zur Tür hinaus.',
+      lose: ['Du stolperst über deine eigenen Füße. Zur Strafe: Tanzkurs.', 'Alle klatschen im Takt. Nur du nicht. Noch ein Lied!'],
     },
     ai2: {
       title: 'Der perfekte Ausstieg',
@@ -307,7 +303,9 @@ SD.tuning = {
   fryer: { brushes: 5, snacks: 3, timeLimit: 20, gapFrom: 0.85, gapTo: 0.52, fallFrom: 1.6, fallTo: 1.15, ramp: 9 },
 
   cards2: { right: 4, wrong: 2, cardTime: 2.6, timeLimit: 20 },
-  dance2: { rounds: 4, wrong: 2, react: 0.45, freezeReact: 0.35 },
+  // notes = arrows (plus extra ones that come in pairs), gap = seconds between them (gets shorter),
+  // chords = chance of two at once from note chordsFrom on, window = seconds you can be early or late
+  dance2: { notes: 22, goal: 16, wrong: 5, gapFrom: 0.75, gapTo: 0.5, chords: 0.35, chordsFrom: 6, window: 0.2 },
   ai2: { right: 3, wrong: 2, roundTime: 5 },
   drink2: { right: 3, wrong: 2, swaps: 4, swapTime: 0.5, chooseTime: 4 },
   talk2: { right: 5, wrong: 3, wordTime: 0.26, window: 0.9 },

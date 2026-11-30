@@ -10,6 +10,23 @@ globalThis.SD = globalThis.SD || {};
   const ease = (k) => k * k * (3 - 2 * k);
   const CARD_COLORS = [RED, GREEN, BLUE, AMBER];
 
+  // Arrow for the dance steps. lane 0 = left, 1 = down, 2 = up, 3 = right
+  const LANE_COLORS = [BLUE, GREEN, AMBER, RED];
+  function stepArrow(x, y, lane, col, s) {
+    c.save();
+    c.translate(Math.round(x), Math.round(y));
+    c.rotate([Math.PI, Math.PI / 2, -Math.PI / 2, 0][lane]);
+    c.scale(s, s);
+    const shape = [[-26, -9], [2, -9], [2, -24], [28, 0], [2, 24], [2, 9], [-26, 9]];
+    for (const [w, fill] of [[6, INK], [0, col]]) {
+      c.fillStyle = fill;
+      c.beginPath();
+      shape.forEach(([a, b], i) => { const px = a + Math.sign(a) * w, py = b + Math.sign(b) * w; if (i) c.lineTo(px, py); else c.moveTo(px, py); });
+      c.closePath(); c.fill();
+    }
+    c.restore();
+  }
+
   function scoreRow(g, W, y = 98) {
     pips(g.right, g.cfg.right, 30, y, GREEN);
     pips(g.wrong, g.cfg.wrong, W - 30 - g.cfg.wrong * 32 + 14, y, RED);
@@ -59,18 +76,28 @@ globalThis.SD = globalThis.SD || {};
       });
     },
     dance2(g, W) {
-      R(0, 0, W, H, g.music ? '#33245f' : '#1f1740');
-      if (g.music) for (let k = 0; k < 5; k++) { c.globalAlpha = 0.18; R((W / 5) * k + Math.sin(g.t * 3 + k) * 40, 0, W / 9, 440, [RED, AMBER, GREEN, BLUE, '#c774e8'][k]); }
+      R(0, 0, W, H, '#33245f');
+      for (let k = 0; k < 5; k++) { c.globalAlpha = 0.14; R((W / 5) * k + Math.sin(g.t * 2 + k) * 30, 0, W / 9, H, [RED, AMBER, GREEN, BLUE, '#c774e8'][k]); }
       c.globalAlpha = 1;
-      R(0, 440, W, 50, '#281b4d'); R(0, 440, W, 4, INK);
-      text(g.music ? g.text.music : g.text.stop, W / 2, 150, 64, g.music ? AMBER : RED, { bold: true });
-      pips(g.rounds, g.cfg.rounds, 30, 98, GREEN);
-      pips(g.wrong, g.cfg.wrong, W - 30 - g.cfg.wrong * 32 + 14, 98, RED);
-      const dance = (k) => g.music ? (Math.floor(g.t * 4 + k) % 2 ? 'up' : 'reach') : undefined;
-      [-2, -1, 1, 2].forEach((p, i) => person(W / 2 + p * Math.min(150, W / 5), 440 - (g.music ? Math.abs(Math.sin(g.t * 6 + i)) * 16 : 0), { ...CAST[i], scale: 1.7, pose: dance(i), walk: g.music, t: g.t, face: p < 0 ? 1 : -1 }));
-      const moving = g.held;
-      person(W / 2, 440 - (moving ? Math.abs(Math.sin(g.t * 6)) * 24 : 0), { ...PLAYER, scale: 2.1, pose: moving ? (Math.floor(g.t * 4) % 2 ? 'up' : 'reach') : undefined, walk: moving, t: g.t });
-      if (!g.music && g.held) text('!', W / 2 + 60, 260, 50, RED, { bold: true });
+      // Score: hits as a bar, mistakes as pips
+      bar(30, 100, Math.min(260, W * 0.35), 12, g.hits / g.cfg.goal, GREEN);
+      pips(g.misses, g.cfg.wrong, W - 30 - g.cfg.wrong * 32 + 14, 106, RED);
+      // 4 columns, one per screen quarter (that's where you tap on a phone)
+      const line = 400, speed = 230, cw = W / 4;
+      for (let i = 0; i < 4; i++) {
+        const x = cw * (i + 0.5), lit = g.t - g.lit[i] < 0.15;
+        c.globalAlpha = 0.45; R(x - Math.min(46, cw * 0.4), 130, Math.min(92, cw * 0.8), 310, INK); c.globalAlpha = 1;
+        stepArrow(x, line, i, lit ? CREAM : '#6d5aa8', 1);
+      }
+      R(W * 0.06, line - 38, W * 0.88, 4, AMBER); R(W * 0.06, line + 34, W * 0.88, 4, AMBER);
+      for (const n of g.notes) {
+        const y = line - (n.at - g.t) * speed;
+        if (n.done === 'hit' || y < 120 || y > 470) continue;
+        // Arrows that come together are linked by a bar
+        const pair = g.notes.find((m) => m !== n && m.at === n.at);
+        if (pair && n.lane < pair.lane && !n.done) { c.globalAlpha = 0.6; R(cw * (n.lane + 0.5), y - 4, cw * (pair.lane - n.lane), 8, CREAM); c.globalAlpha = 1; }
+        stepArrow(cw * (n.lane + 0.5), y, n.lane, n.done === 'miss' ? '#57507a' : LANE_COLORS[n.lane], 1);
+      }
     },
     ai2(g, W) {
       R(0, 0, W, H, '#2f4c54'); R(0, 280, W, 260, '#263d44');

@@ -52,33 +52,47 @@ globalThis.SD = globalThis.SD || {};
     }
   }
 
-  // ── Dance 2: freeze dance. Hold while the music plays, let go when it stops ──
-  class Freeze extends Base {
+  // ── Dance 2: dance steps. Arrows fall into 4 columns (← ↓ ↑ →).
+  // Press the column when its arrow reaches the line. Later, two arrows come at once.
+  // press(side, choice, lane): lane 0 to 3, from the keyboard or the screen quarter.
+  class Steps extends Base {
     constructor() {
       super('dance2');
-      this.music = true; this.left = rnd(1.6, 2.4); this.segT = 0; this.rounds = 0; this.wrong = 0;
-      this.slack = 0; this.oops = false;
+      const cfg = this.cfg;
+      this.hits = 0; this.misses = 0; this.notes = []; this.lit = [-1, -1, -1, -1];
+      let at = 1.6, last = -1;
+      for (let i = 0; i < cfg.notes; i++) {
+        let lane;
+        do lane = Math.floor(Math.random() * 4); while (lane === last);
+        last = lane;
+        this.notes.push({ at, lane, done: null });
+        // Two at once, more often later in the song
+        if (i >= cfg.chordsFrom && Math.random() < cfg.chords) {
+          let other;
+          do other = Math.floor(Math.random() * 4); while (other === lane);
+          this.notes.push({ at, lane: other, done: null });
+        }
+        at += cfg.gapFrom + (cfg.gapTo - cfg.gapFrom) * (i / cfg.notes);
+      }
     }
-    tick(dt) {
-      this.segT += dt;
-      this.left -= dt;
-      if (this.left <= 0) {
-        if (!this.music) { this.rounds++; if (this.rounds >= this.cfg.rounds) { this.mark(true); this.win(); return; } }
-        else this.sound = 'warn';
-        this.music = !this.music;
-        this.left = this.music ? rnd(1.3, 2.6) : rnd(1.0, 1.6);
-        this.segT = 0; this.slack = 0; this.oops = false;
+    count(good) {
+      this.mark(good);
+      if (good) { this.hits++; if (this.hits >= this.cfg.goal) this.win(); }
+      else { this.misses++; if (this.misses >= this.cfg.wrong) this.lose(); }
+    }
+    press(side, choice, lane) {
+      if (this.result || lane == null) return;
+      this.lit[lane] = this.t;
+      const note = this.notes.find((n) => !n.done && n.lane === lane && Math.abs(n.at - this.t) <= this.cfg.window);
+      if (note) { note.done = 'hit'; this.count(true); return; }
+      // A press with no arrow there counts as a mistake (but not before the first arrow)
+      if (this.t > this.notes[0].at - this.cfg.window) this.count(false);
+    }
+    tick() {
+      for (const n of this.notes) {
+        if (!n.done && this.t > n.at + this.cfg.window) { n.done = 'miss'; this.count(false); if (this.result) return; }
       }
-      if (this.music && Math.floor(this.t / 0.5) !== Math.floor((this.t - dt) / 0.5)) this.sound = this.sound || 'beat';
-      if (this.oops || this.segT < (this.music ? this.cfg.react : this.cfg.freezeReact)) return;
-      const wrongNow = this.music ? !this.held : this.held;
-      this.slack = wrongNow ? this.slack + dt : 0;
-      if (this.slack > (this.music ? 0.3 : 0.12)) {
-        this.oops = true;
-        this.wrong++;
-        this.mark(false);
-        if (this.wrong >= this.cfg.wrong) this.lose(pick(this.music ? this.text.loseLazy : this.text.loseMoved));
-      }
+      if (!this.result && this.notes.every((n) => n.done)) this.lose();
     }
   }
 
@@ -383,7 +397,7 @@ globalThis.SD = globalThis.SD || {};
 
   Object.assign(SD.minigames, {
     cards2: () => new MauMau(),
-    dance2: () => new Freeze(),
+    dance2: () => new Steps(),
     ai2: () => new ExitLine(),
     drink2: () => new Cups(),
     talk2: () => new Nod(),
