@@ -5,7 +5,7 @@ globalThis.SD = globalThis.SD || {};
 
 (() => {
   const L = SD.level, D = SD.draw, G = L.GROUND, H = D.H;
-  const { R, text, panel, bar, person, PLAYER, CAST, ANNIKA, beer, seated, speech, cloud, windowAt, THEMES, INK, CREAM, AMBER, GREEN, RED, BLUE } = D;
+  const { R, text, panel, bar, person, PLAYER, CAST, ACCUSER, beer, seated, speech, cloud, windowAt, THEMES, INK, CREAM, AMBER, GREEN, RED, BLUE } = D;
   const view = D.view;
   let c;
 
@@ -194,7 +194,7 @@ globalThis.SD = globalThis.SD || {};
         c.globalAlpha = 0.34; R(h.x, h.y, h.w, h.h, '#ff6b6b'); c.globalAlpha = 1;
         R(h.x, h.y, 4, h.h, RED); R(h.x + h.w - 4, h.y, 4, h.h, RED);
       });
-      [[e.x0 + 86, 1, ANNIKA], [e.x0 + 274, -1, CAST[0]]].forEach(([x, face, look]) => {
+      [[e.x0 + 86, 1, ACCUSER], [e.x0 + 274, -1, CAST[0]]].forEach(([x, face, look]) => {
         person(x, G, { ...look, face, pose: ph === 'done' ? 'up' : 'reach', back: ph === 'play' });
         if (ph === 'warn') text('?', x, G - 84, 38, AMBER, { bold: true });
         if (ph === 'look') text('!', x, G - 84, 38, CREAM, { bold: true });
@@ -317,7 +317,7 @@ globalThis.SD = globalThis.SD || {};
 
   // ── Forks: two small rooms, one above the other, each with its own look ──
   const FORK_LOOK = {
-    clock: ANNIKA,
+    clock: ACCUSER,
     dance: { shirt: '#c774e8', hair: '#d9a441', skin: '#f2c9a5', pants: '#243b53' },
     drink: { shirt: '#f3a712', hair: '#b5652b', skin: '#f0c5a0', pants: '#4b2e5c' },
     fryer: { shirt: '#f1ead8', hair: '#4a2c1a', skin: '#8d5a3b', pants: '#3a3157' },

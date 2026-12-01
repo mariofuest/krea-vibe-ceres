@@ -8,7 +8,7 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 
 ## Concept
 - Jump and run set in the hostel (side view). It's 22:00 and your bed is in another building: get to the front door (far right) as early as you can. Your exit time is your score. (We tried a top-down world and a 3D runner in between; the team went back to the jump and run.)
-- 6 rooms, each with one event: Aufenthaltsraum (Blood on the Clocktower with Annika), Tanzfläche (dance), Lounge (AI doom talk), Sitzecke (beer), Besinnungsraum (deep talk), Küche (air fryer). Then the exit.
+- 6 rooms, each with one event: Aufenthaltsraum (Blood on the Clocktower), Tanzfläche (dance), Lounge (AI doom talk), Sitzecke (beer), Besinnungsraum (deep talk), Küche (air fryer). Then the exit.
 - Room order changes every game, with rules (`PLACES` in `js/level.js`): Aufenthaltsraum 1st or 2nd, Besinnungsraum not before 3rd, Küche 5th or 6th, exit always last. 72 orders, never the same twice in a row.
 - Every room has 3 versions, picked at random per room. Same length; the event and the furniture move a bit and the people's routine is shifted in time (`VERSIONS` in `js/level.js`). Colours, floor, lights and wall decoration differ (`LOOKS` in `js/drawlevel.js`). Never hardcode world positions in drawing code.
 - Forks: every game has 1–2 forks at doorways between rooms (random): two small rooms stacked on top of each other (260 wide, so there is always room before and after it), each with its own look and name. Walk through the lower one = its minigame; jump onto the floor between them and walk through the upper one = the other minigame. You can't avoid both. One fork always has stars (the only kind without a room). If there is a second fork, at least one side is the kind of a room still ahead. So every fork has at least one minigame you haven't had yet. No kind appears twice at forks. Choosing a room's kind clears that room for the night. (`makeForks`/`FORK` in `js/level.js`, `drawFork` in `js/drawlevel.js`, names in `forkRooms` in `js/content.js`.)
@@ -26,7 +26,7 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - talk: pick the reaction
 - fryer: catch toothbrushes
 - stars (only at forks and in the minigame mode): Sternbild oder nicht? (words appear, tap only the real constellations; word lists in `js/content.js`, official 88 only; each real one needs its shape in `js/starshapes.js`)
-- clock: Annikas Anklage (Blood on the Clocktower: Annika accuses you, pick the one good defence out of three; accusations in `js/content.js`)
+- clock: Angeklagt! (Blood on the Clocktower: you are accused, pick the one good defence out of three; accusations in `js/content.js`)
 
 ## Controls
 - Move: ← → or A D. Jump: Space, ↑ or W (hold for higher). Pause: P or Esc. Sound: M.

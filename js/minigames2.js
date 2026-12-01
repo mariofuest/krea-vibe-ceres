@@ -200,7 +200,7 @@ globalThis.SD = globalThis.SD || {};
     }
   }
 
-  // ── Clock: your defence speech. Annika accuses you: pick the one good defence out of three ──
+  // ── Clock: your defence speech. You are accused: pick the one good defence out of three ──
   // The accusations left over are kept for the next time, so all of them come up before one is repeated.
   let accusations = [];
   class Defence extends Score {

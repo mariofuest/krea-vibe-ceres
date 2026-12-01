@@ -169,18 +169,18 @@ SD.content = {
       ],
     },
     clock: {
-      title: 'Annikas Anklage',
+      title: 'Angeklagt!',
       invites: ['Du bist still, du musst Dämon sein!', 'Ich klage dich an! Einfach so.', 'Halt! Erst deine Verteidigungsrede!'],
-      how: 'Blood on the Clocktower: Annika klagt dich an! Wähle 3-mal die beste Verteidigung. Bei 2 schlechten wirst du hingerichtet.',
+      how: 'Blood on the Clocktower: Du wirst angeklagt! Wähle 3-mal die beste Verteidigung. Bei 2 schlechten wirst du hingerichtet.',
       keys: 'Tasten: ←, ↑ und → oder 1, 2 und 3',
-      win: 'Das Dorf glaubt dir. Annika klagt jetzt jemand anderen an. Einfach so.',
-      lose: ['Hingerichtet! Du warst unschuldig. Geister müssen leider bis zum Ende bleiben.', 'Das ganze Dorf stimmt gegen dich. Annika sogar mit beiden Händen. Als Geist bleibst du bis zum Ende.'],
-      accuser: 'Annika',
+      win: 'Das Dorf glaubt dir. Jetzt wird jemand anderes angeklagt. Einfach so.',
+      lose: ['Hingerichtet! Du warst unschuldig. Geister müssen leider bis zum Ende bleiben.', 'Das ganze Dorf stimmt gegen dich. Manche sogar mit beiden Händen. Als Geist bleibst du bis zum Ende.'],
+      accuser: 'Anklage',
       // What the village says about your defence
       believe: ['Klingt logisch.', 'Da ist was dran.', 'Okay, guter Punkt.'],
       doubt: ['Hinrichten!', 'Sehr verdächtig!', 'Ich hebe die Hand!'],
       tooSlow: 'Schweigen ist verdächtig!',
-      // say = what Annika says, good = good defences (the game picks one), bad = at least two bad ones (it picks two).
+      // say = the accusation, good = good defences (the game picks one), bad = at least two bad ones (it picks two).
       // Keep every defence under about 55 characters.
       rounds: [
         { say: 'Du bist still, du musst Dämon sein!', good: ['Ich bin nicht still, ich bin müde.', 'Dann wäre ja die halbe Runde Dämon.', 'Ich habe zugehört. Soll ich alles zusammenfassen?'], bad: ['…', 'Ich musste mir erst eine gute Lüge ausdenken.', 'Pssst! Ich plane gerade die nächste Nacht.'] },
@@ -291,5 +291,5 @@ SD.tuning = {
   // Sternbild oder nicht: right = constellations to tap, wrong = mistakes (tapped a random word or missed a constellation).
   // Each word stays for wordFrom (at the start) to wordTo (at the end) seconds. real = chance of a constellation.
   stars: { right: 3, wrong: 2, wordFrom: 2.8, wordTo: 2.2, real: 0.5 },
-  clock: { right: 3, wrong: 2, roundTime: 11 }, // Annikas Anklage: roundTime = seconds to read and pick a defence
+  clock: { right: 3, wrong: 2, roundTime: 11 }, // Angeklagt!: roundTime = seconds to read and pick a defence
 };
