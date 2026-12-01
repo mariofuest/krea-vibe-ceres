@@ -37,7 +37,7 @@
 
   const scenes = [
     { // 1. Dance floor: dancers everywhere, you get caught
-      len: 3.4, poster: 1.6,
+      len: 4.2, start: 1.6, // the video starts here, and this first frame is also the still picture (teaser.jpg)
       setup() { level(); g.player.x = 3150; g.t = 1.3; },
       tick(t) { runBot(t); skipIntro('dance'); },
     },
@@ -82,21 +82,27 @@
     if (scene) scene.setup();
   }
 
+  let first = true;
   window.teaserFrame = () => {
-    if (i < 0) next();
+    if (i < 0) {
+      next();
+      // Play the first scene up to its start without recording
+      while (t < scene.start - 1 / 30) { scene.tick(t); G.step(STEP); t += STEP; }
+    }
     if (!scene) return null;
     for (let k = 0; k < PER_FRAME; k++) { scene.tick(t); G.step(STEP); t += STEP; }
     overlay.hidden = true;
     G.draw();
     // Short fade between scenes
-    const k = Math.min(1, t / 0.12, (scene.len - t) / 0.12);
+    const k = Math.min(1, i === 0 ? 1 : t / 0.12, (scene.len - t) / 0.12); // no fade-in at the very start
     if (k < 1) {
       ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1 - Math.max(0, k);
       ctx.fillStyle = '#1a1430'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore();
     }
     const url = cv.toDataURL('image/jpeg', 0.92);
     // The still picture for the game list (before the video starts)
-    window.teaserPoster = !!scene.poster && t >= scene.poster && t < scene.poster + 1 / 30;
+    window.teaserPoster = first;
+    first = false;
     if (t >= scene.len) next();
     return url;
   };

@@ -90,7 +90,7 @@ async function main() {
       const url = await run('teaserFrame()');
       if (!url) break;
       const jpg = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
-      if (await run('window.teaserPoster')) fs.writeFileSync(POSTER, jpg); // still picture, see poster in driver.js
+      if (await run('window.teaserPoster')) fs.writeFileSync(POSTER, jpg); // still picture = first frame of the video
       if (encDone) throw new Error('ffmpeg stopped');
       if (!enc.stdin.write(jpg)) await Promise.race([new Promise((r) => enc.stdin.once('drain', r)), done]);
       frames++;
