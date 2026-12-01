@@ -63,7 +63,7 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - Backups: every night in `/var/lib/sleepdefense-backups`, kept for 14 days. They're on the same VPS, there is no copy elsewhere yet.
 - Still to do: a short privacy note in the game, and check whether an Impressum is needed.
 - The list shows place, name, best time and attempts. Attempts = every started run (restarts and unfinished runs too, not the minigame mode). The browser counts them (`countRun` in `js/scores.js`) and sends them with the next entry, so runs after the last entry are not in the list yet.
-- Best 10 are shown from the title screen and at the end of a run, only the best time per nickname (upper/lower case doesn't matter, no accounts); anyone can enter a name (max 20 characters). The server only accepts plausible times (23:00 to 22:00 next evening) and one entry per 5 seconds per address.
+- Best 10 are shown from the title screen and at the end of a run, only the best time per nickname (upper/lower case doesn't matter, no accounts); anyone can enter a name (max 20 characters). The server only accepts plausible times (23:00 to 22:00 next evening) and up to 120 entries per minute per address (a whole group on the same wifi usually shares one address).
 
 ## Currently working on
 - Solo team, so this is not tracked

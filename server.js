@@ -37,7 +37,9 @@ const TOP = 10;
 const MIN_MINUTES = 23 * 60, MAX_MINUTES = 46 * 60;
 const NAME_MAX = 20;
 const ATTEMPTS_MAX = 1000; // per entry
-const WAIT_MS = 5000; // one entry per 5 seconds from the same address
+// Entries allowed from one address within LIMIT_MS. Everyone on the same wifi usually
+// shares one address, so this has to be enough for a whole group finishing together.
+const LIMIT = 120, LIMIT_MS = 60000;
 
 // ── Database ───────────────────────────────────────────────────
 fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
@@ -119,7 +121,21 @@ function readJson(req) {
   });
 }
 
-const lastPost = new Map(); // address → time of the last entry
+const recent = new Map(); // address → times of its entries within the last LIMIT_MS
+
+// Counts an entry, or returns false if this address has reached the limit
+function allow(ip) {
+  const now = Date.now();
+  if (!recent.has(ip) && recent.size >= 10000) {
+    for (const [key, list] of recent) if (now - list[list.length - 1] >= LIMIT_MS) recent.delete(key);
+    if (recent.size >= 10000) recent.clear(); // keeps memory small
+  }
+  const times = (recent.get(ip) || []).filter((t) => now - t < LIMIT_MS);
+  const ok = times.length < LIMIT;
+  if (ok) times.push(now);
+  recent.set(ip, times);
+  return ok;
+}
 
 // Behind a web server on the same machine (Caddy, nginx) every request comes from
 // this machine. The last X-Forwarded-For address is the one that web server saw.
@@ -140,8 +156,6 @@ async function api(req, res) {
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
   if (req.method === 'GET') { send(res, 200, { scores: topScores.all(TOP) }); return; }
   if (req.method !== 'POST') { send(res, 405, { error: 'method' }); return; }
-  const ip = addressOf(req), now = Date.now();
-  if (now - (lastPost.get(ip) || 0) < WAIT_MS) { send(res, 429, { error: 'wait' }); return; }
   let body;
   try { body = await readJson(req); } catch { send(res, 400, { error: 'body' }); return; }
   const name = cleanName(body && body.name);
@@ -149,8 +163,8 @@ async function api(req, res) {
   if (!name || !Number.isFinite(minutes) || minutes < MIN_MINUTES || minutes > MAX_MINUTES) { send(res, 400, { error: 'invalid' }); return; }
   const sent = Number(body.attempts);
   const attempts = Number.isInteger(sent) ? Math.min(Math.max(sent, 1), ATTEMPTS_MAX) : 1;
-  lastPost.set(ip, now);
-  if (lastPost.size > 10000) lastPost.clear();
+  // Checked and counted in one go, after reading the request, so entries sent at the same time can't slip past
+  if (!allow(addressOf(req))) { send(res, 429, { error: 'wait' }); return; }
   const id = addScore.run(name, minutes, attempts).lastInsertRowid;
   const mine = placeOf.get(name);
   send(res, 200, { rank: mine.place, best: mine.minutes, improved: mine.id === Number(id), scores: topScores.all(TOP) });
