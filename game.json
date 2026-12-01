@@ -1,5 +1,7 @@
 {
   "title": "Sleepdefense",
   "team": "Team Ceres",
-  "description": "Es ist 22:00 Uhr: Spring und renn durchs Hostel zur Haustür, vorbei an Clocktower-Runden, Tanzsessions und dem Mitternachts-Airfryer. Jedes Mal in anderer Reihenfolge."
+  "description": "Es ist 22:00 Uhr: Spring und renn durchs Hostel zur Haustür, vorbei an Clocktower-Runden, Tanzsessions und dem Mitternachts-Airfryer. Jedes Mal in anderer Reihenfolge.",
+  "preview": "assets/teaser.webm",
+  "poster": "assets/teaser.jpg"
 }

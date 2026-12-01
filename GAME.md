@@ -50,6 +50,8 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - `deploy/`: the settings and scripts used on the VPS (Caddy, systemd, updates, backups)
 - `js/scores.js`: high score list and name entry on the end screen (talks to `server.js`)
 - `tests/index.html`: open in a browser after changing the level, room versions or a minigame (takes about 2 minutes). Checks every event can be dodged in every version, all room orders keep the rules, the level can be finished, and every minigame can be won and lost.
+- `assets/teaser.webm` + `assets/teaser.jpg`: ~17 s teaser video (no sound, 640×360) and still picture for game lists (hover to play). Listed in `game.json` as `preview` and `poster`.
+- `tools/teaser/`: records the teaser again after bigger changes: `node tools/teaser/make.js` (needs Chrome/Chromium and ffmpeg with VP8; Playwright's downloads are found automatically). The scenes are in `tools/teaser/driver.js`.
 - `game.json`: title and description for the workshop gallery
 
 ## High scores on a server
