@@ -362,14 +362,12 @@ globalThis.SD = globalThis.SD || {};
   function drawFork(f, g) {
     const F = L.FORK, x0 = f.x - F.half, x1 = f.x + F.half, names = SD.content.forkRooms;
     const top = G - F.ceiling - 14;
-    const off = (fam) => g.cleared.has(fam); // already had that minigame: its person waves you through
     // Rooms: [family, top, bottom]
     const rooms = [[f.high, G - F.ceiling, G - F.floor], [f.low, G - F.under, G]];
     for (const [fam, t0, t1] of rooms) {
       R(x0, t0, x1 - x0, t1 - t0, FORK_WALL[fam]);
       forkProps(fam, x0, x1, t0, t1, g.t);
-      const busy = !f.done && !off(fam);
-      person(f.x + 6, t1, { ...FORK_LOOK[fam], face: -1, pose: busy ? 'reach' : 'up' });
+      person(f.x + 6, t1, { ...FORK_LOOK[fam], face: -1, pose: f.done ? 'up' : 'reach' });
       panel(x0 + 8, t0 + 4, 112, 20, CREAM, INK, 2);
       text(names[fam], x0 + 64, t0 + 14, 16, INK, { bold: true, maxW: 106 });
     }
@@ -389,7 +387,7 @@ globalThis.SD = globalThis.SD || {};
     if (g.state === 'title' || g.state === 'games') return;
     const x = 150, w = view.W - x - view.right - 20, at = (v) => x + (w * v) / L.DOOR_X;
     bar(x, 32, w, 8, g.player.x / L.DOOR_X, AMBER);
-    L.events.forEach((e) => R(at((e.x0 + e.x1) / 2) - 5, 31, 10, 10, g.lost.has(e.id) ? '#a39bc4' : g.cleared.has(e.id) ? GREEN : RED));
+    L.events.filter((e) => L.inLevel(e.id)).forEach((e) => R(at((e.x0 + e.x1) / 2) - 5, 31, 10, 10, g.lost.has(e.id) ? '#a39bc4' : g.cleared.has(e.id) ? GREEN : RED));
     L.forks.forEach((f) => { R(at(f.x) - 3, 24, 6, 24, f.done ? '#a39bc4' : AMBER); });
     R(x + w, 22, 18, 28, '#c2703d'); R(x + w + 11, 36, 4, 4, AMBER);
     R(at(g.player.x) - 5, 26, 10, 20, CREAM);

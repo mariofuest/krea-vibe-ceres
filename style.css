@@ -92,10 +92,12 @@ canvas { display: block; width: 100%; height: 100%; }
 .devlist .buttons button { min-height: 40px; padding: 4px 12px; font-size: 19px; }
 @media (max-height: 420px) { #card .links { margin-top: 4px; } }
 
-/* High score list on the end screen (only with server.js) */
+/* High score list on the title screen's own page and on the end screen (only with server.js) */
+#overlay.board .scores p { text-align: center; }
 #card .scores { margin-top: 10px; text-align: left; }
 #card .scores h3 { margin: 0 0 4px; color: var(--amber); font-size: 22px; text-align: center; }
 #card .scores .scroll { max-height: 230px; overflow: auto; }
+#overlay.board #card .scroll { max-height: calc(100vh - 170px); max-height: calc(100dvh - 170px); } /* the button stays visible */
 #card .scores table { width: 100%; border-collapse: collapse; font-size: 19px; }
 #card .scores caption { color: var(--muted); text-align: left; }
 #card .scores th { color: var(--muted); font-size: 16px; font-weight: 400; }

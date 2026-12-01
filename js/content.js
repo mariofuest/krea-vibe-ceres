@@ -26,7 +26,7 @@ SD.content = {
         'Erst Riemann, und was kommt dann?',
         'Hast du mal über Timelines nachgedacht?',
       ],
-      how: 'Bleib leicht besorgt! Jede Antwort macht dich ruhiger oder besorgter. Bleib 5-mal im grünen Bereich. 2-mal raus = verloren.',
+      how: 'Bleib leicht besorgt! Jede Antwort macht dich ruhiger oder besorgter. Bleib 3-mal im grünen Bereich. 2-mal raus = verloren.',
       keys: 'Tasten: ←, ↑ und → oder 1, 2 und 3',
       win: '„Spannend. Da schlaf ich mal drüber.“',
       lowLose: [
@@ -64,7 +64,7 @@ SD.content = {
     talk: {
       title: 'Deeptalk',
       invites: ['Kann ich dich mal was Persönliches fragen?', 'Wie geht es dir wirklich?', 'Ich denke gerade viel nach ...'],
-      how: 'Wähle schnell die passende Reaktion: 3 richtige, bevor du 3 Fehler machst!',
+      how: 'Wähle schnell die passende Reaktion: 5 richtige, bevor du 3 Fehler machst!',
       keys: 'Tasten: ←, ↑ und → oder 1, 2 und 3',
       win: 'Da fühlt sich jemand verstanden. Du darfst gehen.',
       lose: ['Falsche Reaktion. Darüber müsst ihr jetzt reden.', 'Es fällt auf, dass du nur halb zuhörst.'],
@@ -104,7 +104,7 @@ SD.content = {
     fryer: {
       title: 'Mitternachts-Airfryer',
       invites: ['Der Airfryer läuft! Willst du was?', 'Noch zwei Minuten, dann ist alles knusprig!', 'Riechst du das?'],
-      how: 'Tippe links oder rechts: Fang 5 Zahnbürsten als Ausrede. Beim 3. Snack bleibst du hängen!',
+      how: 'Tippe links oder rechts: Fang 8 Zahnbürsten als Ausrede. Beim 4. Snack bleibst du hängen!',
       keys: 'Tasten: ← und →',
       win: '„Sorry, hab schon Zähne geputzt!“',
       lose: ['Aus einer Pommes werden vierzig.', 'Du bist jetzt für die nächste Ladung zuständig.'],
@@ -256,6 +256,8 @@ SD.content = {
     allGames: 'Alle Spiele',
     // High score list (only when the game runs on its server, see server.js)
     scoresTitle: 'Bestenliste',
+    scoresLoading: 'Wird geladen ...',
+    scoresOffline: 'Die Bestenliste ist gerade nicht erreichbar.',
     scoresColName: 'Name',
     scoresColTime: 'Bestzeit',
     scoresColAttempts: 'Versuche',
@@ -276,13 +278,16 @@ SD.tuning = {
   lapseMinutes: 60,      // time lost with a failed minigame (also change ui.lapse and intro above)
   lapseSeconds: 4.5,     // how long that animation takes
 
+  // The minigames with a room are balanced for the fork: a typical player needs about 13 to 18 s to win each one.
+  // So if you make one longer or shorter, check it against the others.
+
   // KI: low and high = the green zone. An answer moves you by small (plus or minus jitter) or by big.
   // Keep small + jitter at most half the zone (so there's always a good answer) and big larger than the zone.
-  ai: { right: 5, wrong: 2, low: 33, high: 67, small: 14, jitter: 3, big: 36, roundTime: 11 },
-  talk: { right: 3, wrong: 3, lineTime: 4, pause: 0.6 },
+  ai: { right: 3, wrong: 2, low: 33, high: 67, small: 14, jitter: 3, big: 36, roundTime: 11 },
+  talk: { right: 5, wrong: 3, lineTime: 4, pause: 0.6 },
   // Goes from the "From" to the "To" speeds over the first "ramp" seconds.
   // gap = seconds between rows, fall = seconds each row takes to reach you.
-  fryer: { brushes: 5, snacks: 3, timeLimit: 20, gapFrom: 0.85, gapTo: 0.52, fallFrom: 1.6, fallTo: 1.15, ramp: 9 },
+  fryer: { brushes: 8, snacks: 4, timeLimit: 28, gapFrom: 0.95, gapTo: 0.65, fallFrom: 1.6, fallTo: 1.15, ramp: 16 },
 
   // Fußbus: duration in seconds, grip = how long you may be in the wrong lane,
   // seg = seconds between turns (From at the start, To at the end), jump2 = chance of a 2-lane turn,

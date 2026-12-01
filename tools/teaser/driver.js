@@ -8,13 +8,11 @@
   const key = (code, down) => dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, bubbles: true }));
   const STEP = 1 / 120, PER_FRAME = 4; // 30 frames per second
 
-  // Same level every time: standard room order, a version per room, forks at every doorway
+  // Same level every time: standard room order, a version per room, the fork away from the scenes
   function level() {
     G.start();
     L.setOrder([0, 1, 2, 3, 4, 5], [2, 1, 0, 1, 2, 1, 0]);
-    L.makeForks(5);
-    const pairs = [['clock', 'stars'], ['stars', 'clock'], ['clock', 'stars'], ['stars', 'clock'], ['clock', 'stars']];
-    L.forks.forEach((f, i) => { [f.low, f.high] = pairs[i]; });
+    L.makeFork(4);
     overlay.hidden = true;
   }
 

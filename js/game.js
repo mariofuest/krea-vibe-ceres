@@ -186,7 +186,7 @@ globalThis.SD = globalThis.SD || {};
       ['p', C.intro, 'small'],
       ['p', U.controls, 'small keys'],
       ['p', best !== null ? fill(U.best, { time: fmt(best) }) : '', 'best'],
-    ], DEV ? [[U.start, start], [U.games, () => games()]] : [[U.start, start]]);
+    ], [[U.start, start], [U.scoresTitle, board], ...(DEV ? [[U.games, () => games()]] : [])]);
     if (!DEV) return;
     // Link to the workshop gallery
     const link = document.createElement('a');
@@ -194,6 +194,11 @@ globalThis.SD = globalThis.SD || {};
     link.textContent = U.allGames;
     link.className = 'gallery';
     card.append(link);
+  }
+
+  // The high score list, opened from the title screen
+  function board() {
+    SD.scores.board(showOverlay('board', [['h2', U.scoresTitle]], [[U.gamesBack, title]]));
   }
 
   // Minigame mode: play any minigame directly, then come back to this list
@@ -232,8 +237,9 @@ globalThis.SD = globalThis.SD || {};
     setState('run');
   }
 
-  // Caught: one of the event's minigame versions, picked at random
-  function caught(e) {
+  // Caught: one of the event's minigame versions, picked at random.
+  // fork: you picked it at the fork. Its room is removed once the minigame covers the level.
+  function caught(e, fork = false) {
     g.event = e;
     setState('intro');
     SD.audio.play('caught');
@@ -245,7 +251,7 @@ globalThis.SD = globalThis.SD || {};
       ['p', `\u201e${SD.pick(invites)}\u201c`, 'quote'],
       ['p', txt.how],
       ['p', txt.keys, 'small keys'],
-    ], [[U.startMini, () => { hideOverlay(); playMini(id); }]]);
+    ], [[U.startMini, () => { hideOverlay(); playMini(id); if (fork) L.removeRoom(e.id); }]]);
   }
 
   function miniDone() {
@@ -362,13 +368,13 @@ globalThis.SD = globalThis.SD || {};
       jumpPressed = false;
       const x0 = p.x;
       if (L.stepPlayer(p, input, dt)) SD.audio.play('jump');
-      // A fork: the side you pass on picks the minigame (unless you already had that one)
+      // The fork: the side you pass on picks the minigame, and that minigame's room is removed
       const f = L.forkCrossed(p, x0, p.x);
       if (f) {
         f.done = true;
         f.took = L.forkSide(p);
-        const fam = f[f.took];
-        if (!g.cleared.has(fam)) { caught({ id: fam }); return; }
+        caught({ id: f[f.took] }, true);
+        return;
       }
       if (p.x >= L.DOOR_X + 30) { p.vx = 0; setState('exit'); SD.audio.play('win'); return; }
       const e = L.caughtBy(p, g.t, g.cleared);

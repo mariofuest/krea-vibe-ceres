@@ -11,11 +11,12 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - 6 rooms, each with one event: Aufenthaltsraum (Blood on the Clocktower), Tanzfläche (dance), Lounge (AI doom talk), Sitzecke (beer), Besinnungsraum (deep talk), Küche (air fryer). Then the exit.
 - Room order changes every game, with rules (`PLACES` in `js/level.js`): Aufenthaltsraum 1st or 2nd, Besinnungsraum not before 3rd, Küche 5th or 6th, exit always last. 72 orders, never the same twice in a row.
 - Every room has 3 versions, picked at random per room. Same length; the event and the furniture move a bit and the people's routine is shifted in time (`VERSIONS` in `js/level.js`). Colours, floor, lights and wall decoration differ (`LOOKS` in `js/drawlevel.js`). Never hardcode world positions in drawing code.
-- Forks: every game has 1–2 forks at doorways between rooms (random): two small rooms stacked on top of each other (260 wide, so there is always room before and after it), each with its own look and name. Walk through the lower one = its minigame; jump onto the floor between them and walk through the upper one = the other minigame. You can't avoid both. One fork always has stars (the only kind without a room). If there is a second fork, at least one side is the kind of a room still ahead. So every fork has at least one minigame you haven't had yet. No kind appears twice at forks. Choosing a room's kind clears that room for the night. (`makeForks`/`FORK` in `js/level.js`, `drawFork` in `js/drawlevel.js`, names in `forkRooms` in `js/content.js`.)
+- Fork: every game has **exactly one**, at a random doorway (2nd to 5th room): two small rooms stacked on top of each other (260 wide, so there is always room before and after it), each with its own look and name. Walk through the lower one = its minigame; jump onto the floor between them and walk through the upper one = the other minigame. You can't avoid both. Both sides are always the minigames of rooms still ahead. The room of the side you pick is **removed from the level** (everything after it moves left, won or lost), the other room stays. So no minigame comes twice in a run, there are no free passes and no empty rooms. Keep it that way. (`makeFork`/`removeRoom`/`FORK` in `js/level.js`, `drawFork` in `js/drawlevel.js`, names in `forkRooms` in `js/content.js`.)
+- Balance: the 6 minigames with a room take a typical player about 13–18 s to win, so both sides of the fork cost about the same.
 - Getting caught starts that event's minigame. Win: carry on, and that event is over for the night. Lose: an animation plays while the clock jumps ahead one hour, then you carry on from the same spot. No game over.
 - The clock runs while you move and during minigames. It stops while you read instructions.
 - Green puddles slow you down. The ending depends on your exit time.
-- Online, the title screen only has "Los geht's". The minigame mode and the "Alle Spiele" gallery link only exist on localhost or when opened as a file, for developing (`DEV` in `js/game.js`).
+- Online, the title screen only has "Los geht's" and "Bestenliste". The minigame mode and the "Alle Spiele" gallery link only exist on localhost or when opened as a file, for developing (`DEV` in `js/game.js`).
 - Minigame mode (localhost or opened as a file: "Minispiele" on the title screen, or `?games` in the address): play any of the 7 minigames directly, or a random one.
 - All text in the game is German ("du", gender-neutral). It's an inside joke for the academy; more jokes will be added.
 
@@ -25,7 +26,7 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - drink: Wasser statt Bier (shell game, find the water)
 - talk: pick the reaction
 - fryer: catch toothbrushes
-- stars (only at forks and in the minigame mode): Sternbild oder nicht? (words appear, tap only the real constellations; word lists in `js/content.js`, official 88 only; each real one needs its shape in `js/starshapes.js`)
+- stars (**only in the minigame mode at the moment**: it has no room, so it can't be at the fork): Sternbild oder nicht? (words appear, tap only the real constellations; word lists in `js/content.js`, official 88 only; each real one needs its shape in `js/starshapes.js`)
 - clock: Angeklagt! (Blood on the Clocktower: you are accused, pick the one good defence out of three; accusations in `js/content.js`)
 
 ## Controls
@@ -48,7 +49,7 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - `assets/fonts/`: Jersey 20 (SIL Open Font License, see `OFL.txt`)
 - `server.js`: optional server for the high score list (`node server.js`, Node 22.13+, nothing to install). Serves the game and stores scores in SQLite (`data/highscores.db`, not in Git). Without it the list is simply hidden. Only files listed in `PUBLIC` are served: add new top-level files or folders there.
 - `deploy/`: the settings and scripts used on the VPS (Caddy, systemd, updates, backups)
-- `js/scores.js`: high score list and name entry on the end screen (talks to `server.js`)
+- `js/scores.js`: high score list (title screen and end screen) and name entry (end screen) (talks to `server.js`)
 - `tests/index.html`: open in a browser after changing the level, room versions or a minigame (takes about 2 minutes). Checks every event can be dodged in every version, all room orders keep the rules, the level can be finished, and every minigame can be won and lost.
 - `assets/teaser.webm` + `assets/teaser.jpg`: ~18 s teaser video (dance floor, Fußbus, lost hour, Sternbild, kitchen, front door and bed) (no sound, 640×360) and still picture for game lists (hover to play). Listed in `game.json` as `preview` and `poster`.
 - `tools/teaser/`: records the teaser again after bigger changes: `node tools/teaser/make.js` (needs Chrome/Chromium and ffmpeg with VP8; Playwright's downloads are found automatically). The scenes are in `tools/teaser/driver.js`.
@@ -62,7 +63,7 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - Backups: every night in `/var/lib/sleepdefense-backups`, kept for 14 days. They're on the same VPS, there is no copy elsewhere yet.
 - Still to do: a short privacy note in the game, and check whether an Impressum is needed.
 - The list shows place, name, best time and attempts. Attempts = every started run (restarts and unfinished runs too, not the minigame mode). The browser counts them (`countRun` in `js/scores.js`) and sends them with the next entry, so runs after the last entry are not in the list yet.
-- Best 10 are shown at the end of a run, only the best time per nickname (upper/lower case doesn't matter, no accounts); anyone can enter a name (max 20 characters). The server only accepts plausible times (23:00 to 22:00 next evening) and one entry per 5 seconds per address.
+- Best 10 are shown from the title screen and at the end of a run, only the best time per nickname (upper/lower case doesn't matter, no accounts); anyone can enter a name (max 20 characters). The server only accepts plausible times (23:00 to 22:00 next evening) and one entry per 5 seconds per address.
 
 ## Currently working on
 - Solo team, so this is not tracked
@@ -70,4 +71,4 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 ## Ideas / next steps
 - Play it on real phones and adjust the difficulty
 - Add the academy's inside jokes to `js/content.js`
-- Maybe: a room of its own for stars (now only at forks and in the minigame mode)
+- Maybe: a room of its own for stars, so it's part of the runs again (now only in the minigame mode). The teaser video still shows it.

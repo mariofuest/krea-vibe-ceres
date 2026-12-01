@@ -10,15 +10,16 @@ globalThis.SD = globalThis.SD || {};
     jump: 720, gravity: 1900, cut: 0.45, coyote: 0.09, buffer: 0.13,
   };
   const START_X = 120;
-  const DOOR_X = 17300;
-  const END_X = 17600;
+  // Front door and end of the level in the full level. Both move left when a room is removed (see setOrder).
+  const FULL_DOOR = 17300, FULL_END = 17600;
+  let doorX = FULL_DOOR, endX = FULL_END;
   // Where each room starts in the standard order. All positions in this file
   // use that order; setOrder() below moves whole rooms around.
   const ROOM_STARTS = [0, 3000, 5800, 8700, 11600, 13600, 16200];
   const EXIT = ROOM_STARTS.length - 1; // always last
   const KITCHEN_ROOM = 5;
   // The rooms from left to right. id = position in the standard order.
-  const ROOMS = ROOM_STARTS.map((x0, id) => ({ id, x0, x1: ROOM_STARTS[id + 1] ?? END_X }));
+  const ROOMS = ROOM_STARTS.map((x0, id) => ({ id, x0, x1: ROOM_STARTS[id + 1] ?? FULL_END }));
 
   const box = (kind, x, w, h, extra) => ({ kind, x, y: GROUND - h, w, h, ...extra });
 
@@ -253,7 +254,7 @@ globalThis.SD = globalThis.SD || {};
   // Remember the standard position of everything that moves with its room.
   // group: 'event' if it belongs to the room's event (moves with it), else 'loose'.
   const movable = [];
-  const eventIn = (room) => events.find((e) => e.x0 >= ROOM_STARTS[room] && e.x1 <= (ROOM_STARTS[room + 1] ?? END_X));
+  const eventIn = (room) => events.find((e) => e.x0 >= ROOM_STARTS[room] && e.x1 <= (ROOM_STARTS[room + 1] ?? FULL_END));
   function track(obj, ...keys) {
     const x = obj[keys[0]];
     const room = ROOM_STARTS.filter((r) => r <= x).length - 1;
@@ -298,17 +299,23 @@ globalThis.SD = globalThis.SD || {};
   ];
 
 
-  // order: room ids for the first 6 places. versions: version per room id (0 to 2).
+  // order: room ids from left to right, without the exit. versions: version per room id (0 to 2).
+  // A room that isn't in the order is removed: its things are parked far away, where nobody gets.
+  const PARKED = -100000;
+  let nowVersions = [0, 0, 0, 0, 0, 0, 0];
   function setOrder(order, versions = [0, 0, 0, 0, 0, 0, 0]) {
-    const start = {};
+    const start = ROOM_STARTS.map((x0) => PARKED + x0);
     let x = 0;
+    nowVersions = versions;
     ROOMS.length = 0;
     for (const id of [...order, EXIT]) {
-      const width = (ROOM_STARTS[id + 1] ?? END_X) - ROOM_STARTS[id];
+      const width = (ROOM_STARTS[id + 1] ?? FULL_END) - ROOM_STARTS[id];
       start[id] = x;
       ROOMS.push({ id, x0: x, x1: x + width, version: versions[id] });
       x += width;
     }
+    endX = x;
+    doorX = x - (FULL_END - FULL_DOOR);
     for (const m of movable) {
       const v = VERSIONS[m.room][versions[m.room]];
       m.obj[m.key] = m.base - ROOM_STARTS[m.room] + start[m.room] + v[m.group === 'event' ? 'ev' : 'loose'];
@@ -316,46 +323,41 @@ globalThis.SD = globalThis.SD || {};
     events.forEach((e, k) => { e.off = VERSIONS[k][versions[k]].off; });
   }
 
-  // A new order (never the same twice in a row), a random version of every room, and new forks
+  // A new order (never the same twice in a row), a random version of every room, and a new fork
+  let lastOrder = '';
   function shuffleRooms() {
-    const now = ROOMS.map((room) => room.id).slice(0, EXIT).join();
-    const choices = orders.filter((o) => o.join() !== now);
-    setOrder(choices[Math.floor(Math.random() * choices.length)], VERSIONS.map((v) => Math.floor(Math.random() * v.length)));
-    makeForks();
+    const choices = orders.filter((o) => o.join() !== lastOrder);
+    const order = choices[Math.floor(Math.random() * choices.length)];
+    lastOrder = order.join();
+    setOrder(order, VERSIONS.map((v) => Math.floor(Math.random() * v.length)));
+    makeFork();
   }
 
-  // ---- Forks: in some doorways there are two small rooms, one above the other. ----
+  // Takes the room with this event out of the level. Everything after it moves left,
+  // everything before it (and the fork, which is always before it) stays where it is.
+  const inLevel = (id) => ROOMS.some((room) => events[room.id]?.id === id);
+  function removeRoom(id) {
+    if (!inLevel(id)) return;
+    setOrder(ROOMS.map((room) => room.id).filter((r) => r !== EXIT && events[r].id !== id), nowVersions);
+  }
+
+  // ---- The fork: in one doorway there are two small rooms, one above the other. ----
   // Walk through the lower room: its minigame. Jump up onto the floor between them and
   // walk through the upper room: its minigame. Someone waits in the middle of each.
   // FORK: half width, height of the upper floor's top, of its bottom, and of the upper ceiling.
   // Furniture keeps 200 away from doorways, so 130 leaves 70 free on both sides: room to land and walk in.
   const FORK = { half: 130, floor: 80, under: 68, ceiling: 186 };
-  // One fork has the minigame without a room of its own. Every other fork has at least one
-  // minigame of a room still ahead. So every fork has one you can't have had before.
-  const EXTRA = 'stars';
+  // Both sides have the minigame of a room still ahead. The one you pick is removed from the level
+  // (removeRoom), so you never get a minigame twice and never walk through a room that's already done.
   const FORK_JUMP = 50;  // feet this high above the floor (or more) when you pass the middle = upper room
-  const FORK_COUNT = [1, 2]; // how many forks a game can have (picked at random)
-  const forks = [];
-  const blocks = [...solids]; // everything you bump into: furniture and the forks' floors
-  function makeForks(count = FORK_COUNT[Math.floor(Math.random() * FORK_COUNT.length)]) {
+  const FORK_DOORS = [1, 2, 3, 4]; // not before the first room, and there have to be two rooms after it
+  const forks = []; // always exactly one in a game
+  const blocks = [...solids]; // everything you bump into: furniture and the fork's floors
+  function makeFork(door = FORK_DOORS[Math.floor(Math.random() * FORK_DOORS.length)]) {
+    const ahead = ROOMS.slice(door).filter((room) => room.id !== EXIT).map((room) => events[room.id].id);
+    const [low, high] = ahead.sort(() => Math.random() - 0.5);
     forks.length = 0;
-    const mix = (list) => [...list].sort(() => Math.random() - 0.5);
-    const rooms = mix(events.map((e) => e.id)); // every kind is used at most once
-    const take = (ok) => { const i = rooms.findIndex(ok); return i < 0 ? undefined : rooms.splice(i, 1)[0]; };
-    // Doorways between rooms (not before the first room, not the front door)
-    const doors = mix([1, 2, 3, 4, 5]).slice(0, count).sort((a, b) => a - b);
-    const extraAt = doors[Math.floor(Math.random() * doors.length)];
-    // First the new minigame of every fork (from the back, where fewer rooms are left), then the other side
-    const fresh = {};
-    for (const k of [...doors].reverse()) {
-      const ahead = ROOMS.slice(k, EXIT).map((room) => events[room.id].id);
-      fresh[k] = k === extraAt ? EXTRA : take((id) => ahead.includes(id));
-    }
-    for (const k of doors) {
-      const a = fresh[k], b = take(() => true);
-      const [low, high] = Math.random() < 0.5 ? [a, b] : [b, a];
-      forks.push({ x: ROOMS[k].x0, low, high, done: false });
-    }
+    forks.push({ x: ROOMS[door].x0, low, high, done: false });
     // Floor between the rooms, and above the upper room a wall up to the top of the screen,
     // so nobody gets over it (not even jumping off a bookshelf)
     blocks.length = 0;
@@ -373,7 +375,7 @@ globalThis.SD = globalThis.SD || {};
   }
 
   SD.level = {
-    GROUND, STEP, PHYS, START_X, DOOR_X, END_X, ROOMS, ROUND, DANCERS, DOOM, BEER, TALK, KITCHEN, talker, beerPhase,
-    solids, puddles, events, orders, PLACES, VERSIONS, setOrder, shuffleRooms, forks, makeForks, forkSide, forkCrossed, FORK_JUMP, FORK, blocks, newPlayer, stepPlayer, caughtBy, roundPhase, mod,
+    GROUND, STEP, PHYS, START_X, get DOOR_X() { return doorX; }, get END_X() { return endX; }, ROOMS, ROUND, DANCERS, DOOM, BEER, TALK, KITCHEN, talker, beerPhase,
+    solids, puddles, events, orders, PLACES, VERSIONS, setOrder, shuffleRooms, inLevel, removeRoom, forks, FORK_DOORS, makeFork, forkSide, forkCrossed, FORK_JUMP, FORK, blocks, newPlayer, stepPlayer, caughtBy, roundPhase, mod,
   };
 })();

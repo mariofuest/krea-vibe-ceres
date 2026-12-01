@@ -97,7 +97,7 @@ for (let v = 0; v < 3; v++) {
   }
   check(bad === 0 && L.orders.length > 20, `room order: all ${L.orders.length} orders are valid in all 3 versions`);
   let same = 0, last = '';
-  for (let i = 0; i < 300; i++) { L.shuffleRooms(); const now = L.ROOMS.map((r) => r.id).join(); if (now === last) same++; last = now; }
+  for (let i = 0; i < 300; i++) { L.shuffleRooms(); const now = L.ROOMS.map((r) => r.id).join(); if (now === last) same++; last = now; L.removeRoom(L.forks[0].low); }
   check(same === 0, 'room order: never the same twice in a row');
   L.shuffleRooms();
   out.push('  next test uses room order ' + L.ROOMS.map((r) => r.id).join(', '));
@@ -124,11 +124,9 @@ for (const gap of L.KITCHEN.gaps) {
   let ok = 0, sides = { low: 0, high: 0 };
   for (let k = 0; k < 40; k++) {
     L.shuffleRooms();
-    // Every kind at most once, stars exactly once, and every fork has stars or a room that's still ahead
-    const kinds = L.forks.flatMap((f) => [f.low, f.high]);
-    const isNew = (id, f) => id === 'stars' || L.ROOMS.some((room) => room.x0 >= f.x && L.events[room.id]?.id === id);
-    const good = L.forks.length >= 1 && L.forks.length <= 2 && kinds.every((id) => SD.families[id]) && new Set(kinds).size === kinds.length
-      && kinds.includes('stars') && L.forks.every((f) => isNew(f.low, f) || isNew(f.high, f));
+    // Exactly one fork, with two different minigames of rooms that are still ahead
+    const isAhead = (id, f) => L.ROOMS.some((room) => room.x0 >= f.x && L.events[room.id]?.id === id);
+    const good = L.forks.length === 1 && L.forks.every((f) => f.low !== f.high && [f.low, f.high].every((id) => SD.families[id] && isAhead(id, f)));
     const f = L.forks[0];
     for (const jump of [false, true]) {
       // Start on the floor in the free space right before the fork's little house
@@ -157,10 +155,42 @@ for (const gap of L.KITCHEN.gaps) {
   // Both rooms can be reached at every doorway, in every version (furniture right before a fork must not block the way in)
   let unreachable = 0, tries = 0;
   for (const order of [L.orders[0], L.orders[17], L.orders[40], L.orders[71]]) for (let v = 0; v < 3; v++) {
-    L.setOrder(order, [v, v, v, v, v, v, v]); L.makeForks(5);
-    for (const f of L.forks) for (const side of ['low', 'high']) { tries++; if (!forkReach(L, f, side)) unreachable++; }
+    L.setOrder(order, [v, v, v, v, v, v, v]);
+    for (const door of L.FORK_DOORS) {
+      L.makeFork(door);
+      for (const side of ['low', 'high']) { tries++; if (!forkReach(L, L.forks[0], side)) unreachable++; }
+    }
   }
   check(unreachable === 0, `forks: both rooms reachable at every doorway and version (${tries - unreachable}/${tries})`);
+  // Removing the picked room: for every order, doorway and room ahead, everything before stays
+  // where it is, everything after it moves left by the room's width, and nothing of it is left
+  let wrong = 0, removals = 0;
+  const EXIT_ROOM = 6, all = () => [...L.solids, ...L.puddles];
+  for (const order of L.orders) for (const door of L.FORK_DOORS) for (const id of order.slice(door)) {
+    removals++;
+    const v = removals % 3, versions = [v, v, v, v, v, v, v];
+    L.setOrder(order, versions); L.makeFork(door);
+    const room = { ...L.ROOMS.find((r) => r.id === id) }, width = room.x1 - room.x0, ev = L.events[id].id, forkX = L.forks[0].x;
+    const before = all().map((o) => o.x), evBefore = L.events.map((e) => e.x0), offs = L.events.map((e) => e.off).join(), doorX = L.DOOR_X, endX = L.END_X;
+    L.removeRoom(ev);
+    const moved = (was, is) => (was < room.x0 ? is === was : was < room.x1 ? is < -10000 : is === was - width);
+    const good = L.ROOMS.length === EXIT_ROOM && L.ROOMS.every((r, k) => r.id !== id && r.x0 === (k ? L.ROOMS[k - 1].x1 : 0) && r.version === v)
+      && L.ROOMS[EXIT_ROOM - 1].id === EXIT_ROOM && L.ROOMS[EXIT_ROOM - 1].x1 === L.END_X && L.DOOR_X === doorX - width && L.END_X === endX - width
+      && L.forks[0].x === forkX && L.ROOMS[door].x0 === forkX && !L.inLevel(ev) && L.events.filter((e) => L.inLevel(e.id)).length === 5
+      && all().every((o, k) => moved(before[k], o.x)) && L.events.every((e, k) => moved(evBefore[k], e.x0)) && L.events.map((e) => e.off).join() === offs;
+    if (!good) wrong++;
+  }
+  check(wrong === 0, `fork: the picked room is removed correctly (${removals - wrong}/${removals})`);
+  // The shorter level can be finished, right from the fork
+  for (let k = 0; k < 6; k++) {
+    L.setOrder(L.orders[k * 13], [0, 1, 2, 0, 1, 2, 0].map((x) => (x + k) % 3)); L.makeFork(1 + (k % 4));
+    const f = L.forks[0];
+    L.removeRoom(k % 2 ? f.low : f.high);
+    const cleared = new Set(L.events.map((e) => e.id));
+    let fine = true;
+    for (let x = f.x - 17; x < L.DOOR_X && fine; x += 600) fine = search(x, Math.min(x + 640, L.DOOR_X + 30), 0, cleared, 8) !== null;
+    check(fine, `fork: level without the picked room can be finished (${L.ROOMS.map((r) => r.id).join(', ')})`);
+  }
   L.forks.length = 0;
   check(ok === 40 && sides.low === 40 && sides.high === 40, `forks: valid in ${ok}/40 games, walking takes the low side ${sides.low}/40, jumping the high side ${sides.high}/40`);
 }
