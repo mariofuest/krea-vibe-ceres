@@ -227,6 +227,7 @@ SD.content = {
     best: 'Deine Bestzeit: {time} Uhr',
     newBest: 'Neue Bestzeit!',
     startMini: 'Nichts wie weg',
+    lost: 'Verloren!',
     lapse: '+1 Stunde',
     keepGoing: 'Schon {time} Uhr. Jetzt aber weiter!',
     exitAt: 'Im Zimmer angekommen um',

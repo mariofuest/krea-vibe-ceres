@@ -52,35 +52,25 @@
         if (t > 2.8) m.result = 'lose';
       },
     },
-    { len: 1.7, setup() {}, tick() {} }, // 3. "+1 Stunde"
-    { // 4. A fork: jump up into the Sternwarte
-      len: 2.4,
-      setup() {
-        level();
-        const f = L.forks[2];
-        g.player.x = f.x - L.FORK.half - 330; g.minutes = 23 * 60 + 40; g.t = 4;
-        this.f = f;
-      },
-      tick(t) {
-        const p = g.player, d = this.f.x - (p.x + p.w / 2);
-        if (g.state === 'run') { key('ArrowRight', true); key('Space', d < 205 && d > 120); }
-        skipIntro('stars');
-      },
-    },
-    { // 5. Sternbild oder nicht?
-      len: 2.5,
-      setup() { if (g.state !== 'mini') { overlay.hidden = true; G.playMini('stars'); } },
+    { len: 2.2, setup() {}, tick() {} }, // 3. "Verloren!", then "+1 Stunde"
+    { // 4. Sternbild oder nicht?
+      len: 2.2,
+      setup() { overlay.hidden = true; G.playMini('stars'); g.minutes = 23 * 60 + 46; },
       tick() { const m = g.mini; if (m && !m.answer && m.real && m.wordT > 0.6) m.press(); },
     },
-    { // 6. Kitchen: counters and air fryer clouds
-      len: 2.4,
+    { // 5. Kitchen: counters and air fryer clouds
+      len: 2.1,
       setup() { level(); g.player.x = 14180; g.minutes = 25 * 60 + 5; g.t = 2; },
       tick(t) { runBot(t); skipIntro(); },
     },
-    { // 7. Home at last
-      len: 1.7,
-      setup() { if (g.state === 'mini') g.mini = null; g.minutes = 25 * 60 + 52; G.finish(); overlay.hidden = true; },
-      tick() {},
+    { // 6. The exit: through the front door, then across the yard and into bed (the "z")
+      len: 5.4,
+      setup() { level(); g.player.x = L.DOOR_X - 560; g.minutes = 25 * 60 + 41; g.t = 3; this.home = false; },
+      tick(t) {
+        runBot(t);
+        // Skip most of the walk across the yard, so you see the bed soon
+        if (g.state === 'end' && !this.home) { this.home = true; g.stateT = 5.6; }
+      },
     },
   ];
 

@@ -362,6 +362,7 @@ globalThis.SD = globalThis.SD || {};
     hand(((minutes % 60) / 60) * Math.PI * 2, r * 0.75, 4, RED);
   }
 
+  const LOST_TIME = 1; // seconds "Verloren!" is shown before "+1 Stunde"
   function lapse(g) {
     const { W } = view, l = g.lapse, fam = l.id.replace(/\d+$/, ''), th = THEMES[LAPSE_ROOM[fam]] || THEMES[0], t = g.stateT;
     R(0, 0, W, H, th.wall);
@@ -372,9 +373,16 @@ globalThis.SD = globalThis.SD || {};
     wallClock(W / 2 - 150, 66, 38, g.minutes);
     panel(W / 2 - 92, 28, 184, 76, INK, AMBER, 4);
     text(clockText(g.minutes), W / 2, 68, 66, AMBER, { bold: true });
-    c.globalAlpha = Math.min(1, t * 2);
+    // First "Verloren!", then "+1 Stunde"
+    c.globalAlpha = Math.max(0, Math.min(1, (t - LOST_TIME) * 3));
     text(SD.content.ui.lapse, W / 2, 128, 28, CREAM, { bold: true });
     c.globalAlpha = 1;
+    if (t < LOST_TIME + 0.3) {
+      c.globalAlpha = Math.min(1, (LOST_TIME + 0.3 - t) / 0.3);
+      panel(W / 2 - 170, 210, 340, 90, INK, RED, 5);
+      text(SD.content.ui.lost, W / 2, 256, 64, RED, { bold: true });
+      c.globalAlpha = 1;
+    }
 
     R(0, 456, W, 84, INK);
     wrapped(l.text, W / 2, 499, view.portrait ? 34 : 30, CREAM, W - 40);
