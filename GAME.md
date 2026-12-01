@@ -52,7 +52,7 @@ Shared notes for this team and its AI agents. Agents: read this at the start of 
 - `tests/index.html`: open in a browser after changing the level, room versions or a minigame (takes about 2 minutes). Checks every event can be dodged in every version, all room orders keep the rules, the level can be finished, and every minigame can be won and lost.
 - `assets/teaser.webm` + `assets/teaser.jpg`: ~18 s teaser video (dance floor, Fußbus, lost hour, Sternbild, kitchen, front door and bed) (no sound, 640×360) and still picture for game lists (hover to play). Listed in `game.json` as `preview` and `poster`.
 - `tools/teaser/`: records the teaser again after bigger changes: `node tools/teaser/make.js` (needs Chrome/Chromium and ffmpeg with VP8; Playwright's downloads are found automatically). The scenes are in `tools/teaser/driver.js`.
-- `game.json`: title and description for the workshop gallery
+- `game.json`: title, description, `teaser` (one short line), `preview`/`poster` (video and picture) and `play` (where the gallery links to: sleepdefense.melvinwolf.com) for the workshop gallery
 
 ## High scores on a server
 - Copy the repository to a server with Node 22.13 or newer and run `node server.js` (port 8080, or `PORT=3000 node server.js`). The database file is created in `data/`; back it up to keep the scores.
